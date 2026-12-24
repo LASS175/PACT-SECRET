@@ -30,11 +30,13 @@
       --yellow: #facc15;
       --yellow-dark: #eab308;
       --indigo: #312e81;
-      --indigo-light: #6366f1;
       --text: #f8fafc;
       --muted: #cbd5e1;
       --border: rgba(250, 204, 21, 0.25);
       --wa: #25d366;
+      --mail: #a855f7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
       --danger: #ef4444;
       --radius: 16px;
     }
@@ -53,6 +55,21 @@
 
     .container { max-width: 980px; margin: 0 auto; padding: 0 12px; }
 
+    /* ECRAN PIN */
+    #pin-overlay {
+      position: fixed; inset: 0; background: #0f1024; z-index: 9999;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-card {
+      background: var(--card); border: 2px solid var(--yellow); border-radius: 20px;
+      padding: 24px; max-width: 340px; width: 100%; text-align: center;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    }
+    .pin-card input {
+      text-align: center; font-size: 1.6rem; letter-spacing: 8px; font-weight: 900;
+      margin: 14px 0;
+    }
+
     header {
       background: linear-gradient(135deg, #1e1b4b 0%, #312e81 65%, #1e1b4b 100%);
       border-bottom: 3px solid var(--yellow);
@@ -68,9 +85,7 @@
       border: 2px solid #fff; box-shadow: 0 4px 16px rgba(250, 204, 21, 0.35);
       flex-shrink: 0;
     }
-    .logo-box span {
-      color: var(--indigo); font-weight: 900; font-size: 1.05rem; letter-spacing: 0.5px;
-    }
+    .logo-box span { color: var(--indigo); font-weight: 900; font-size: 1.05rem; letter-spacing: 0.5px; }
     .brand h1 { font-size: 1.15rem; color: var(--yellow); }
     .brand p { font-size: 0.74rem; color: #e2e8f0; margin-top: 2px; }
 
@@ -81,10 +96,11 @@
     .net-on { background: rgba(37, 211, 102, 0.18); color: #86efac; border: 1px solid #25d366; }
     .net-off { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
 
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
     .tab-btn {
       background: var(--card); color: var(--muted); border: 1px solid rgba(255,255,255,0.1);
-      padding: 11px 6px; border-radius: 12px; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+      padding: 10px 6px; border-radius: 12px; font-weight: 700; font-size: 0.76rem; cursor: pointer;
     }
     .tab-btn.active {
       background: var(--yellow); color: var(--indigo); border-color: var(--yellow);
@@ -130,8 +146,10 @@
     .btn-primary { background: var(--yellow); color: var(--indigo); }
     .btn-wa { background: var(--wa); color: #052e16; }
     .btn-call { background: #38bdf8; color: #082f49; }
+    .btn-mail { background: var(--mail); color: #fff; }
     .btn-sec { background: var(--card-2); color: var(--text); border: 1px solid rgba(255,255,255,0.15); }
     .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--danger); }
+    .btn-sm { padding: 7px 10px; font-size: 0.72rem; }
 
     .member-card {
       background: var(--card-2); border: 1px solid rgba(255,255,255,0.08);
@@ -146,7 +164,30 @@
       white-space: nowrap;
     }
     .member-meta { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
-    .member-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+    .member-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .member-actions .btn, .member-actions button { flex: 1; min-width: 82px; padding: 9px 10px; font-size: 0.78rem; }
+    .member-actions .btn-icon { flex: 0 0 auto; min-width: auto; padding: 9px 11px; }
+
+    /* PRESENCES */
+    .pres-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--card-2); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+    }
+    .pres-btns { display: flex; gap: 5px; }
+    .pres-btn {
+      padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(15,16,36,0.5); color: var(--muted); cursor: pointer; font-weight: 700;
+    }
+    .pres-btn.active-P { background: var(--ok); color: #052e16; border-color: var(--ok); }
+    .pres-btn.active-A { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .pres-btn.active-E { background: var(--warn); color: #451a03; border-color: var(--warn); }
+
+    /* HISTORIQUE */
+    .log-item {
+      background: rgba(15, 16, 36, 0.6); border-left: 3px solid var(--yellow);
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 0.76rem; line-height: 1.4;
+    }
+    .log-meta { color: var(--yellow); font-weight: 700; font-size: 0.7rem; }
 
     .tpl-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .tpl-btn {
@@ -161,10 +202,34 @@
       padding: 8px 10px; margin-bottom: 10px;
     }
 
-    footer { text-align: center; font-size: 0.74rem; color: var(--muted); margin-top: 24px; }
+    .sub-box {
+      background: rgba(15, 16, 36, 0.55); border: 1px dashed rgba(250, 204, 21, 0.4);
+      border-radius: 12px; padding: 12px; margin-top: 14px;
+    }
+    .sub-box h3 { font-size: 0.88rem; color: var(--yellow); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    #media-preview { margin-top: 8px; text-align: center; }
+    #media-preview img, #media-preview video {
+      max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--border);
+    }
+
+    .toolbar-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+    footer { text-align: center; font-size: 0.76rem; color: var(--muted); margin-top: 24px; line-height: 1.6; }
+    footer .author { color: var(--yellow); font-weight: 800; }
   </style>
 </head>
 <body>
+
+  <!-- ECRAN DE VERROUILLAGE PIN -->
+  <div id="pin-overlay">
+    <div class="pin-card">
+      <div class="logo-box" style="margin:0 auto 12px;"><span>PACT</span></div>
+      <h2 style="color:var(--yellow);font-size:1.1rem;">🔒 Accès Secrétariat</h2>
+      <p style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Entrez votre code PIN à 4 chiffres</p>
+      <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" onkeyup="if(event.key==='Enter') verifierPin()" />
+      <button class="btn-primary" style="width:100%;" onclick="verifierPin()">Déverrouiller</button>
+    </div>
+  </div>
 
   <header>
     <div class="container header-inner">
@@ -177,8 +242,15 @@
       </div>
       <div class="row">
         <span id="net-status" class="net-badge net-on">● En ligne</span>
-        <button class="btn-sec" onclick="exporterExcel()" style="padding:7px 10px;font-size:0.74rem;">📊 Excel</button>
-        <button class="btn-sec" onclick="exporterCSV()" style="padding:7px 10px;font-size:0.74rem;">⬇️ CSV</button>
+        <button class="btn-sec btn-sm" onclick="actualiserApp()" title="Actualiser l'application">🔄 Actualiser</button>
+        <button class="btn-sec btn-sm" onclick="gererPin()" title="Configurer le code PIN">🔒 PIN</button>
+        <button class="btn-sec btn-sm" onclick="sauvegarderJSON()" title="Exporter une sauvegarde">💾 Backup</button>
+        <button class="btn-sec btn-sm" onclick="document.getElementById('import-json').click()" title="Restaurer une sauvegarde">📥 Restaurer</button>
+        <input type="file" id="import-json" accept="application/json,.json" style="display:none;" onchange="importerJSON(event)" />
+        <button class="btn-sec btn-sm" onclick="document.getElementById('import-xlsx').click()" title="Importer Excel ou CSV">📥 Import Excel</button>
+        <input type="file" id="import-xlsx" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importerExcelCSV(event)" />
+        <button class="btn-sec btn-sm" onclick="exporterExcel()">📊 Excel</button>
+        <button class="btn-sec btn-sm" onclick="exporterCSV()">⬇️ CSV</button>
       </div>
     </div>
   </header>
@@ -201,9 +273,10 @@
     </div>
 
     <div class="tabs">
-      <button id="tab-btn-membres" class="tab-btn active" onclick="changerOnglet('membres')">👥 Bureau & Membres</button>
+      <button id="tab-btn-membres" class="tab-btn active" onclick="changerOnglet('membres')">👥 Membres</button>
       <button id="tab-btn-ajout" class="tab-btn" onclick="changerOnglet('ajout')">➕ Inscrire</button>
-      <button id="tab-btn-wa" class="tab-btn" onclick="changerOnglet('wa')">📢 Envoi WhatsApp</button>
+      <button id="tab-btn-presences" class="tab-btn" onclick="changerOnglet('presences')">✅ Présences</button>
+      <button id="tab-btn-wa" class="tab-btn" onclick="changerOnglet('wa')">📢 Diffusion</button>
     </div>
 
     <!-- ONGLET 1 : LISTE DES MEMBRES -->
@@ -212,16 +285,22 @@
         <span>📋 Répertoire officiel PACT</span>
         <span id="count-filtered" style="font-size:0.75rem;color:var(--muted);">0 affiché(s)</span>
       </div>
-      <div class="grid-form" style="margin-bottom:12px;">
+      <div class="grid-form" style="margin-bottom:10px;">
         <input type="text" id="search-input" placeholder="Rechercher nom, prénom, numéro..." oninput="afficherMembres()" />
         <input type="text" id="filter-role" placeholder="Filtrer par poste (ex: Coordinateur)..." oninput="afficherMembres()" />
+      </div>
+      <div class="toolbar-mini">
+        <button type="button" class="btn-sec btn-sm" onclick="copierListeBureau()">📋 Copier la liste du bureau</button>
       </div>
       <div id="members-list"></div>
     </section>
 
-    <!-- ONGLET 2 : INSCRIPTION -->
+    <!-- ONGLET 2 : INSCRIPTION / MODIFICATION -->
     <section id="tab-ajout" class="card" style="display:none;">
-      <div class="card-title"><span>➕ Enregistrer un membre du bureau PACT</span></div>
+      <div class="card-title">
+        <span id="form-title">➕ Enregistrer un membre du bureau PACT</span>
+        <button type="button" id="btn-cancel-edit" class="btn-sec btn-sm" style="display:none;" onclick="annulerEdition()">Annuler</button>
+      </div>
       <form id="member-form" onsubmit="enregistrerMembre(event)">
         <div class="grid-form" style="margin-bottom:10px;">
           <input type="text" id="f-nom" placeholder="Nom *" required />
@@ -231,15 +310,32 @@
           <input type="text" id="f-role" placeholder="Poste / Rôle (ex: Coordinateur Général) *" required />
           <input type="text" id="f-zone" placeholder="Localité (ex: Ferkessédougou, Kong, Ouango...)" />
         </div>
-        <button type="submit" class="btn-primary" style="width:100%;">💾 Enregistrer dans la base PACT</button>
+        <button type="submit" id="btn-submit-form" class="btn-primary" style="width:100%;">💾 Enregistrer dans la base PACT</button>
       </form>
     </section>
 
-    <!-- ONGLET 3 : ENVOI WHATSAPP GROUPÉ -->
+    <!-- ONGLET 3 : PRÉSENCES AUX RÉUNIONS -->
+    <section id="tab-presences" class="card" style="display:none;">
+      <div class="card-title">
+        <span>✅ Pointage des présences aux réunions</span>
+      </div>
+      <div class="grid-form" style="margin-bottom:10px;">
+        <input type="date" id="pres-date" onchange="afficherPresences()" />
+        <input type="text" id="pres-titre" placeholder="Objet (ex: Réunion du bureau exécutif)" />
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <button type="button" class="btn-primary btn-sm" onclick="marquerTous('P')">Tous Présents</button>
+        <button type="button" class="btn-wa btn-sm" onclick="copierPVPresence()">📋 Copier le PV de présence</button>
+      </div>
+      <div id="pres-summary" style="font-size:0.78rem;color:var(--yellow);margin-bottom:8px;font-weight:700;"></div>
+      <div id="presences-list"></div>
+    </section>
+
+    <!-- ONGLET 4 : DIFFUSION WHATSAPP, EMAIL, MÉDIAS & JOURNAL -->
     <section id="tab-wa" class="card" style="display:none;">
-      <div class="card-title"><span>📢 Diffusion WhatsApp à tous les membres</span></div>
+      <div class="card-title"><span>📢 Diffusion WhatsApp, Email & Médias</span></div>
       <div class="online-note">
-        📶 <strong>Connexion Internet obligatoire</strong> pour envoyer les messages WhatsApp. L'enregistrement des membres, les recherches et les appels téléphoniques fonctionnent même hors-ligne.
+        📶 <strong>Connexion Internet obligatoire</strong> pour envoyer les messages WhatsApp, les emails, les vidéos et les affiches. Les appels téléphoniques fonctionnent même hors-ligne.
       </div>
 
       <div class="tpl-row">
@@ -252,8 +348,8 @@
       <textarea id="wa-message" rows="5" placeholder="Écris ton message pour la PACT ici..."></textarea>
 
       <div class="row" style="margin-top:10px;">
-        <button class="btn-primary" onclick="copierTousNumeros()" style="flex:1;">📋 Copier tous les numéros</button>
-        <button class="btn-wa" onclick="demarrerEnvoiRapide()" style="flex:1;">🚀 Envoyer un par un</button>
+        <button class="btn-primary" onclick="copierTousNumeros()" style="flex:1;">📋 Copier numéros</button>
+        <button class="btn-wa" onclick="demarrerEnvoiRapide()" style="flex:1;">🚀 WhatsApp un par un</button>
       </div>
 
       <div id="queue-box" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:rgba(37,211,102,0.1);border:1px solid var(--wa);">
@@ -263,73 +359,170 @@
           <button class="btn-sec" onclick="fermerQueue()">Arrêter</button>
         </div>
       </div>
+
+      <!-- SECTION COURRIERS ÉLECTRONIQUES -->
+      <div class="sub-box">
+        <h3>✉️ Courrier électronique (Email groupé)</h3>
+        <input type="text" id="mail-subject" placeholder="Objet du mail (ex: Convocation réunion PACT)" style="margin-bottom:8px;" />
+        <div class="row">
+          <button type="button" class="btn-mail" onclick="envoyerEmailGroupe()" style="flex:1;">✉️ Envoyer par Email à tous</button>
+          <button type="button" class="btn-sec" onclick="copierTousEmails()">📋 Copier emails</button>
+        </div>
+      </div>
+
+      <!-- SECTION VIDÉOS & AFFICHES -->
+      <div class="sub-box">
+        <h3>🎬 / 🖼️ Envoyer une vidéo ou une affiche par WhatsApp</h3>
+        <input type="file" id="media-file" accept="image/*,video/*" onchange="previsualiserMedia(event)" style="margin-bottom:8px;padding:8px;" />
+        <div id="media-preview"></div>
+        <button type="button" class="btn-wa" onclick="partagerMediaWhatsApp()" style="width:100%;margin-top:10px;">
+          📲 Partager l'affiche / vidéo + texte sur WhatsApp
+        </button>
+      </div>
+
+      <!-- JOURNAL DES DIFFUSIONS -->
+      <div class="sub-box">
+        <h3>
+          <span>📜 Historique des diffusions</span>
+          <button type="button" class="btn-danger btn-sm" onclick="effacerLogs()">Vider</button>
+        </h3>
+        <div id="logs-list"></div>
+      </div>
     </section>
 
     <footer>
-      <strong>PACT</strong> — Plateforme d'Actions pour la Cité du Tchologo • Application du Secrétariat (Données locales • Connexion requise pour WhatsApp)
+      <strong>PACT</strong> — Plateforme d'Actions pour la Cité du Tchologo • Application du Secrétariat<br />
+      <span class="author">Conçu par Lanciné Doumbia</span>
     </footer>
 
   </main>
 
   <script>
     const STORAGE_KEY = 'pact_tchologo_membres_v1';
-    let MEMBRES = [];
-    try {
-      MEMBRES = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      if (!Array.isArray(MEMBRES)) MEMBRES = [];
-    } catch (e) {
-      MEMBRES = [];
-    }
+    const PRES_KEY = 'pact_tchologo_presences_v1';
+    const LOGS_KEY = 'pact_tchologo_logs_v1';
+    const PIN_KEY = 'pact_tchologo_pin_v1';
+
+    let MEMBRES = [], PRESENCES = {}, LOGS = [];
+    try { MEMBRES = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (!Array.isArray(MEMBRES)) MEMBRES = []; } catch (e) { MEMBRES = []; }
+    try { PRESENCES = JSON.parse(localStorage.getItem(PRES_KEY) || '{}'); if (typeof PRESENCES !== 'object' || !PRESENCES) PRESENCES = {}; } catch (e) { PRESENCES = {}; }
+    try { LOGS = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]'); if (!Array.isArray(LOGS)) LOGS = []; } catch (e) { LOGS = []; }
+
+    let EDIT_ID = null;
+    let MEDIA_PREVIEW_URL = null;
     let QUEUE = [];
     let QUEUE_INDEX = 0;
 
-    function verifierConnexionWhatsApp() {
+    // --- PIN ---
+    function initPinCheck() {
+      const pin = localStorage.getItem(PIN_KEY);
+      if (pin) document.getElementById('pin-overlay').style.display = 'flex';
+    }
+    function verifierPin() {
+      const val = document.getElementById('pin-input').value.trim();
+      const saved = localStorage.getItem(PIN_KEY);
+      if (val === saved) {
+        document.getElementById('pin-overlay').style.display = 'none';
+        document.getElementById('pin-input').value = '';
+      } else {
+        alert('❌ Code PIN incorrect.');
+      }
+    }
+    function gererPin() {
+      const saved = localStorage.getItem(PIN_KEY);
+      if (saved) {
+        const choix = prompt('Un code PIN est actif.\nTapez le code actuel pour le désactiver (laissez vide pour annuler) :');
+        if (choix === saved) {
+          localStorage.removeItem(PIN_KEY);
+          alert('🔓 Code PIN désactivé.');
+        } else if (choix) {
+          alert('❌ Code incorrect.');
+        }
+      } else {
+        const np = prompt('Définir un nouveau code PIN à 4 chiffres pour protéger le secrétariat :');
+        if (!np) return;
+        if (!/^\d{4}$/.test(np.trim())) return alert('Veuillez saisir exactement 4 chiffres.');
+        localStorage.setItem(PIN_KEY, np.trim());
+        alert('🔒 Code PIN activé ! Il sera demandé à la prochaine ouverture.');
+      }
+    }
+
+    // --- ACTUALISER / RESEAU ---
+    async function actualiserApp() {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const reg of regs) await reg.update();
+      }
+      location.reload();
+    }
+    function verifierConnexion(service = 'WhatsApp') {
       if (!navigator.onLine) {
-        alert('📡 Connexion Internet requise pour envoyer un message WhatsApp.\nActivez vos données mobiles ou le Wi-Fi puis réessayez.');
+        alert(`📡 Connexion Internet requise pour ${service}.\nActivez vos données mobiles ou le Wi-Fi puis réessayez.`);
         return false;
       }
       return true;
     }
-
     function majStatutReseau() {
       const badge = document.getElementById('net-status');
       if (!badge) return;
-      if (navigator.onLine) {
-        badge.className = 'net-badge net-on';
-        badge.textContent = '● En ligne';
-      } else {
-        badge.className = 'net-badge net-off';
-        badge.textContent = '● Hors-ligne';
-      }
+      badge.className = navigator.onLine ? 'net-badge net-on' : 'net-badge net-off';
+      badge.textContent = navigator.onLine ? '● En ligne' : '● Hors-ligne';
     }
-
     window.addEventListener('online', majStatutReseau);
     window.addEventListener('offline', majStatutReseau);
 
+    // --- UTILITAIRES ---
     function nettoyerNumCI(raw) {
       let digits = String(raw || '').replace(/\D/g, '');
       if (digits.startsWith('00')) digits = digits.slice(2);
       if (digits.length === 10 && !digits.startsWith('225')) digits = '225' + digits;
       return digits;
     }
-
     function escapeHTML(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
-
     function csvCell(val) {
       return `"${String(val ?? '').replace(/"/g, '""')}"`;
     }
-
     function sauvegarder() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES));
-      } catch (e) {
-        alert('Impossible de sauvegarder dans la mémoire locale du téléphone.');
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) { alert('Mémoire locale pleine.'); }
       majStats();
+    }
+    function sauvegarderPresences() {
+      try { localStorage.setItem(PRES_KEY, JSON.stringify(PRESENCES)); } catch (e) {}
+    }
+    function ajouterLog(canal, texte) {
+      const entry = {
+        date: new Date().toLocaleString('fr-FR'),
+        canal,
+        extrait: (texte || '').slice(0, 90)
+      };
+      LOGS.unshift(entry);
+      if (LOGS.length > 30) LOGS.pop();
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
+      afficherLogs();
+    }
+    function afficherLogs() {
+      const box = document.getElementById('logs-list');
+      if (!box) return;
+      if (LOGS.length === 0) {
+        box.innerHTML = `<p style="font-size:0.74rem;color:var(--muted);">Aucun envoi enregistré pour l'instant.</p>`;
+        return;
+      }
+      box.innerHTML = LOGS.map(l => `
+        <div class="log-item">
+          <div class="log-meta">${escapeHTML(l.date)} • ${escapeHTML(l.canal)}</div>
+          <div>${escapeHTML(l.extrait)}</div>
+        </div>
+      `).join('');
+    }
+    function effacerLogs() {
+      if (!confirm('Vider tout l\'historique des diffusions ?')) return;
+      LOGS = [];
+      localStorage.setItem(LOGS_KEY, '[]');
+      afficherLogs();
     }
 
     function majStats() {
@@ -340,13 +533,38 @@
     }
 
     function changerOnglet(tab) {
-      ['membres', 'ajout', 'wa'].forEach(t => {
+      ['membres', 'ajout', 'presences', 'wa'].forEach(t => {
         document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
         document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab);
       });
       if (tab === 'membres') afficherMembres();
+      if (tab === 'presences') afficherPresences();
+      if (tab === 'wa') afficherLogs();
     }
 
+    // --- MEMBRES ---
+    function modifierMembre(id) {
+      const m = MEMBRES.find(x => x.id === id);
+      if (!m) return;
+      EDIT_ID = id;
+      document.getElementById('f-nom').value = m.nom || '';
+      document.getElementById('f-prenoms').value = m.prenoms || '';
+      document.getElementById('f-tel').value = m.tel || '';
+      document.getElementById('f-email').value = m.email || '';
+      document.getElementById('f-role').value = m.role || '';
+      document.getElementById('f-zone').value = m.zone || '';
+      document.getElementById('form-title').textContent = '✏️ Modifier la fiche membre';
+      document.getElementById('btn-submit-form').textContent = '💾 Mettre à jour la fiche';
+      document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
+      changerOnglet('ajout');
+    }
+    function annulerEdition() {
+      EDIT_ID = null;
+      document.getElementById('member-form').reset();
+      document.getElementById('form-title').textContent = '➕ Enregistrer un membre du bureau PACT';
+      document.getElementById('btn-submit-form').textContent = '💾 Enregistrer dans la base PACT';
+      document.getElementById('btn-cancel-edit').style.display = 'none';
+    }
     function enregistrerMembre(e) {
       e.preventDefault();
       const nom = document.getElementById('f-nom').value.trim().toUpperCase();
@@ -357,116 +575,235 @@
       const zone = document.getElementById('f-zone').value.trim();
 
       const numWa = nettoyerNumCI(tel);
-      if (numWa.length < 8) return alert('Veuillez saisir un numéro valide (ex: 0102030405 ou +2250102030405).');
+      if (numWa.length < 8) return alert('Veuillez saisir un numéro valide (ex: 0102030405).');
 
-      MEMBRES.unshift({
-        id: Date.now(),
-        nom, prenoms, tel, numWa, email, role, zone,
-        dateAjout: new Date().toLocaleDateString('fr-FR')
-      });
+      const doublon = MEMBRES.find(m => m.numWa === numWa && m.id !== EDIT_ID);
+      if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms} (${doublon.role}).`);
 
-      sauvegarder();
-      e.target.reset();
-      alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
+      if (EDIT_ID !== null) {
+        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? { ...m, nom, prenoms, tel, numWa, email, role, zone } : m);
+        sauvegarder(); annulerEdition();
+        alert(`✅ Fiche de ${nom} ${prenoms} mise à jour !`);
+      } else {
+        MEMBRES.unshift({ id: Date.now(), nom, prenoms, tel, numWa, email, role, zone, dateAjout: new Date().toLocaleDateString('fr-FR') });
+        sauvegarder(); e.target.reset();
+        alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
+      }
       changerOnglet('membres');
     }
-
     function supprimerMembre(id) {
       const m = MEMBRES.find(x => x.id === id);
       if (!m) return;
       if (!confirm(`Supprimer ${m.nom} ${m.prenoms} de la liste ?`)) return;
       MEMBRES = MEMBRES.filter(x => x.id !== id);
-      sauvegarder();
-      afficherMembres();
+      sauvegarder(); afficherMembres();
     }
-
-    function envoyerWhatsAppIndividuel(numWa) {
-      if (!verifierConnexionWhatsApp()) return;
-      const msg = encodeURIComponent(document.getElementById('wa-message').value.trim() || 'Bonjour chers membres de la PACT,');
-      window.open(`https://wa.me/${numWa}?text=${msg}`, '_blank');
-    }
-
     function afficherMembres() {
       const search = (document.getElementById('search-input').value || '').toLowerCase();
       const roleFilter = (document.getElementById('filter-role').value || '').toLowerCase().trim();
-
       const filtered = MEMBRES.filter(m => {
         const matchRole = !roleFilter || (m.role || '').toLowerCase().includes(roleFilter);
-        const txt = `${m.nom} ${m.prenoms} ${m.tel} ${m.zone} ${m.role}`.toLowerCase();
+        const txt = `${m.nom} ${m.prenoms} ${m.tel} ${m.email} ${m.zone} ${m.role}`.toLowerCase();
         return matchRole && txt.includes(search);
       });
-
       document.getElementById('count-filtered').textContent = `${filtered.length} affiché(s)`;
       const list = document.getElementById('members-list');
-
       if (filtered.length === 0) {
-        list.innerHTML = `<p style="text-align:center;color:var(--muted);padding:18px;font-size:0.84rem;">Aucun membre enregistré. Appuie sur « ➕ Inscrire » pour ajouter le bureau.</p>`;
+        list.innerHTML = `<p style="text-align:center;color:var(--muted);padding:18px;font-size:0.84rem;">Aucun membre trouvé. Appuie sur « ➕ Inscrire » ou « 📥 Import Excel ».</p>`;
         return;
       }
-
       list.innerHTML = filtered.map(m => `
         <div class="member-card">
           <div class="member-top">
             <div>
               <div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-              <div class="member-meta">
-                📞 ${escapeHTML(m.tel)}${m.zone ? ' • 📍 ' + escapeHTML(m.zone) : ''}${m.email ? '<br/>✉️ ' + escapeHTML(m.email) : ''}
-              </div>
+              <div class="member-meta">📞 ${escapeHTML(m.tel)}${m.zone ? ' • 📍 ' + escapeHTML(m.zone) : ''}${m.email ? '<br/>✉️ ' + escapeHTML(m.email) : ''}</div>
             </div>
             <span class="member-role">${escapeHTML(m.role)}</span>
           </div>
           <div class="member-actions">
             <a class="btn btn-call" href="tel:+${escapeHTML(m.numWa)}">📞 Appeler</a>
             <button type="button" class="btn-wa" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')">💬 WhatsApp</button>
-            <button type="button" class="btn-danger" onclick="supprimerMembre(${m.id})" title="Supprimer">🗑️</button>
+            ${m.email ? `<button type="button" class="btn-mail" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')">✉️ Email</button>` : ''}
+            <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})" title="Modifier">✏️</button>
+            <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})" title="Supprimer">🗑️</button>
           </div>
         </div>
       `).join('');
     }
+    function copierListeBureau() {
+      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
+      const lignes = MEMBRES.map((m, i) => `${i + 1}. ${m.nom} ${m.prenoms} — ${m.role} (${m.tel}${m.zone ? ' • ' + m.zone : ''})`);
+      const texte = `🟡 *RÉPERTOIRE OFFICIEL — PACT (Cité du Tchologo)*\n\n${lignes.join('\n')}\n\nTotal : ${MEMBRES.length} membre(s)`;
+      if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
+      alert('✅ Liste du bureau copiée !');
+    }
 
+    // --- PRÉSENCES ---
+    function getPresDate() {
+      const inp = document.getElementById('pres-date');
+      if (!inp.value) inp.value = new Date().toISOString().slice(0, 10);
+      return inp.value;
+    }
+    function marquerPresence(id, statut) {
+      const d = getPresDate();
+      if (!PRESENCES[d]) PRESENCES[d] = {};
+      PRESENCES[d][id] = statut;
+      sauvegarderPresences();
+      afficherPresences();
+    }
+    function marquerTous(statut) {
+      const d = getPresDate();
+      if (!PRESENCES[d]) PRESENCES[d] = {};
+      MEMBRES.forEach(m => { PRESENCES[d][m.id] = statut; });
+      sauvegarderPresences();
+      afficherPresences();
+    }
+    function afficherPresences() {
+      const d = getPresDate();
+      const map = PRESENCES[d] || {};
+      const box = document.getElementById('presences-list');
+      const sum = document.getElementById('pres-summary');
+      if (MEMBRES.length === 0) {
+        sum.textContent = '';
+        box.innerHTML = `<p style="text-align:center;color:var(--muted);padding:14px;">Inscrivez d'abord des membres.</p>`;
+        return;
+      }
+      let p = 0, a = 0, e = 0;
+      MEMBRES.forEach(m => {
+        if (map[m.id] === 'P') p++;
+        else if (map[m.id] === 'A') a++;
+        else if (map[m.id] === 'E') e++;
+      });
+      sum.textContent = `Présents : ${p} • Absents : ${a} • Excusés : ${e}`;
+      box.innerHTML = MEMBRES.map(m => {
+        const st = map[m.id] || '';
+        return `
+          <div class="pres-row">
+            <div>
+              <div style="font-weight:800;font-size:0.86rem;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+              <div style="font-size:0.72rem;color:var(--muted);">${escapeHTML(m.role)}</div>
+            </div>
+            <div class="pres-btns">
+              <button type="button" class="pres-btn ${st === 'P' ? 'active-P' : ''}" onclick="marquerPresence(${m.id},'P')">Présent</button>
+              <button type="button" class="pres-btn ${st === 'A' ? 'active-A' : ''}" onclick="marquerPresence(${m.id},'A')">Absent</button>
+              <button type="button" class="pres-btn ${st === 'E' ? 'active-E' : ''}" onclick="marquerPresence(${m.id},'E')">Excusé</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function copierPVPresence() {
+      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
+      const d = getPresDate();
+      const titre = document.getElementById('pres-titre').value.trim() || 'Réunion PACT';
+      const map = PRESENCES[d] || {};
+      const P = [], A = [], E = [];
+      MEMBRES.forEach(m => {
+        const label = `• ${m.nom} ${m.prenoms} (${m.role})`;
+        if (map[m.id] === 'P') P.push(label);
+        else if (map[m.id] === 'A') A.push(label);
+        else if (map[m.id] === 'E') E.push(label);
+      });
+      const pv = `🟡 *PV DE PRÉSENCE — PACT (Cité du Tchologo)*\n📌 ${titre}\n📅 Date : ${d}\n\n✅ *Présents (${P.length})* :\n${P.join('\n') || 'Aucun'}\n\n⚠️ *Excusés (${E.length})* :\n${E.join('\n') || 'Aucun'}\n\n❌ *Absents (${A.length})* :\n${A.join('\n') || 'Aucun'}\n\n*Le Secrétariat PACT*`;
+      if (navigator.clipboard) navigator.clipboard.writeText(pv).catch(() => {});
+      alert('✅ PV de présence copié ! Tu peux le coller directement dans le groupe WhatsApp.');
+    }
+
+    // --- WHATSAPP, EMAIL & MEDIAS ---
+    function envoyerWhatsAppIndividuel(numWa) {
+      if (!verifierConnexion('envoyer un message WhatsApp')) return;
+      const raw = document.getElementById('wa-message').value.trim() || 'Bonjour chers membres de la PACT,';
+      ajouterLog('WhatsApp (individuel)', raw);
+      window.open(`https://wa.me/${numWa}?text=${encodeURIComponent(raw)}`, '_blank');
+    }
+    function envoyerEmailIndividuel(email) {
+      if (!verifierConnexion('envoyer un email')) return;
+      const subjRaw = document.getElementById('mail-subject').value.trim() || 'Information — PACT (Cité du Tchologo)';
+      const bodyRaw = document.getElementById('wa-message').value.trim() || 'Bonjour,\n\nCordialement,\nLe Secrétariat PACT';
+      ajouterLog('Email (individuel)', subjRaw);
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
+    }
     function appliquerModele(type) {
       const box = document.getElementById('wa-message');
+      const subj = document.getElementById('mail-subject');
       if (type === 'reunion') {
+        subj.value = 'Convocation réunion — PACT';
         box.value = `🟡 *CONVOCATION — PACT (Cité du Tchologo)*\n\nChers membres du bureau,\nVous êtes conviés à une réunion importante.\n\n📅 Date : \n⏰ Heure : \n📍 Lieu : \n📝 Ordre du jour : \n\nMerci de confirmer votre présence.\n*Le Secrétariat PACT*`;
       } else if (type === 'rappel') {
+        subj.value = 'Rappel urgent — PACT';
         box.value = `⏰ *RAPPEL — PACT*\n\nChers membres, ceci est un rappel concernant notre rencontre prévue aujourd'hui. Merci d'être ponctuels.\n*Le Secrétariat PACT*`;
       } else if (type === 'cotisation') {
+        subj.value = 'Appel à cotisation — PACT';
         box.value = `💰 *APPEL À COTISATION — PACT*\n\nChers membres, merci de régulariser votre cotisation du mois afin de soutenir nos actions dans le Tchologo.\n*Le Secrétariat PACT*`;
       } else {
+        subj.value = 'Information générale — PACT';
         box.value = `ℹ️ *INFORMATION — PACT (Cité du Tchologo)*\n\nChers membres,\n\n*Le Secrétariat PACT*`;
       }
     }
-
     function copierTousNumeros() {
       if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
       const nums = MEMBRES.map(m => '+' + m.numWa).join(', ');
       if (navigator.clipboard) navigator.clipboard.writeText(nums).catch(() => {});
-      alert(`✅ ${MEMBRES.length} numéro(s) copiés !\n\nOuvre WhatsApp (avec connexion Internet) → Nouvelle diffusion et colle.`);
+      alert(`✅ ${MEMBRES.length} numéro(s) copiés !`);
     }
-
+    function copierTousEmails() {
+      const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean);
+      if (emails.length === 0) return alert('Aucun email enregistré.');
+      if (navigator.clipboard) navigator.clipboard.writeText(emails.join(', ')).catch(() => {});
+      alert(`✅ ${emails.length} email(s) copiés !`);
+    }
+    function envoyerEmailGroupe() {
+      if (!verifierConnexion('envoyer un courrier électronique')) return;
+      const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean);
+      if (emails.length === 0) return alert('Aucun email enregistré.');
+      const subjRaw = document.getElementById('mail-subject').value.trim() || 'Information — PACT (Cité du Tchologo)';
+      const bodyRaw = document.getElementById('wa-message').value.trim() || 'Chers membres de la PACT,\n\nCordialement,\nLe Secrétariat PACT';
+      ajouterLog(`Email groupé (${emails.length})`, subjRaw);
+      window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
+    }
+    function previsualiserMedia(e) {
+      const preview = document.getElementById('media-preview');
+      if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
+      preview.innerHTML = '';
+      const file = e.target.files[0];
+      if (!file) return;
+      MEDIA_PREVIEW_URL = URL.createObjectURL(file);
+      if (file.type.startsWith('image/')) preview.innerHTML = `<img src="${MEDIA_PREVIEW_URL}" alt="Aperçu affiche" />`;
+      else if (file.type.startsWith('video/')) preview.innerHTML = `<video src="${MEDIA_PREVIEW_URL}" controls></video>`;
+    }
+    async function partagerMediaWhatsApp() {
+      if (!verifierConnexion('partager une vidéo ou une affiche sur WhatsApp')) return;
+      const input = document.getElementById('media-file');
+      const file = input.files && input.files[0];
+      const text = document.getElementById('wa-message').value.trim();
+      if (!file) return alert('Sélectionnez d’abord une affiche (image) ou une vidéo.');
+      ajouterLog('Média WhatsApp', file.name + (text ? ' — ' + text : ''));
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'PACT — Cité du Tchologo', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      alert('Le texte a été copié : ouvrez WhatsApp, choisissez l’affiche/vidéo et collez le texte.');
+    }
     function demarrerEnvoiRapide() {
-      if (!verifierConnexionWhatsApp()) return;
+      if (!verifierConnexion('envoyer un message WhatsApp')) return;
       if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
       const msg = document.getElementById('wa-message').value.trim();
       if (!msg) return alert('Écris d’abord ton message.');
       QUEUE = [...MEMBRES];
       QUEUE_INDEX = 0;
+      ajouterLog(`Diffusion WhatsApp (${QUEUE.length})`, msg);
       document.getElementById('queue-box').style.display = 'block';
       majQueueStatus();
     }
-
     function majQueueStatus() {
       const box = document.getElementById('queue-status');
-      if (QUEUE_INDEX >= QUEUE.length) {
-        box.innerHTML = '✅ <strong>Tous les membres ont été traités !</strong>';
-        return;
-      }
+      if (QUEUE_INDEX >= QUEUE.length) { box.innerHTML = '✅ <strong>Tous les membres ont été traités !</strong>'; return; }
       const cur = QUEUE[QUEUE_INDEX];
       box.innerHTML = `Envoi <strong>${QUEUE_INDEX + 1}/${QUEUE.length}</strong> → <strong>${escapeHTML(cur.nom)} ${escapeHTML(cur.prenoms)}</strong> (${escapeHTML(cur.role)})`;
     }
-
     function envoyerSuivantQueue() {
-      if (!verifierConnexionWhatsApp()) return;
+      if (!verifierConnexion('envoyer un message WhatsApp')) return;
       if (QUEUE_INDEX >= QUEUE.length) return fermerQueue();
       const cur = QUEUE[QUEUE_INDEX];
       const msg = encodeURIComponent(document.getElementById('wa-message').value.trim());
@@ -474,42 +811,91 @@
       QUEUE_INDEX++;
       majQueueStatus();
     }
-
     function fermerQueue() {
       document.getElementById('queue-box').style.display = 'none';
-      QUEUE = [];
-      QUEUE_INDEX = 0;
+      QUEUE = []; QUEUE_INDEX = 0;
     }
 
+    // --- BACKUP / IMPORT / EXPORT ---
+    function sauvegarderJSON() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à sauvegarder.');
+      const payload = { membres: MEMBRES, presences: PRESENCES, logs: LOGS };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `Backup_PACT_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 250);
+    }
+    function importerJSON(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const list = Array.isArray(data) ? data : (Array.isArray(data.membres) ? data.membres : null);
+          if (!list) throw new Error('Format invalide');
+          if (!confirm(`Importer ${list.length} membre(s) ? Cela remplacera la liste actuelle.`)) return;
+          MEMBRES = list;
+          if (data.presences && typeof data.presences === 'object') { PRESENCES = data.presences; sauvegarderPresences(); }
+          if (Array.isArray(data.logs)) { LOGS = data.logs; localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); }
+          sauvegarder(); afficherMembres(); afficherLogs();
+          alert(`✅ ${MEMBRES.length} membre(s) restaurés !`);
+        } catch (err) { alert('❌ Fichier de sauvegarde invalide.'); } finally { e.target.value = ''; }
+      };
+      reader.readAsText(file);
+    }
+    function importerExcelCSV(e) {
+      const file = e.target.files[0]; if (!file) return;
+      if (typeof XLSX === 'undefined') return alert('Connexion requise une fois pour charger le module Excel.');
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          let ajoutes = 0, ignores = 0;
+          rows.forEach(r => {
+            const nom = String(r['Nom'] || r['nom'] || r['NOM'] || '').trim().toUpperCase();
+            const prenoms = String(r['Prénoms'] || r['Prenoms'] || r['prenoms'] || r['PRENOMS'] || '').trim();
+            const tel = String(r['Téléphone'] || r['Telephone'] || r['tel'] || r['TEL'] || '').trim();
+            const email = String(r['Email'] || r['email'] || r['EMAIL'] || '').trim();
+            const role = String(r['Poste'] || r['Rôle'] || r['role'] || r['POSTE'] || 'Membre').trim();
+            const zone = String(r['Localité'] || r['Localite'] || r['zone'] || r['ZONE'] || '').trim();
+            const numWa = nettoyerNumCI(tel);
+            if (!nom || numWa.length < 8) { ignores++; return; }
+            if (MEMBRES.some(m => m.numWa === numWa)) { ignores++; return; }
+            MEMBRES.push({ id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, role, zone, dateAjout: new Date().toLocaleDateString('fr-FR') });
+            ajoutes++;
+          });
+          sauvegarder(); afficherMembres();
+          alert(`✅ Import terminé !\n• Ajoutés : ${ajoutes}\n• Ignorés / Doublons : ${ignores}`);
+        } catch (err) { alert('❌ Impossible de lire ce fichier Excel/CSV.'); } finally { e.target.value = ''; }
+      };
+      reader.readAsArrayBuffer(file);
+    }
     function exporterCSV() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
       const lines = ['Nom;Prénoms;Téléphone;Email;Poste;Localité;Date Ajout'];
-      MEMBRES.forEach(m => lines.push([
-        csvCell(m.nom), csvCell(m.prenoms), csvCell(m.tel),
-        csvCell(m.email), csvCell(m.role), csvCell(m.zone), csvCell(m.dateAjout)
-      ].join(';')));
+      MEMBRES.forEach(m => lines.push([csvCell(m.nom), csvCell(m.prenoms), csvCell(m.tel), csvCell(m.email), csvCell(m.role), csvCell(m.zone), csvCell(m.dateAjout)].join(';')));
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'Repertoire_PACT_Tchologo.csv'; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 250);
     }
-
     function exporterExcel() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
       if (typeof XLSX === 'undefined') return alert('Utilise « CSV » en mode hors-ligne.');
-      const data = MEMBRES.map(m => ({
-        'Nom': m.nom, 'Prénoms': m.prenoms, 'Téléphone': m.tel,
-        'Email': m.email, 'Poste': m.role, 'Localité': m.zone, 'Date Ajout': m.dateAjout
-      }));
+      const data = MEMBRES.map(m => ({ 'Nom': m.nom, 'Prénoms': m.prenoms, 'Téléphone': m.tel, 'Email': m.email, 'Poste': m.role, 'Localité': m.zone, 'Date Ajout': m.dateAjout }));
       const ws = XLSX.utils.json_to_sheet(data);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Membres PACT');
       XLSX.writeFile(wb, 'Repertoire_PACT_Tchologo.xlsx');
     }
 
+    initPinCheck();
     majStatutReseau();
     majStats();
     afficherMembres();
+    afficherLogs();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
