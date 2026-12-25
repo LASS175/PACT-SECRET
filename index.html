@@ -242,6 +242,7 @@
       </div>
       <div class="row">
         <span id="net-status" class="net-badge net-on">● En ligne</span>
+        <button id="btn-install" class="btn-primary btn-sm" style="display:none;" onclick="installerPACT()">📲 Installer</button>
         <button class="btn-sec btn-sm" onclick="actualiserApp()" title="Actualiser l'application">🔄 Actualiser</button>
         <button class="btn-sec btn-sm" onclick="gererPin()" title="Configurer le code PIN">🔒 PIN</button>
         <button class="btn-sec btn-sm" onclick="sauvegarderJSON()" title="Exporter une sauvegarde">💾 Backup</button>
@@ -412,6 +413,29 @@
     let MEDIA_PREVIEW_URL = null;
     let QUEUE = [];
     let QUEUE_INDEX = 0;
+
+    // --- INSTALLATION PWA ---
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('btn-install');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+    async function installerPACT() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (outcome === 'accepted') {
+        const btn = document.getElementById('btn-install');
+        if (btn) btn.style.display = 'none';
+      }
+    }
+    window.addEventListener('appinstalled', () => {
+      const btn = document.getElementById('btn-install');
+      if (btn) btn.style.display = 'none';
+    });
 
     // --- PIN ---
     function initPinCheck() {
