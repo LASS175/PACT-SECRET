@@ -62,21 +62,15 @@
     }
     .pin-card, .modal-card {
       background: #FFFFFF; border: 2px solid var(--green-dark); border-radius: 20px;
-      padding: 22px; max-width: 380px; width: 100%; text-align: center;
+      padding: 22px; max-width: 420px; width: 100%; text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.3);
       color: var(--text);
+      max-height: 90vh;
+      overflow-y: auto;
     }
     .pin-card input {
       text-align: center; font-size: 1.6rem; letter-spacing: 8px; font-weight: 900;
       margin: 14px 0;
-    }
-    .cam-view {
-      width: 100%; max-height: 320px; border-radius: 14px; background: #000;
-      object-fit: cover; border: 2px solid var(--border); margin: 12px 0;
-    }
-    .cam-preview {
-      width: 220px; height: 220px; border-radius: 50%; object-fit: cover;
-      border: 3px solid var(--green-dark); margin: 12px auto; display: block; background: #000;
     }
 
     header {
@@ -104,6 +98,11 @@
     }
     .net-on { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
     .net-off { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .mem-badge {
+      font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #FEF9C3; color: #854D0E; border: 1px solid #FDE047;
+    }
 
     .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
@@ -137,7 +136,20 @@
     .stat .lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
 
     .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-    @media (max-width: 600px) { .grid-form { grid-template-columns: 1fr; } }
+    .grid-filter { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 9px; }
+    @media (max-width: 680px) { .grid-form, .grid-filter { grid-template-columns: 1fr; } }
+
+    .form-section-box {
+      background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 12px;
+      padding: 12px; margin-top: 10px; margin-bottom: 12px;
+    }
+    .form-section-title {
+      font-size: 0.84rem; font-weight: 800; color: var(--green-dark); margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .field-label {
+      display: block; font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 4px;
+    }
 
     input, select, textarea {
       width: 100%; background: #FFFFFF; color: var(--text);
@@ -175,7 +187,7 @@
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .members-table {
-      width: 100%; border-collapse: collapse; min-width: 760px; background: #FFFFFF;
+      width: 100%; border-collapse: collapse; min-width: 820px; background: #FFFFFF;
     }
     .members-table thead th {
       background: var(--green-dark); color: #FFFFFF; font-weight: 800;
@@ -185,17 +197,13 @@
     .members-table tbody tr {
       background: #FFFFFF; border-bottom: 1px solid #E2E8F0; transition: background 0.15s ease;
     }
-    .members-table tbody tr:nth-child(even) {
-      background: var(--green-soft);
-    }
-    .members-table tbody tr:hover {
-      background: var(--green-hover);
-    }
+    .members-table tbody tr:nth-child(even) { background: var(--green-soft); }
+    .members-table tbody tr:hover { background: var(--green-hover); }
     .members-table tbody td {
       padding: 11px 12px; font-size: 0.82rem; color: var(--text); vertical-align: middle;
     }
 
-    .member-left { display: flex; align-items: center; gap: 10px; }
+    .member-left { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .member-avatar {
       width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
       border: 2px solid var(--green-dark); background: var(--green-dark);
@@ -203,34 +211,45 @@
       font-size: 0.88rem; font-weight: 900; color: #fff; text-transform: uppercase;
     }
     .member-name { font-size: 0.9rem; font-weight: 800; color: #0F172A; }
-    .member-role-badge {
-      display: inline-block; margin-top: 2px;
-      font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
-      background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC;
-      white-space: nowrap;
+    .member-name:hover { color: var(--green-dark); text-decoration: underline; }
+    .statut-badge {
+      display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 9px;
+      border-radius: 999px; white-space: nowrap;
     }
+    .statut-actif { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
+    .statut-bureau { background: #FEF9C3; color: #854D0E; border: 1px solid #FDE047; }
+    .statut-suspendu { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
     .member-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
     .table-actions { display: flex; flex-wrap: nowrap; gap: 5px; align-items: center; }
 
-    /* CADRE ROND PHOTO D'IDENTITE EN HAUT DU FORMULAIRE */
-    .photo-circle-wrap {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      margin: 4px 0 14px;
+    /* CAMÉRA & PHOTO D'IDENTITÉ INTÉGRÉE DANS LE FORMULAIRE */
+    .cam-error-box {
+      display: none;
+      background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;
+      border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; font-weight: 700;
+      margin-bottom: 10px; line-height: 1.4; text-align: left;
     }
-    .photo-circle-btn {
-      width: 112px; height: 112px; border-radius: 50%;
-      background: var(--green-soft); border: 3px dashed var(--green-dark);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; overflow: hidden; position: relative;
-      transition: transform 0.15s ease;
+    .cam-live-video {
+      width: 100%; max-width: 340px; height: 280px; border-radius: 14px;
+      background: #000; object-fit: cover; border: 3px solid var(--green-dark);
+      display: block; margin: 10px auto;
     }
-    .photo-circle-btn:active { transform: scale(0.96); }
-    .photo-circle-btn img { width: 100%; height: 100%; object-fit: cover; }
-    .photo-circle-placeholder {
-      text-align: center; color: var(--green-dark); font-size: 0.72rem; font-weight: 800; line-height: 1.25; padding: 6px;
+    .photo-preview-round {
+      width: 160px; height: 160px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--green-dark); display: block; margin: 10px auto;
+      background: #E2E8F0;
     }
-    .photo-circle-placeholder .cam-ico { font-size: 1.7rem; display: block; margin-bottom: 2px; }
-    .photo-controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+    .photo-size-info {
+      text-align: center; font-size: 0.72rem; color: var(--green-dark); font-weight: 700; margin-bottom: 8px;
+    }
+
+    /* FICHE DÉTAILLÉE DU MEMBRE */
+    .fiche-header {
+      display: flex; align-items: center; gap: 14px; text-align: left;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .fiche-details { text-align: left; font-size: 0.84rem; line-height: 1.75; }
+    .fiche-details strong { color: var(--green-dark); }
 
     /* BADGES DE PARTICIPATION */
     .part-badge {
@@ -259,8 +278,8 @@
 
     /* HISTORIQUE */
     .log-item {
-      background: #F8FAFC; border-left: 3px solid var(--green-dark); border: 1px solid var(--border);
-      border-left-width: 4px; border-left-color: var(--green-dark);
+      background: #F8FAFC; border: 1px solid var(--border);
+      border-left: 4px solid var(--green-dark);
       padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 0.76rem; line-height: 1.4;
     }
     .log-meta { color: var(--green-dark); font-weight: 800; font-size: 0.7rem; }
@@ -283,8 +302,8 @@
       border-radius: 12px; padding: 12px; margin-top: 14px;
     }
     .sub-box h3 { font-size: 0.88rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-    #media-preview { margin-top: 8px; text-align: center; }
-    #media-preview img, #media-preview video {
+    #media-preview, #doc-preview { margin-top: 8px; text-align: center; }
+    #media-preview img, #media-preview video, #doc-preview img, #doc-preview video {
       max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--border);
     }
     .media-filename {
@@ -310,37 +329,12 @@
     </div>
   </div>
 
-  <!-- MODALE CHOIX PHOTO D'IDENTITÉ -->
-  <div id="photo-choice-modal" class="modal-overlay">
+  <!-- MODALE FICHE DÉTAILLÉE DU MEMBRE -->
+  <div id="fiche-modal" class="modal-overlay" onclick="if(event.target===this) fermerFicheMembre()">
     <div class="modal-card">
-      <h3 style="color:var(--green-dark);margin-bottom:14px;">📷 Photo d'identité</h3>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <button type="button" class="btn-primary" onclick="ouvrirCamera()">📷 Prendre une photo</button>
-        <button type="button" class="btn-wa" onclick="choisirGalerie()">🖼️ Choisir dans la galerie</button>
-        <button type="button" class="btn-sec" onclick="fermerModaleChoixPhoto()">Annuler</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODALE CAMÉRA EN DIRECT / APERÇU -->
-  <div id="camera-modal" class="modal-overlay">
-    <div class="modal-card">
-      <h3 style="color:var(--green-dark);margin-bottom:6px;">📸 Capture photo</h3>
-      <div id="cam-live-box">
-        <video id="cam-video" class="cam-view" autoplay playsinline muted></video>
-        <div class="row" style="justify-content:center;">
-          <button type="button" class="btn-sec btn-sm" onclick="basculerCamera()">🔄 Basculer caméra</button>
-          <button type="button" class="btn-primary" onclick="capturerPhoto()">📸 Capturer</button>
-          <button type="button" class="btn-danger btn-sm" onclick="annulerCamera()">Annuler</button>
-        </div>
-      </div>
-      <div id="cam-preview-box" style="display:none;">
-        <img id="cam-snapshot" class="cam-preview" alt="Aperçu photo" />
-        <div class="row" style="justify-content:center;">
-          <button type="button" class="btn-wa" onclick="validerPhotoCamera()">✅ Valider</button>
-          <button type="button" class="btn-primary" onclick="reprendrePhotoCamera()">🔄 Reprendre</button>
-          <button type="button" class="btn-danger" onclick="annulerCamera()">Annuler</button>
-        </div>
+      <div id="fiche-content"></div>
+      <div class="row" style="justify-content:center;margin-top:14px;">
+        <button type="button" class="btn-sec" onclick="fermerFicheMembre()">Fermer</button>
       </div>
     </div>
   </div>
@@ -355,6 +349,7 @@
         </div>
       </div>
       <div class="row">
+        <span id="mem-status" class="mem-badge" title="Double mémoire locale (localStorage + IndexedDB)">💾 Mémoire active</span>
         <span id="net-status" class="net-badge net-on">● En ligne</span>
         <button id="btn-install" class="btn-yellow btn-sm" style="display:none;" onclick="installerPACT()">📲 Installer</button>
         <button class="btn-sec btn-sm" onclick="actualiserApp()" title="Actualiser l'application">🔄 Actualiser</button>
@@ -400,9 +395,15 @@
         <span>📋 Répertoire officiel PACT</span>
         <span id="count-filtered" style="font-size:0.76rem;color:var(--muted);">0 affiché(s)</span>
       </div>
-      <div class="grid-form" style="margin-bottom:10px;">
+      <div class="grid-filter" style="margin-bottom:10px;">
         <input type="text" id="search-input" placeholder="Rechercher nom, prénom, numéro, CNI..." oninput="afficherMembres()" />
-        <input type="text" id="filter-role" placeholder="Filtrer par poste (ex: Coordinateur)..." oninput="afficherMembres()" />
+        <input type="text" id="filter-role" placeholder="Filtrer par fonction (ex: Coordinateur)..." oninput="afficherMembres()" />
+        <select id="filter-statut" onchange="afficherMembres()">
+          <option value="">Tous les statuts</option>
+          <option value="Actif">Actif</option>
+          <option value="Bureau exécutif">Bureau exécutif</option>
+          <option value="Suspendu">Suspendu</option>
+        </select>
       </div>
       <div class="toolbar-mini">
         <button type="button" class="btn-sec btn-sm" onclick="copierListeBureau()">📋 Copier la liste du bureau</button>
@@ -411,10 +412,11 @@
         <table class="members-table">
           <thead>
             <tr>
-              <th>Membre &amp; Statut</th>
-              <th>Contact</th>
-              <th>Localité &amp; Documents</th>
-              <th>Participation</th>
+              <th>Nom et prénoms</th>
+              <th>Statut</th>
+              <th>Téléphone</th>
+              <th>Fonction</th>
+              <th>Cotisation</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -423,42 +425,126 @@
       </div>
     </section>
 
-    <!-- ONGLET 2 : INSCRIPTION / MODIFICATION -->
+    <!-- ONGLET 2 : INSCRIPTION / MODIFICATION (ORDRE EXACT DEMANDÉ) -->
     <section id="tab-ajout" class="card" style="display:none;">
       <div class="card-title">
         <span id="form-title">➕ Enregistrer un membre du bureau PACT</span>
         <button type="button" id="btn-cancel-edit" class="btn-sec btn-sm" style="display:none;" onclick="annulerEdition()">Annuler</button>
       </div>
 
-      <!-- CADRE ROND PHOTO D'IDENTITE EN HAUT DU FORMULAIRE -->
-      <div class="photo-circle-wrap">
-        <div class="photo-circle-btn" onclick="ouvrirChoixPhoto()" title="Touchez pour ajouter ou modifier la photo">
-          <img id="f-photo-preview" src="" alt="Photo d'identité" style="display:none;" />
-          <div id="f-photo-placeholder" class="photo-circle-placeholder">
-            <span class="cam-ico">📷</span>
-            Photo d'identité
+      <form id="member-form" onsubmit="enregistrerMembre(event)">
+        <!-- 1. NOM ET PRÉNOMS -->
+        <div class="grid-form" style="margin-bottom:9px;">
+          <div>
+            <label class="field-label" for="f-nom">1. Nom *</label>
+            <input type="text" id="f-nom" placeholder="Nom *" oninput="sauvegarderBrouillonForm()" required />
+          </div>
+          <div>
+            <label class="field-label" for="f-prenoms">Prénoms *</label>
+            <input type="text" id="f-prenoms" placeholder="Prénoms *" oninput="sauvegarderBrouillonForm()" required />
           </div>
         </div>
-        <div class="photo-controls" id="photo-controls" style="display:none;">
-          <button type="button" class="btn-sec btn-sm" onclick="changerOnglet('membres')">↩ Retour</button>
-          <button type="button" class="btn-danger btn-sm" onclick="supprimerPhotoForm()">🗑️ Effacer / Reprendre</button>
-        </div>
-        <input type="file" id="f-photo-camera-fallback" accept="image/*" capture="environment" style="display:none;" onchange="traiterFichierPhoto(event)" />
-        <input type="file" id="f-photo-gallery" accept="image/*" style="display:none;" onchange="traiterFichierPhoto(event)" />
-      </div>
 
-      <form id="member-form" onsubmit="enregistrerMembre(event)">
-        <div class="grid-form" style="margin-bottom:10px;">
-          <input type="text" id="f-nom" placeholder="Nom *" required />
-          <input type="text" id="f-prenoms" placeholder="Prénoms *" required />
-          <input type="tel" id="f-tel" placeholder="Numéro WhatsApp (ex: 0102030405) *" required />
-          <input type="email" id="f-email" placeholder="Email (facultatif)" />
-          <input type="text" id="f-cni" placeholder="N° CNI / Pièce d'identité" />
-          <input type="text" id="f-role" placeholder="Poste / Rôle (ex: Coordinateur Général) *" required />
-          <input type="text" id="f-zone" placeholder="Localité (ex: Ferkessédougou, Kong, Ouango...)" />
-          <input type="text" id="f-autres-docs" placeholder="Autres documents (ex: Passeport, Attestation, Permis...)" />
+        <!-- 2. NUMÉRO DE CNI -->
+        <div style="margin-bottom:9px;">
+          <label class="field-label" for="f-cni">2. Numéro de CNI / Pièce d'identité</label>
+          <input type="text" id="f-cni" placeholder="N° CNI / Pièce d'identité" oninput="sauvegarderBrouillonForm()" />
         </div>
-        <button type="submit" id="btn-submit-form" class="btn-primary" style="width:100%;">💾 Enregistrer dans la base PACT</button>
+
+        <!-- 3. NUMÉRO DE TÉLÉPHONE (+ INFOS COMPLÉMENTAIRES) -->
+        <div class="grid-form" style="margin-bottom:9px;">
+          <div>
+            <label class="field-label" for="f-tel">3. Numéro de téléphone (WhatsApp) *</label>
+            <input type="tel" id="f-tel" placeholder="Numéro WhatsApp (ex: 0102030405) *" oninput="sauvegarderBrouillonForm()" required />
+          </div>
+          <div>
+            <label class="field-label" for="f-email">Email (facultatif)</label>
+            <input type="email" id="f-email" placeholder="Email (facultatif)" oninput="sauvegarderBrouillonForm()" />
+          </div>
+          <div>
+            <label class="field-label" for="f-role">Fonction / Rôle *</label>
+            <input type="text" id="f-role" placeholder="ex: Coordinateur Général" oninput="sauvegarderBrouillonForm()" required />
+          </div>
+          <div>
+            <label class="field-label" for="f-statut">Statut du membre</label>
+            <select id="f-statut" onchange="sauvegarderBrouillonForm()">
+              <option value="Actif">Actif</option>
+              <option value="Bureau exécutif">Bureau exécutif</option>
+              <option value="Suspendu">Suspendu</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="f-zone">Localité</label>
+            <input type="text" id="f-zone" placeholder="ex: Ferkessédougou, Kong, Ouango..." oninput="sauvegarderBrouillonForm()" />
+          </div>
+          <div>
+            <label class="field-label" for="f-cotisation">Cotisation mensuelle (FCFA / mois)</label>
+            <input type="text" id="f-cotisation" placeholder="ex: 2000 FCFA / mois ou À jour" oninput="sauvegarderBrouillonForm()" />
+          </div>
+        </div>
+
+        <!-- 4. AUTRE DOCUMENT SI NÉCESSAIRE (IMPORT PHOTO OU VIDÉO + RETOUR / EFFACER) -->
+        <div class="form-section-box">
+          <div class="form-section-title">
+            <span>4. Autre document si nécessaire (facultatif)</span>
+          </div>
+          <input type="text" id="f-autres-docs" placeholder="Description (ex: Passeport, Attestation, Permis...)" oninput="sauvegarderBrouillonForm()" style="margin-bottom:8px;" />
+          <div id="doc-import-controls" class="row">
+            <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('f-doc-img').click()">🖼️ Importer photo</button>
+            <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('f-doc-vid').click()">🎬 Importer vidéo</button>
+            <input type="file" id="f-doc-img" accept="image/*" style="display:none;" onchange="previsualiserDocForm(event)" />
+            <input type="file" id="f-doc-vid" accept="video/*" style="display:none;" onchange="previsualiserDocForm(event)" />
+          </div>
+          <div id="doc-preview"></div>
+          <div id="doc-actions-row" class="row" style="display:none;margin-top:8px;justify-content:center;">
+            <button type="button" class="btn-sec btn-sm" onclick="retourSansPerdreDoc()">↩ Retour</button>
+            <button type="button" class="btn-danger btn-sm" onclick="effacerDocForm()">🗑️ Effacer</button>
+          </div>
+        </div>
+
+        <!-- 5. EN DERNIER : PHOTO D'IDENTITÉ PRISE SUR PLACE AVEC LA CAMÉRA -->
+        <div class="form-section-box" id="photo-section">
+          <div class="form-section-title">
+            <span>5. Photo d'identité du membre (prise sur place)</span>
+          </div>
+
+          <div id="cam-error" class="cam-error-box"></div>
+
+          <div id="cam-start-area" style="text-align:center;">
+            <button type="button" id="btn-open-camera" class="btn-primary" style="width:100%;padding:12px;font-size:0.88rem;margin-bottom:8px;" onclick="demarrerCameraForm()">
+              📷 Prendre la photo d'identité
+            </button>
+            <div class="row" style="justify-content:center;">
+              <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('f-photo-camera-fallback').click()">📱 Appareil photo natif</button>
+              <button type="button" class="btn-wa btn-sm" style="flex:1;" onclick="document.getElementById('f-photo-gallery').click()">🖼️ Choisir dans la galerie</button>
+            </div>
+          </div>
+
+          <div id="cam-live-area" style="display:none;text-align:center;">
+            <video id="cam-video" class="cam-live-video" autoplay playsinline muted></video>
+            <div class="row" style="justify-content:center;">
+              <button type="button" class="btn-sec btn-sm" onclick="basculerCameraForm()">🔄 Avant / Arrière</button>
+              <button type="button" class="btn-primary" onclick="capturerPhotoForm()">📸 Capturer</button>
+              <button type="button" class="btn-danger btn-sm" onclick="arreterCameraForm(true)">↩ Retour</button>
+            </div>
+          </div>
+
+          <div id="cam-preview-area" style="display:none;text-align:center;">
+            <img id="f-photo-preview" class="photo-preview-round" src="" alt="Aperçu photo d'identité" />
+            <div id="photo-size-info" class="photo-size-info"></div>
+            <div class="row" style="justify-content:center;">
+              <button type="button" class="btn-wa btn-sm" onclick="validerPhotoForm()">✅ Valider</button>
+              <button type="button" class="btn-primary btn-sm" onclick="reprendrePhotoForm()">🔄 Reprendre</button>
+              <button type="button" class="btn-danger btn-sm" onclick="effacerPhotoForm()">🗑️ Effacer</button>
+              <button type="button" class="btn-sec btn-sm" onclick="retourSansPerdreForm()">↩ Retour</button>
+            </div>
+          </div>
+
+          <input type="file" id="f-photo-camera-fallback" accept="image/*" capture="environment" style="display:none;" onchange="traiterFichierPhoto(event)" />
+          <input type="file" id="f-photo-gallery" accept="image/*" style="display:none;" onchange="traiterFichierPhoto(event)" />
+        </div>
+
+        <button type="submit" id="btn-submit-form" class="btn-primary" style="width:100%;padding:12px;font-size:0.9rem;">💾 Enregistrer dans la base PACT</button>
       </form>
     </section>
 
@@ -469,7 +555,7 @@
       </div>
       <div class="grid-form" style="margin-bottom:10px;">
         <input type="date" id="pres-date" onchange="afficherPresences()" />
-        <input type="text" id="pres-titre" placeholder="Objet (ex: Réunion du bureau exécutif)" />
+        <input type="text" id="pres-titre" placeholder="Objet (ex: Réunion du bureau exécutif)" oninput="sauvegarderBrouillonDiffusion()" />
       </div>
       <div class="row" style="margin-bottom:12px;">
         <button type="button" class="btn-primary btn-sm" onclick="marquerTous('P')">Tous Présents</button>
@@ -495,7 +581,7 @@
         <button type="button" class="tpl-btn" onclick="appliquerModele('info')">ℹ️ Information générale</button>
       </div>
 
-      <textarea id="wa-message" rows="5" placeholder="Écris ton message pour la PACT ici..."></textarea>
+      <textarea id="wa-message" rows="5" placeholder="Écris ton message pour la PACT ici..." oninput="sauvegarderBrouillonDiffusion()"></textarea>
 
       <div class="row" style="margin-top:10px;">
         <button class="btn-alert" onclick="alerterTousUnClic()" style="flex:1;">🚨 Alerter TOUS (1 clic SMS)</button>
@@ -517,7 +603,7 @@
       <!-- SECTION COURRIERS ÉLECTRONIQUES -->
       <div class="sub-box">
         <h3>✉️ Courrier électronique (Email groupé)</h3>
-        <input type="text" id="mail-subject" placeholder="Objet du mail (ex: Convocation réunion PACT)" style="margin-bottom:8px;" />
+        <input type="text" id="mail-subject" placeholder="Objet du mail (ex: Convocation réunion PACT)" oninput="sauvegarderBrouillonDiffusion()" style="margin-bottom:8px;" />
         <div class="row">
           <button type="button" class="btn-mail" onclick="envoyerEmailGroupe()" style="flex:1;">✉️ Envoyer par Email à tous</button>
           <button type="button" class="btn-sec" onclick="copierTousEmails()">📋 Copier emails</button>
@@ -565,23 +651,200 @@
     const PRES_KEY = 'pact_tchologo_presences_v1';
     const LOGS_KEY = 'pact_tchologo_logs_v1';
     const PIN_KEY = 'pact_tchologo_pin_v1';
+    const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
+    const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
+
+    // --- DOUBLE MÉMOIRE : LOCALSTORAGE + INDEXEDDB (CONSERVATION PERMANENTE) ---
+    const IDB_NAME = 'PACT_Tchologo_DB';
+    const IDB_STORE = 'state';
+    let idbInstance = null;
+
+    function ouvrirIDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = (e) => {
+          idbInstance = e.target.result;
+          resolve(idbInstance);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function idbSet(key, value) {
+      if (!idbInstance) return;
+      try {
+        const tx = idbInstance.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+      } catch (e) {}
+    }
+
+    function idbGet(key) {
+      return new Promise((resolve) => {
+        if (!idbInstance) return resolve(null);
+        try {
+          const tx = idbInstance.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result ?? null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function activerStockagePersistant() {
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          await navigator.storage.persist();
+        }
+      } catch (e) {}
+    }
+
+    function majBadgeMemoire() {
+      const badge = document.getElementById('mem-status');
+      if (!badge) return;
+      const raw = JSON.stringify(MEMBRES) + JSON.stringify(PRESENCES) + JSON.stringify(LOGS);
+      const ko = Math.round(raw.length / 1024);
+      const txt = ko >= 1024 ? `${(ko / 1024).toFixed(1)} Mo` : `${ko} Ko`;
+      badge.textContent = `💾 Sauvé (${txt})`;
+    }
 
     let MEMBRES = [], PRESENCES = {}, LOGS = [];
     try { MEMBRES = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (!Array.isArray(MEMBRES)) MEMBRES = []; } catch (e) { MEMBRES = []; }
     try { PRESENCES = JSON.parse(localStorage.getItem(PRES_KEY) || '{}'); if (typeof PRESENCES !== 'object' || !PRESENCES) PRESENCES = {}; } catch (e) { PRESENCES = {}; }
     try { LOGS = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]'); if (!Array.isArray(LOGS)) LOGS = []; } catch (e) { LOGS = []; }
 
+    MEMBRES = MEMBRES.map(m => ({
+      ...m,
+      photo: m.photo || '',
+      statut: m.statut || 'Actif',
+      cotisation: m.cotisation || ''
+    }));
+
+    async function restaurerDepuisIDBSiBesoin() {
+      await activerStockagePersistant();
+      await ouvrirIDB();
+      let restored = false;
+
+      if (MEMBRES.length === 0) {
+        const idbMembres = await idbGet(STORAGE_KEY);
+        if (Array.isArray(idbMembres) && idbMembres.length > 0) {
+          MEMBRES = idbMembres;
+          restored = true;
+        }
+      } else {
+        idbSet(STORAGE_KEY, MEMBRES);
+      }
+
+      if (Object.keys(PRESENCES).length === 0) {
+        const idbPres = await idbGet(PRES_KEY);
+        if (idbPres && typeof idbPres === 'object' && Object.keys(idbPres).length > 0) {
+          PRESENCES = idbPres;
+          restored = true;
+        }
+      } else {
+        idbSet(PRES_KEY, PRESENCES);
+      }
+
+      if (LOGS.length === 0) {
+        const idbLogs = await idbGet(LOGS_KEY);
+        if (Array.isArray(idbLogs) && idbLogs.length > 0) {
+          LOGS = idbLogs;
+          restored = true;
+        }
+      } else {
+        idbSet(LOGS_KEY, LOGS);
+      }
+
+      if (restored) {
+        majStats();
+        afficherMembres();
+        afficherPresences();
+        afficherLogs();
+      }
+      majBadgeMemoire();
+    }
+
+    // --- BROUILLONS AUTOMATIQUES (NE RIEN PERDRE SI FERMETURE ACCIDENTELLE) ---
+    function sauvegarderBrouillonForm() {
+      if (EDIT_ID !== null) return;
+      try {
+        const draft = {
+          nom: document.getElementById('f-nom').value,
+          prenoms: document.getElementById('f-prenoms').value,
+          cni: document.getElementById('f-cni').value,
+          tel: document.getElementById('f-tel').value,
+          email: document.getElementById('f-email').value,
+          role: document.getElementById('f-role').value,
+          statut: document.getElementById('f-statut').value,
+          zone: document.getElementById('f-zone').value,
+          cotisation: document.getElementById('f-cotisation').value,
+          autresDocs: document.getElementById('f-autres-docs').value
+        };
+        localStorage.setItem(DRAFT_FORM_KEY, JSON.stringify(draft));
+      } catch (e) {}
+    }
+
+    function restaurerBrouillonForm() {
+      try {
+        const raw = localStorage.getItem(DRAFT_FORM_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (!d) return;
+        if (d.nom) document.getElementById('f-nom').value = d.nom;
+        if (d.prenoms) document.getElementById('f-prenoms').value = d.prenoms;
+        if (d.cni) document.getElementById('f-cni').value = d.cni;
+        if (d.tel) document.getElementById('f-tel').value = d.tel;
+        if (d.email) document.getElementById('f-email').value = d.email;
+        if (d.role) document.getElementById('f-role').value = d.role;
+        if (d.statut) document.getElementById('f-statut').value = d.statut;
+        if (d.zone) document.getElementById('f-zone').value = d.zone;
+        if (d.cotisation) document.getElementById('f-cotisation').value = d.cotisation;
+        if (d.autresDocs) document.getElementById('f-autres-docs').value = d.autresDocs;
+      } catch (e) {}
+    }
+
+    function sauvegarderBrouillonDiffusion() {
+      try {
+        const draft = {
+          waMsg: document.getElementById('wa-message').value,
+          mailSubj: document.getElementById('mail-subject').value,
+          presTitre: document.getElementById('pres-titre').value
+        };
+        localStorage.setItem(DRAFT_DIFF_KEY, JSON.stringify(draft));
+      } catch (e) {}
+    }
+
+    function restaurerBrouillonDiffusion() {
+      try {
+        const raw = localStorage.getItem(DRAFT_DIFF_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (!d) return;
+        if (d.waMsg) document.getElementById('wa-message').value = d.waMsg;
+        if (d.mailSubj) document.getElementById('mail-subject').value = d.mailSubj;
+        if (d.presTitre) document.getElementById('pres-titre').value = d.presTitre;
+      } catch (e) {}
+    }
+
     let EDIT_ID = null;
     let MEDIA_PREVIEW_URL = null;
     let SELECTED_MEDIA_FILE = null;
+    let DOC_PREVIEW_URL = null;
+    let DOC_FILE_NAME = '';
     let QUEUE = [];
     let QUEUE_INDEX = 0;
-    let FORM_PHOTO_DATA = '';
 
-    // VARIABLES CAMÉRA
+    let FORM_PHOTO_DATA = '';
     let CAM_STREAM = null;
     let CAM_FACING = 'environment';
-    let CAM_SNAPSHOT_DATA = '';
 
     // --- INSTALLATION PWA ---
     let deferredPrompt = null;
@@ -696,15 +959,33 @@
         return `<img class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;" src="${m.photo}" alt="Photo" />`;
       }
       const bg = getAvatarColor(m.nom);
-      const fontSize = sizePx < 42 ? '0.78rem' : '0.88rem';
+      const fontSize = sizePx >= 70 ? '1.6rem' : (sizePx < 42 ? '0.78rem' : '0.88rem');
       return `<div class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;background:${bg};font-size:${fontSize};">${escapeHTML(getInitiales(m.nom, m.prenoms))}</div>`;
     }
+    function statutBadgeHTML(statut) {
+      const st = statut || 'Actif';
+      const cls = st === 'Bureau exécutif' ? 'statut-bureau' : (st === 'Suspendu' ? 'statut-suspendu' : 'statut-actif');
+      return `<span class="statut-badge ${cls}">${escapeHTML(st)}</span>`;
+    }
+    function formaterCotisation(val) {
+      const v = String(val || '').trim();
+      if (!v) return '— / mois';
+      return v.toLowerCase().includes('mois') ? v : `${v} / mois`;
+    }
     function sauvegarder() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) { alert('Mémoire locale pleine. Pensez à exporter un Backup JSON.'); }
+      idbSet(STORAGE_KEY, MEMBRES);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES));
+      } catch (e) {
+        alert('Mémoire rapide presque pleine : vos données sont néanmoins sauvegardées dans la mémoire étendue (IndexedDB). Pensez à faire un Backup JSON.');
+      }
       majStats();
+      majBadgeMemoire();
     }
     function sauvegarderPresences() {
+      idbSet(PRES_KEY, PRESENCES);
       try { localStorage.setItem(PRES_KEY, JSON.stringify(PRESENCES)); } catch (e) {}
+      majBadgeMemoire();
     }
     function ajouterLog(canal, texte) {
       const entry = {
@@ -713,9 +994,11 @@
         extrait: (texte || '').slice(0, 90)
       };
       LOGS.unshift(entry);
-      if (LOGS.length > 30) LOGS.pop();
+      if (LOGS.length > 50) LOGS.pop();
+      idbSet(LOGS_KEY, LOGS);
       try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
       afficherLogs();
+      majBadgeMemoire();
     }
     function afficherLogs() {
       const box = document.getElementById('logs-list');
@@ -734,18 +1017,21 @@
     function effacerLogs() {
       if (!confirm('Vider tout l\'historique des diffusions ?')) return;
       LOGS = [];
+      idbSet(LOGS_KEY, LOGS);
       localStorage.setItem(LOGS_KEY, '[]');
       afficherLogs();
+      majBadgeMemoire();
     }
 
     function majStats() {
       document.getElementById('stat-total').textContent = MEMBRES.length;
-      document.getElementById('stat-bureau').textContent = MEMBRES.filter(m => !(m.role || '').toLowerCase().includes('membre')).length;
+      document.getElementById('stat-bureau').textContent = MEMBRES.filter(m => (m.statut || '').toLowerCase().includes('bureau') || !(m.role || '').toLowerCase().includes('membre')).length;
       const zones = new Set(MEMBRES.map(m => (m.zone || '').trim().toLowerCase()).filter(Boolean));
       document.getElementById('stat-zones').textContent = zones.size;
     }
 
     function changerOnglet(tab) {
+      if (tab !== 'ajout') arreterCameraForm(false);
       ['membres', 'ajout', 'presences', 'wa'].forEach(t => {
         document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
         document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab);
@@ -775,193 +1061,308 @@
 
     function badgeParticipationHTML(id) {
       const s = calculerParticipationMembre(id);
-      if (s.pct === null) {
-        return `<span class="part-badge part-none">Aucune réunion</span>`;
-      }
+      if (s.pct === null) return `<span class="part-badge part-none">Aucune réunion</span>`;
       const cls = s.pct >= 75 ? 'part-high' : (s.pct >= 50 ? 'part-mid' : 'part-low');
       return `<span class="part-badge ${cls}">${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
     }
 
-    // --- GESTION PHOTO D'IDENTITÉ & CAMÉRA ---
-    function ouvrirChoixPhoto() {
-      document.getElementById('photo-choice-modal').style.display = 'flex';
+    // --- AUTRE DOCUMENT (SECTION 4 DU FORMULAIRE) ---
+    function previsualiserDocForm(e) {
+      const preview = document.getElementById('doc-preview');
+      if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; }
+      preview.innerHTML = '';
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      DOC_FILE_NAME = file.name;
+      DOC_PREVIEW_URL = URL.createObjectURL(file);
+      const nameHtml = `<div class="media-filename">📎 ${escapeHTML(file.name)}</div>`;
+      if (file.type.startsWith('image/')) {
+        preview.innerHTML = `<img src="${DOC_PREVIEW_URL}" alt="Document" />${nameHtml}`;
+      } else if (file.type.startsWith('video/')) {
+        preview.innerHTML = `<video src="${DOC_PREVIEW_URL}" controls></video>${nameHtml}`;
+      }
+      document.getElementById('doc-import-controls').style.display = 'none';
+      document.getElementById('doc-actions-row').style.display = 'flex';
+      e.target.value = '';
     }
-    function fermerModaleChoixPhoto() {
-      document.getElementById('photo-choice-modal').style.display = 'none';
+    function effacerDocForm() {
+      if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; }
+      DOC_FILE_NAME = '';
+      document.getElementById('doc-preview').innerHTML = '';
+      document.getElementById('f-doc-img').value = '';
+      document.getElementById('f-doc-vid').value = '';
+      document.getElementById('doc-actions-row').style.display = 'none';
+      document.getElementById('doc-import-controls').style.display = 'flex';
     }
-    function choisirGalerie() {
-      fermerModaleChoixPhoto();
-      document.getElementById('f-photo-gallery').click();
+    function retourSansPerdreDoc() {
+      document.getElementById('f-autres-docs').focus();
     }
 
-    async function ouvrirCamera() {
-      fermerModaleChoixPhoto();
+    // --- SECTION 5 : CAMÉRA EN DIRECT INTÉGRÉE DANS LE FORMULAIRE ---
+    function afficherErreurCamera(msg) {
+      const box = document.getElementById('cam-error');
+      if (!box) return;
+      if (!msg) {
+        box.style.display = 'none';
+        box.textContent = '';
+      } else {
+        box.style.display = 'block';
+        box.textContent = msg;
+      }
+    }
+
+    function tailleBase64Ko(dataUrl) {
+      if (!dataUrl) return 0;
+      const base64 = dataUrl.split(',')[1] || '';
+      return Math.round((base64.length * 0.75) / 1024);
+    }
+
+    async function demarrerCameraForm() {
+      afficherErreurCamera('');
+
+      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        afficherErreurCamera('⚠️ La caméra nécessite une connexion sécurisée HTTPS. Ouvrez l\'application en HTTPS, ou utilisez « Appareil photo natif » / « Choisir dans la galerie » ci-dessous.');
+        return;
+      }
+
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        afficherErreurCamera('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
         document.getElementById('f-photo-camera-fallback').click();
         return;
       }
-      document.getElementById('camera-modal').style.display = 'flex';
-      document.getElementById('cam-live-box').style.display = 'block';
-      document.getElementById('cam-preview-box').style.display = 'none';
-      await demarrerFluxCamera();
+
+      document.getElementById('cam-start-area').style.display = 'none';
+      document.getElementById('cam-preview-area').style.display = 'none';
+      document.getElementById('cam-live-area').style.display = 'block';
+
+      await lancerFluxVideo();
     }
 
-    async function demarrerFluxCamera() {
-      arreterFluxCamera();
+    async function lancerFluxVideo() {
+      stopperTracksCamera();
       try {
         CAM_STREAM = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: CAM_FACING }, width: { ideal: 720 }, height: { ideal: 720 } },
+          video: { facingMode: CAM_FACING },
           audio: false
         });
         const video = document.getElementById('cam-video');
         video.srcObject = CAM_STREAM;
+        await video.play();
       } catch (err) {
-        annulerCamera();
-        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-          alert('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
+        arreterCameraForm(true);
+        const name = err && err.name ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          afficherErreurCamera('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          afficherErreurCamera('Aucune caméra détectée sur cet appareil. Utilisez « Choisir dans la galerie ».');
         } else {
-          document.getElementById('f-photo-camera-fallback').click();
+          afficherErreurCamera('Impossible d\'ouvrir le flux vidéo (' + (err.message || 'erreur caméra') + '). Utilisez « Appareil photo natif » ou « Choisir dans la galerie ».');
         }
       }
     }
 
-    function arreterFluxCamera() {
+    function stopperTracksCamera() {
       if (CAM_STREAM) {
-        CAM_STREAM.getTracks().forEach(t => t.stop());
+        CAM_STREAM.getTracks().forEach(track => track.stop());
         CAM_STREAM = null;
+      }
+      const video = document.getElementById('cam-video');
+      if (video) video.srcObject = null;
+    }
+
+    function arreterCameraForm(revenirAuBouton) {
+      stopperTracksCamera();
+      document.getElementById('cam-live-area').style.display = 'none';
+      if (revenirAuBouton) {
+        if (FORM_PHOTO_DATA) {
+          document.getElementById('cam-preview-area').style.display = 'block';
+          document.getElementById('cam-start-area').style.display = 'none';
+        } else {
+          document.getElementById('cam-start-area').style.display = 'block';
+          document.getElementById('cam-preview-area').style.display = 'none';
+        }
       }
     }
 
-    async function basculerCamera() {
+    async function basculerCameraForm() {
       CAM_FACING = CAM_FACING === 'environment' ? 'user' : 'environment';
-      await demarrerFluxCamera();
+      await lancerFluxVideo();
     }
 
-    function capturerPhoto() {
-      const video = document.getElementById('cam-video');
-      if (!video || !video.videoWidth) return;
-      CAM_SNAPSHOT_DATA = compresserImageCarree(video, video.videoWidth, video.videoHeight, 480);
-      document.getElementById('cam-snapshot').src = CAM_SNAPSHOT_DATA;
-      document.getElementById('cam-live-box').style.display = 'none';
-      document.getElementById('cam-preview-box').style.display = 'block';
-      arreterFluxCamera();
-    }
-
-    function validerPhotoCamera() {
-      FORM_PHOTO_DATA = CAM_SNAPSHOT_DATA;
-      afficherPhotoDansFormulaire(FORM_PHOTO_DATA);
-      annulerCamera();
-    }
-
-    async function reprendrePhotoCamera() {
-      document.getElementById('cam-live-box').style.display = 'block';
-      document.getElementById('cam-preview-box').style.display = 'none';
-      await demarrerFluxCamera();
-    }
-
-    function annulerCamera() {
-      arreterFluxCamera();
-      CAM_SNAPSHOT_DATA = '';
-      document.getElementById('camera-modal').style.display = 'none';
-    }
-
-    function compresserImageCarree(source, width, height, maxDim = 480) {
-      const size = Math.min(maxDim, width, height);
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
+    function compresserPhotoCarree(source, width, height) {
+      const maxSize = 600;
       const minSide = Math.min(width, height);
+      const outSize = Math.min(maxSize, minSide);
       const sx = (width - minSide) / 2;
       const sy = (height - minSide) / 2;
-      ctx.drawImage(source, sx, sy, minSide, minSide, 0, 0, size, size);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = outSize;
+      canvas.height = outSize;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(source, sx, sy, minSide, minSide, 0, 0, outSize, outSize);
 
       let quality = 0.8;
       let dataUrl = canvas.toDataURL('image/jpeg', quality);
-      while (dataUrl.length > 660000 && quality > 0.35) {
-        quality -= 0.1;
+      while (tailleBase64Ko(dataUrl) > 300 && quality > 0.3) {
+        quality = Number((quality - 0.1).toFixed(2));
         dataUrl = canvas.toDataURL('image/jpeg', quality);
       }
       return dataUrl;
     }
 
+    function capturerPhotoForm() {
+      const video = document.getElementById('cam-video');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        afficherErreurCamera('La caméra n\'est pas encore prête. Patientez une seconde puis réessayez.');
+        return;
+      }
+      FORM_PHOTO_DATA = compresserPhotoCarree(video, video.videoWidth, video.videoHeight);
+      stopperTracksCamera();
+      afficherApercuPhotoForm(FORM_PHOTO_DATA);
+    }
+
+    function afficherApercuPhotoForm(dataUrl) {
+      const img = document.getElementById('f-photo-preview');
+      const info = document.getElementById('photo-size-info');
+      img.src = dataUrl;
+      info.textContent = `Photo prête • ${tailleBase64Ko(dataUrl)} Ko (JPEG carré)`;
+      document.getElementById('cam-start-area').style.display = 'none';
+      document.getElementById('cam-live-area').style.display = 'none';
+      document.getElementById('cam-preview-area').style.display = 'block';
+    }
+
+    function validerPhotoForm() {
+      afficherErreurCamera('');
+      document.getElementById('photo-size-info').textContent = `✅ Photo validée • ${tailleBase64Ko(FORM_PHOTO_DATA)} Ko`;
+    }
+
+    async function reprendrePhotoForm() {
+      await demarrerCameraForm();
+    }
+
+    function effacerPhotoForm() {
+      stopperTracksCamera();
+      FORM_PHOTO_DATA = '';
+      document.getElementById('f-photo-preview').src = '';
+      document.getElementById('photo-size-info').textContent = '';
+      document.getElementById('cam-preview-area').style.display = 'none';
+      document.getElementById('cam-live-area').style.display = 'none';
+      document.getElementById('cam-start-area').style.display = 'block';
+      afficherErreurCamera('');
+    }
+
+    function retourSansPerdreForm() {
+      stopperTracksCamera();
+      document.getElementById('f-nom').focus();
+      document.getElementById('f-nom').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     function traiterFichierPhoto(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      afficherErreurCamera('');
       const reader = new FileReader();
       reader.onload = (evt) => {
         const img = new Image();
         img.onload = () => {
-          FORM_PHOTO_DATA = compresserImageCarree(img, img.width, img.height, 480);
-          afficherPhotoDansFormulaire(FORM_PHOTO_DATA);
+          FORM_PHOTO_DATA = compresserPhotoCarree(img, img.width, img.height);
+          afficherApercuPhotoForm(FORM_PHOTO_DATA);
         };
+        img.onerror = () => afficherErreurCamera('Impossible de lire ce fichier image.');
         img.src = evt.target.result;
       };
       reader.readAsDataURL(file);
       e.target.value = '';
     }
 
-    function afficherPhotoDansFormulaire(dataUrl) {
-      const prev = document.getElementById('f-photo-preview');
-      const ph = document.getElementById('f-photo-placeholder');
-      const ctrls = document.getElementById('photo-controls');
-      if (dataUrl) {
-        prev.src = dataUrl;
-        prev.style.display = 'block';
-        ph.style.display = 'none';
-        ctrls.style.display = 'flex';
-      } else {
-        prev.src = '';
-        prev.style.display = 'none';
-        ph.style.display = 'block';
-        ctrls.style.display = 'none';
-      }
+    // --- FICHE DÉTAILLÉE DU MEMBRE ---
+    function ouvrirFicheMembre(id) {
+      const m = MEMBRES.find(x => x.id === id);
+      if (!m) return;
+      const box = document.getElementById('fiche-content');
+      box.innerHTML = `
+        <div class="fiche-header">
+          ${avatarHTML(m, 80)}
+          <div>
+            <div style="font-size:1.1rem;font-weight:900;color:#0F172A;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+            <div style="margin-top:4px;">${statutBadgeHTML(m.statut)}</div>
+            <div style="margin-top:5px;">${badgeParticipationHTML(m.id)}</div>
+          </div>
+        </div>
+        <div class="fiche-details">
+          <div><strong>Fonction :</strong> ${escapeHTML(m.role || '—')}</div>
+          <div><strong>Téléphone :</strong> ${escapeHTML(m.tel || '—')}</div>
+          ${m.email ? `<div><strong>Email :</strong> ${escapeHTML(m.email)}</div>` : ''}
+          <div><strong>N° CNI :</strong> ${escapeHTML(m.cni || 'Non renseigné')}</div>
+          <div><strong>Localité :</strong> ${escapeHTML(m.zone || 'Non renseignée')}</div>
+          <div><strong>Cotisation :</strong> ${escapeHTML(formaterCotisation(m.cotisation))}</div>
+          ${m.autresDocs ? `<div><strong>Autres documents :</strong> ${escapeHTML(m.autresDocs)}</div>` : ''}
+          <div><strong>Date d'inscription :</strong> ${escapeHTML(m.dateAjout || '—')}</div>
+        </div>
+      `;
+      document.getElementById('fiche-modal').style.display = 'flex';
+    }
+    function fermerFicheMembre() {
+      document.getElementById('fiche-modal').style.display = 'none';
     }
 
-    function supprimerPhotoForm() {
-      FORM_PHOTO_DATA = '';
-      afficherPhotoDansFormulaire('');
-    }
-
-    // --- MEMBRES (TABLEAU SOPHISTIQUÉ) ---
+    // --- MEMBRES ---
     function modifierMembre(id) {
       const m = MEMBRES.find(x => x.id === id);
       if (!m) return;
       EDIT_ID = id;
       document.getElementById('f-nom').value = m.nom || '';
       document.getElementById('f-prenoms').value = m.prenoms || '';
+      document.getElementById('f-cni').value = m.cni || '';
       document.getElementById('f-tel').value = m.tel || '';
       document.getElementById('f-email').value = m.email || '';
-      document.getElementById('f-cni').value = m.cni || '';
       document.getElementById('f-role').value = m.role || '';
+      document.getElementById('f-statut').value = m.statut || 'Actif';
       document.getElementById('f-zone').value = m.zone || '';
+      document.getElementById('f-cotisation').value = m.cotisation || '';
       document.getElementById('f-autres-docs').value = m.autresDocs || '';
+      effacerDocForm();
+
       FORM_PHOTO_DATA = m.photo || '';
-      afficherPhotoDansFormulaire(FORM_PHOTO_DATA);
+      afficherErreurCamera('');
+      if (FORM_PHOTO_DATA) afficherApercuPhotoForm(FORM_PHOTO_DATA);
+      else effacerPhotoForm();
+
       document.getElementById('form-title').textContent = '✏️ Modifier la fiche membre';
       document.getElementById('btn-submit-form').textContent = '💾 Mettre à jour la fiche';
       document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
       changerOnglet('ajout');
     }
+
     function annulerEdition() {
       EDIT_ID = null;
       document.getElementById('member-form').reset();
-      supprimerPhotoForm();
+      localStorage.removeItem(DRAFT_FORM_KEY);
+      effacerDocForm();
+      effacerPhotoForm();
       document.getElementById('form-title').textContent = '➕ Enregistrer un membre du bureau PACT';
       document.getElementById('btn-submit-form').textContent = '💾 Enregistrer dans la base PACT';
       document.getElementById('btn-cancel-edit').style.display = 'none';
     }
+
     function enregistrerMembre(e) {
       e.preventDefault();
+      stopperTracksCamera();
       const nom = document.getElementById('f-nom').value.trim().toUpperCase();
       const prenoms = document.getElementById('f-prenoms').value.trim();
+      const cni = document.getElementById('f-cni').value.trim();
       const tel = document.getElementById('f-tel').value.trim();
       const email = document.getElementById('f-email').value.trim();
-      const cni = document.getElementById('f-cni').value.trim();
       const role = document.getElementById('f-role').value.trim();
+      const statut = document.getElementById('f-statut').value || 'Actif';
       const zone = document.getElementById('f-zone').value.trim();
-      const autresDocs = document.getElementById('f-autres-docs').value.trim();
-      const photo = FORM_PHOTO_DATA;
+      const cotisation = document.getElementById('f-cotisation').value.trim();
+      let autresDocs = document.getElementById('f-autres-docs').value.trim();
+      if (DOC_FILE_NAME && !autresDocs.includes(DOC_FILE_NAME)) {
+        autresDocs = autresDocs ? `${autresDocs} (${DOC_FILE_NAME})` : DOC_FILE_NAME;
+      }
+      const photo = FORM_PHOTO_DATA || '';
 
       const numWa = nettoyerNumCI(tel);
       if (numWa.length < 8) return alert('Veuillez saisir un numéro valide (ex: 0102030405).');
@@ -970,59 +1371,73 @@
       if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms} (${doublon.role}).`);
 
       if (EDIT_ID !== null) {
-        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? { ...m, nom, prenoms, tel, numWa, email, cni, role, zone, autresDocs, photo } : m);
+        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? { ...m, nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo } : m);
         sauvegarder(); annulerEdition();
         alert(`✅ Fiche de ${nom} ${prenoms} mise à jour !`);
       } else {
-        MEMBRES.unshift({ id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, zone, autresDocs, photo, dateAjout: new Date().toLocaleDateString('fr-FR') });
-        sauvegarder(); e.target.reset(); supprimerPhotoForm();
+        MEMBRES.unshift({
+          id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo,
+          dateAjout: new Date().toLocaleDateString('fr-FR')
+        });
+        sauvegarder(); e.target.reset(); localStorage.removeItem(DRAFT_FORM_KEY); effacerDocForm(); effacerPhotoForm();
         alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
       }
       changerOnglet('membres');
     }
+
     function supprimerMembre(id) {
       const m = MEMBRES.find(x => x.id === id);
       if (!m) return;
-      if (!confirm(`Supprimer ${m.nom} ${m.prenoms} de la liste ?`)) return;
+      const ok = confirm(`Êtes-vous sûr de vouloir supprimer ce membre (${m.nom} ${m.prenoms}) ainsi que tout son statut et son historique de présence ?`);
+      if (!ok) return;
+
       MEMBRES = MEMBRES.filter(x => x.id !== id);
-      sauvegarder(); afficherMembres();
+      Object.keys(PRESENCES).forEach(date => {
+        if (PRESENCES[date] && Object.prototype.hasOwnProperty.call(PRESENCES[date], id)) {
+          delete PRESENCES[date][id];
+        }
+      });
+      sauvegarder();
+      sauvegarderPresences();
+      afficherMembres();
+      afficherPresences();
+      alert(`✅ ${m.nom} ${m.prenoms} et tout son historique ont été supprimés.`);
     }
+
     function afficherMembres() {
       const search = (document.getElementById('search-input').value || '').toLowerCase();
       const roleFilter = (document.getElementById('filter-role').value || '').toLowerCase().trim();
+      const statutFilter = (document.getElementById('filter-statut').value || '').trim();
       const filtered = MEMBRES.filter(m => {
         const matchRole = !roleFilter || (m.role || '').toLowerCase().includes(roleFilter);
-        const txt = `${m.nom} ${m.prenoms} ${m.tel} ${m.email} ${m.cni || ''} ${m.autresDocs || ''} ${m.zone} ${m.role}`.toLowerCase();
-        return matchRole && txt.includes(search);
+        const matchStatut = !statutFilter || (m.statut || 'Actif') === statutFilter;
+        const txt = `${m.nom} ${m.prenoms} ${m.statut || ''} ${m.tel} ${m.email} ${m.cni || ''} ${m.autresDocs || ''} ${m.zone} ${m.role} ${m.cotisation || ''}`.toLowerCase();
+        return matchRole && matchStatut && txt.includes(search);
       });
       document.getElementById('count-filtered').textContent = `${filtered.length} affiché(s)`;
       const tbody = document.getElementById('members-list');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;font-size:0.86rem;">Aucun membre trouvé. Appuie sur « ➕ Inscrire » ou « 📥 Import Excel ».</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;font-size:0.86rem;">Aucun membre trouvé. Appuie sur « ➕ Inscrire » ou « 📥 Import Excel ».</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map(m => `
         <tr>
           <td>
-            <div class="member-left">
+            <div class="member-left" onclick="ouvrirFicheMembre(${m.id})" title="Voir la fiche">
               ${avatarHTML(m, 44)}
-              <div>
-                <div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-                <span class="member-role-badge">${escapeHTML(m.role)}</span>
-              </div>
+              <div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
             </div>
           </td>
+          <td>${statutBadgeHTML(m.statut)}</td>
+          <td style="font-weight:700;white-space:nowrap;">📞 ${escapeHTML(m.tel)}</td>
           <td>
-            <div style="font-weight:700;">📞 ${escapeHTML(m.tel)}</div>
-            ${m.email ? `<div class="member-sub">✉️ ${escapeHTML(m.email)}</div>` : ''}
+            <div style="font-weight:700;">${escapeHTML(m.role || '—')}</div>
+            ${m.zone ? `<div class="member-sub">📍 ${escapeHTML(m.zone)}</div>` : ''}
           </td>
-          <td>
-            <div>${m.zone ? `📍 <strong>${escapeHTML(m.zone)}</strong>` : '<span class="member-sub">—</span>'}</div>
-            ${(m.cni || m.autresDocs) ? `<div class="member-sub">${m.cni ? '🪪 ' + escapeHTML(m.cni) : ''}${m.cni && m.autresDocs ? ' • ' : ''}${m.autresDocs ? '📄 ' + escapeHTML(m.autresDocs) : ''}</div>` : ''}
-          </td>
-          <td>${badgeParticipationHTML(m.id)}</td>
+          <td style="white-space:nowrap;font-weight:700;color:var(--green-dark);">${escapeHTML(formaterCotisation(m.cotisation))}</td>
           <td>
             <div class="table-actions">
+              <button type="button" class="btn-sec btn-icon" onclick="ouvrirFicheMembre(${m.id})" title="Fiche membre">👁️</button>
               <a class="btn btn-call btn-sm" href="tel:+${escapeHTML(m.numWa)}" title="Appeler">📞</a>
               <button type="button" class="btn-wa btn-sm" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')" title="WhatsApp">💬</button>
               ${m.email ? `<button type="button" class="btn-mail btn-sm" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')" title="Email">✉️</button>` : ''}
@@ -1033,9 +1448,10 @@
         </tr>
       `).join('');
     }
+
     function copierListeBureau() {
       if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const lignes = MEMBRES.map((m, i) => `${i + 1}. ${m.nom} ${m.prenoms} — ${m.role} (${m.tel}${m.zone ? ' • ' + m.zone : ''})`);
+      const lignes = MEMBRES.map((m, i) => `${i + 1}. ${m.nom} ${m.prenoms} — ${m.role} (${m.statut || 'Actif'}) • ${m.tel}${m.zone ? ' • ' + m.zone : ''}`);
       const texte = `🟡 *RÉPERTOIRE OFFICIEL — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\n${lignes.join('\n')}\n\nTotal : ${MEMBRES.length} membre(s)`;
       if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
       alert('✅ Liste du bureau copiée !');
@@ -1097,7 +1513,7 @@
         const st = map[m.id] || '';
         return `
           <div class="pres-row">
-            <div class="member-left">
+            <div class="member-left" onclick="ouvrirFicheMembre(${m.id})">
               ${avatarHTML(m, 38)}
               <div>
                 <div style="font-weight:800;font-size:0.86rem;color:#0F172A;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
@@ -1164,6 +1580,7 @@
 
       const texte = `📊 *BILAN DE PARTICIPATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\n${lignes.join('\n')}\n\n*Le Secrétariat PACT*`;
       document.getElementById('wa-message').value = texte;
+      sauvegarderBrouillonDiffusion();
       if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
       alert('✅ Bilan généré dans la zone de texte et copié pour WhatsApp !');
     }
@@ -1196,6 +1613,7 @@
         subj.value = 'Information générale — PACT';
         box.value = `ℹ️ *INFORMATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\nChers membres,\n\n*Le Secrétariat PACT*`;
       }
+      sauvegarderBrouillonDiffusion();
     }
     function copierTousNumeros() {
       if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
@@ -1219,7 +1637,7 @@
       window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
     }
 
-    // --- IMPORTATION PHOTO & VIDÉO ---
+    // --- IMPORTATION PHOTO & VIDÉO (ONGLET DIFFUSION) ---
     function previsualiserMedia(e) {
       const preview = document.getElementById('media-preview');
       if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
@@ -1312,9 +1730,9 @@
           const list = Array.isArray(data) ? data : (Array.isArray(data.membres) ? data.membres : null);
           if (!list) throw new Error('Format invalide');
           if (!confirm(`Importer ${list.length} membre(s) ? Cela remplacera la liste actuelle.`)) return;
-          MEMBRES = list;
+          MEMBRES = list.map(m => ({ ...m, photo: m.photo || '', statut: m.statut || 'Actif', cotisation: m.cotisation || '' }));
           if (data.presences && typeof data.presences === 'object') { PRESENCES = data.presences; sauvegarderPresences(); }
-          if (Array.isArray(data.logs)) { LOGS = data.logs; localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); }
+          if (Array.isArray(data.logs)) { LOGS = data.logs; idbSet(LOGS_KEY, LOGS); localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); }
           sauvegarder(); afficherMembres(); afficherLogs();
           alert(`✅ ${MEMBRES.length} membre(s) restaurés !`);
         } catch (err) { alert('❌ Fichier de sauvegarde invalide.'); } finally { e.target.value = ''; }
@@ -1337,13 +1755,15 @@
             const tel = String(r['Téléphone'] || r['Telephone'] || r['tel'] || r['TEL'] || '').trim();
             const email = String(r['Email'] || r['email'] || r['EMAIL'] || '').trim();
             const cni = String(r['CNI'] || r['cni'] || '').trim();
-            const role = String(r['Poste'] || r['Rôle'] || r['role'] || r['POSTE'] || 'Membre').trim();
+            const role = String(r['Poste'] || r['Fonction'] || r['Rôle'] || r['role'] || r['POSTE'] || 'Membre').trim();
+            const statut = String(r['Statut'] || r['statut'] || 'Actif').trim();
             const zone = String(r['Localité'] || r['Localite'] || r['zone'] || r['ZONE'] || '').trim();
+            const cotisation = String(r['Cotisation'] || r['cotisation'] || '').trim();
             const autresDocs = String(r['Autres documents'] || r['autresDocs'] || '').trim();
             const numWa = nettoyerNumCI(tel);
             if (!nom || numWa.length < 8) { ignores++; return; }
             if (MEMBRES.some(m => m.numWa === numWa)) { ignores++; return; }
-            MEMBRES.push({ id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, cni, role, zone, autresDocs, photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') });
+            MEMBRES.push({ id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') });
             ajoutes++;
           });
           sauvegarder(); afficherMembres();
@@ -1354,8 +1774,8 @@
     }
     function exporterCSV() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-      const lines = ['Nom;Prénoms;Téléphone;Email;CNI;Poste;Localité;Autres documents;Date Ajout'];
-      MEMBRES.forEach(m => lines.push([csvCell(m.nom), csvCell(m.prenoms), csvCell(m.tel), csvCell(m.email), csvCell(m.cni || ''), csvCell(m.role), csvCell(m.zone), csvCell(m.autresDocs || ''), csvCell(m.dateAjout)].join(';')));
+      const lines = ['Nom;Prénoms;Statut;Téléphone;Email;CNI;Fonction;Localité;Cotisation mensuelle;Autres documents;Date Ajout'];
+      MEMBRES.forEach(m => lines.push([csvCell(m.nom), csvCell(m.prenoms), csvCell(m.statut || 'Actif'), csvCell(m.tel), csvCell(m.email), csvCell(m.cni || ''), csvCell(m.role), csvCell(m.zone), csvCell(m.cotisation || ''), csvCell(m.autresDocs || ''), csvCell(m.dateAjout)].join(';')));
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'Repertoire_PACT_Tchologo.csv'; a.click();
@@ -1367,11 +1787,13 @@
       const data = MEMBRES.map(m => ({
         'Nom': m.nom,
         'Prénoms': m.prenoms,
+        'Statut': m.statut || 'Actif',
         'Téléphone': m.tel,
         'Email': m.email,
         'CNI': m.cni || '',
-        'Poste': m.role,
+        'Fonction': m.role,
         'Localité': m.zone,
+        'Cotisation mensuelle': m.cotisation || '',
         'Autres documents': m.autresDocs || '',
         'Date Ajout': m.dateAjout
       }));
@@ -1383,9 +1805,12 @@
 
     initPinCheck();
     majStatutReseau();
+    restaurerBrouillonForm();
+    restaurerBrouillonDiffusion();
     majStats();
     afficherMembres();
     afficherLogs();
+    restaurerDepuisIDBSiBesoin();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
