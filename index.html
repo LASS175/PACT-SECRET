@@ -98,11 +98,6 @@
     }
     .net-on { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
     .net-off { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
-    .mem-badge {
-      font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 4px;
-      background: #FEF9C3; color: #854D0E; border: 1px solid #FDE047;
-    }
 
     .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
@@ -187,7 +182,7 @@
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .members-table {
-      width: 100%; border-collapse: collapse; min-width: 820px; background: #FFFFFF;
+      width: 100%; border-collapse: collapse; min-width: 780px; background: #FFFFFF;
     }
     .members-table thead th {
       background: var(--green-dark); color: #FFFFFF; font-weight: 800;
@@ -303,7 +298,7 @@
     }
     .sub-box h3 { font-size: 0.88rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
     #media-preview, #doc-preview { margin-top: 8px; text-align: center; }
-    #media-preview img, #media-preview video, #doc-preview img, #doc-preview video {
+    #media-preview img, #media-preview video, #doc-preview img {
       max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--border);
     }
     .media-filename {
@@ -349,10 +344,8 @@
         </div>
       </div>
       <div class="row">
-        <span id="mem-status" class="mem-badge" title="Double mémoire locale (localStorage + IndexedDB)">💾 Mémoire active</span>
         <span id="net-status" class="net-badge net-on">● En ligne</span>
         <button id="btn-install" class="btn-yellow btn-sm" style="display:none;" onclick="installerPACT()">📲 Installer</button>
-        <button class="btn-sec btn-sm" onclick="actualiserApp()" title="Actualiser l'application">🔄 Actualiser</button>
         <button class="btn-sec btn-sm" onclick="gererPin()" title="Configurer le code PIN">🔒 PIN</button>
         <button class="btn-sec btn-sm" onclick="sauvegarderJSON()" title="Exporter une sauvegarde">💾 Backup</button>
         <button class="btn-sec btn-sm" onclick="document.getElementById('import-json').click()" title="Restaurer une sauvegarde">📥 Restaurer</button>
@@ -360,7 +353,6 @@
         <button class="btn-sec btn-sm" onclick="document.getElementById('import-xlsx').click()" title="Importer Excel ou CSV">📥 Import Excel</button>
         <input type="file" id="import-xlsx" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importerExcelCSV(event)" />
         <button class="btn-sec btn-sm" onclick="exporterExcel()">📊 Excel</button>
-        <button class="btn-sec btn-sm" onclick="exporterCSV()">⬇️ CSV</button>
       </div>
     </div>
   </header>
@@ -483,21 +475,18 @@
           </div>
         </div>
 
-        <!-- 4. AUTRE DOCUMENT SI NÉCESSAIRE (IMPORT PHOTO OU VIDÉO + RETOUR / EFFACER) -->
+        <!-- 4. AUTRE DOCUMENT SI NÉCESSAIRE (IMPORT PHOTO UNIQUEMENT) -->
         <div class="form-section-box">
           <div class="form-section-title">
             <span>4. Autre document si nécessaire (facultatif)</span>
           </div>
           <input type="text" id="f-autres-docs" placeholder="Description (ex: Passeport, Attestation, Permis...)" oninput="sauvegarderBrouillonForm()" style="margin-bottom:8px;" />
           <div id="doc-import-controls" class="row">
-            <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('f-doc-img').click()">🖼️ Importer photo</button>
-            <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('f-doc-vid').click()">🎬 Importer vidéo</button>
+            <button type="button" class="btn-sec btn-sm" style="width:100%;" onclick="document.getElementById('f-doc-img').click()">🖼️ Importer photo du document</button>
             <input type="file" id="f-doc-img" accept="image/*" style="display:none;" onchange="previsualiserDocForm(event)" />
-            <input type="file" id="f-doc-vid" accept="video/*" style="display:none;" onchange="previsualiserDocForm(event)" />
           </div>
           <div id="doc-preview"></div>
           <div id="doc-actions-row" class="row" style="display:none;margin-top:8px;justify-content:center;">
-            <button type="button" class="btn-sec btn-sm" onclick="retourSansPerdreDoc()">↩ Retour</button>
             <button type="button" class="btn-danger btn-sm" onclick="effacerDocForm()">🗑️ Effacer</button>
           </div>
         </div>
@@ -514,10 +503,9 @@
             <button type="button" id="btn-open-camera" class="btn-primary" style="width:100%;padding:12px;font-size:0.88rem;margin-bottom:8px;" onclick="demarrerCameraForm()">
               📷 Prendre la photo d'identité
             </button>
-            <div class="row" style="justify-content:center;">
-              <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('f-photo-camera-fallback').click()">📱 Appareil photo natif</button>
-              <button type="button" class="btn-wa btn-sm" style="flex:1;" onclick="document.getElementById('f-photo-gallery').click()">🖼️ Choisir dans la galerie</button>
-            </div>
+            <button type="button" class="btn-wa btn-sm" style="width:100%;padding:10px;" onclick="document.getElementById('f-photo-gallery').click()">
+              🖼️ Choisir dans la galerie
+            </button>
           </div>
 
           <div id="cam-live-area" style="display:none;text-align:center;">
@@ -525,7 +513,7 @@
             <div class="row" style="justify-content:center;">
               <button type="button" class="btn-sec btn-sm" onclick="basculerCameraForm()">🔄 Avant / Arrière</button>
               <button type="button" class="btn-primary" onclick="capturerPhotoForm()">📸 Capturer</button>
-              <button type="button" class="btn-danger btn-sm" onclick="arreterCameraForm(true)">↩ Retour</button>
+              <button type="button" class="btn-danger btn-sm" onclick="arreterCameraForm(true)">Annuler</button>
             </div>
           </div>
 
@@ -536,11 +524,9 @@
               <button type="button" class="btn-wa btn-sm" onclick="validerPhotoForm()">✅ Valider</button>
               <button type="button" class="btn-primary btn-sm" onclick="reprendrePhotoForm()">🔄 Reprendre</button>
               <button type="button" class="btn-danger btn-sm" onclick="effacerPhotoForm()">🗑️ Effacer</button>
-              <button type="button" class="btn-sec btn-sm" onclick="retourSansPerdreForm()">↩ Retour</button>
             </div>
           </div>
 
-          <input type="file" id="f-photo-camera-fallback" accept="image/*" capture="environment" style="display:none;" onchange="traiterFichierPhoto(event)" />
           <input type="file" id="f-photo-gallery" accept="image/*" style="display:none;" onchange="traiterFichierPhoto(event)" />
         </div>
 
@@ -586,7 +572,6 @@
       <div class="row" style="margin-top:10px;">
         <button class="btn-alert" onclick="alerterTousUnClic()" style="flex:1;">🚨 Alerter TOUS (1 clic SMS)</button>
         <button class="btn-wa" onclick="demarrerEnvoiRapide()" style="flex:1;">🚀 WhatsApp un par un</button>
-        <button class="btn-primary" onclick="copierTousNumeros()" style="flex:1;">📋 Copier numéros</button>
       </div>
       <div class="row" style="margin-top:8px;">
         <button type="button" class="btn-sec btn-sm" onclick="genererBilanParticipationIA()" style="width:100%;">✨ Générer le bilan des % de participation (pour WhatsApp)</button>
@@ -605,8 +590,7 @@
         <h3>✉️ Courrier électronique (Email groupé)</h3>
         <input type="text" id="mail-subject" placeholder="Objet du mail (ex: Convocation réunion PACT)" oninput="sauvegarderBrouillonDiffusion()" style="margin-bottom:8px;" />
         <div class="row">
-          <button type="button" class="btn-mail" onclick="envoyerEmailGroupe()" style="flex:1;">✉️ Envoyer par Email à tous</button>
-          <button type="button" class="btn-sec" onclick="copierTousEmails()">📋 Copier emails</button>
+          <button type="button" class="btn-mail" onclick="envoyerEmailGroupe()" style="width:100%;">✉️ Envoyer par Email à tous</button>
         </div>
       </div>
 
@@ -621,7 +605,6 @@
         </div>
         <div id="media-preview"></div>
         <div id="media-actions-row" class="row" style="display:none;margin-top:8px;justify-content:center;">
-          <button type="button" class="btn-sec btn-sm" onclick="retourSansPerdre()">↩ Retour</button>
           <button type="button" class="btn-danger btn-sm" onclick="effacerMediaImporte()">🗑️ Effacer</button>
         </div>
         <button type="button" class="btn-wa" onclick="partagerMediaWhatsApp()" style="width:100%;margin-top:10px;">
@@ -707,15 +690,6 @@
       } catch (e) {}
     }
 
-    function majBadgeMemoire() {
-      const badge = document.getElementById('mem-status');
-      if (!badge) return;
-      const raw = JSON.stringify(MEMBRES) + JSON.stringify(PRESENCES) + JSON.stringify(LOGS);
-      const ko = Math.round(raw.length / 1024);
-      const txt = ko >= 1024 ? `${(ko / 1024).toFixed(1)} Mo` : `${ko} Ko`;
-      badge.textContent = `💾 Sauvé (${txt})`;
-    }
-
     let MEMBRES = [], PRESENCES = {}, LOGS = [];
     try { MEMBRES = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (!Array.isArray(MEMBRES)) MEMBRES = []; } catch (e) { MEMBRES = []; }
     try { PRESENCES = JSON.parse(localStorage.getItem(PRES_KEY) || '{}'); if (typeof PRESENCES !== 'object' || !PRESENCES) PRESENCES = {}; } catch (e) { PRESENCES = {}; }
@@ -769,7 +743,6 @@
         afficherPresences();
         afficherLogs();
       }
-      majBadgeMemoire();
     }
 
     // --- BROUILLONS AUTOMATIQUES (NE RIEN PERDRE SI FERMETURE ACCIDENTELLE) ---
@@ -903,14 +876,7 @@
       }
     }
 
-    // --- ACTUALISER / RESEAU ---
-    async function actualiserApp() {
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        for (const reg of regs) await reg.update();
-      }
-      location.reload();
-    }
+    // --- RESEAU ---
     function verifierConnexion(service = 'WhatsApp') {
       if (!navigator.onLine) {
         alert(`📡 Connexion Internet requise pour ${service}.\nActivez vos données mobiles ou le Wi-Fi puis réessayez.`);
@@ -938,9 +904,6 @@
       return String(str ?? '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-    function csvCell(val) {
-      return `"${String(val ?? '').replace(/"/g, '""')}"`;
     }
     function getInitiales(nom, prenoms) {
       const n = (nom || '').trim().charAt(0);
@@ -980,12 +943,10 @@
         alert('Mémoire rapide presque pleine : vos données sont néanmoins sauvegardées dans la mémoire étendue (IndexedDB). Pensez à faire un Backup JSON.');
       }
       majStats();
-      majBadgeMemoire();
     }
     function sauvegarderPresences() {
       idbSet(PRES_KEY, PRESENCES);
       try { localStorage.setItem(PRES_KEY, JSON.stringify(PRESENCES)); } catch (e) {}
-      majBadgeMemoire();
     }
     function ajouterLog(canal, texte) {
       const entry = {
@@ -998,7 +959,6 @@
       idbSet(LOGS_KEY, LOGS);
       try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
       afficherLogs();
-      majBadgeMemoire();
     }
     function afficherLogs() {
       const box = document.getElementById('logs-list');
@@ -1020,7 +980,6 @@
       idbSet(LOGS_KEY, LOGS);
       localStorage.setItem(LOGS_KEY, '[]');
       afficherLogs();
-      majBadgeMemoire();
     }
 
     function majStats() {
@@ -1066,7 +1025,7 @@
       return `<span class="part-badge ${cls}">${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
     }
 
-    // --- AUTRE DOCUMENT (SECTION 4 DU FORMULAIRE) ---
+    // --- AUTRE DOCUMENT (SECTION 4 DU FORMULAIRE - PHOTO UNIQUEMENT) ---
     function previsualiserDocForm(e) {
       const preview = document.getElementById('doc-preview');
       if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; }
@@ -1076,11 +1035,7 @@
       DOC_FILE_NAME = file.name;
       DOC_PREVIEW_URL = URL.createObjectURL(file);
       const nameHtml = `<div class="media-filename">📎 ${escapeHTML(file.name)}</div>`;
-      if (file.type.startsWith('image/')) {
-        preview.innerHTML = `<img src="${DOC_PREVIEW_URL}" alt="Document" />${nameHtml}`;
-      } else if (file.type.startsWith('video/')) {
-        preview.innerHTML = `<video src="${DOC_PREVIEW_URL}" controls></video>${nameHtml}`;
-      }
+      preview.innerHTML = `<img src="${DOC_PREVIEW_URL}" alt="Document" />${nameHtml}`;
       document.getElementById('doc-import-controls').style.display = 'none';
       document.getElementById('doc-actions-row').style.display = 'flex';
       e.target.value = '';
@@ -1090,12 +1045,8 @@
       DOC_FILE_NAME = '';
       document.getElementById('doc-preview').innerHTML = '';
       document.getElementById('f-doc-img').value = '';
-      document.getElementById('f-doc-vid').value = '';
       document.getElementById('doc-actions-row').style.display = 'none';
       document.getElementById('doc-import-controls').style.display = 'flex';
-    }
-    function retourSansPerdreDoc() {
-      document.getElementById('f-autres-docs').focus();
     }
 
     // --- SECTION 5 : CAMÉRA EN DIRECT INTÉGRÉE DANS LE FORMULAIRE ---
@@ -1121,13 +1072,12 @@
       afficherErreurCamera('');
 
       if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        afficherErreurCamera('⚠️ La caméra nécessite une connexion sécurisée HTTPS. Ouvrez l\'application en HTTPS, ou utilisez « Appareil photo natif » / « Choisir dans la galerie » ci-dessous.');
+        afficherErreurCamera('⚠️ La caméra nécessite une connexion sécurisée HTTPS. Ouvrez l\'application en HTTPS, ou utilisez « Choisir dans la galerie » ci-dessous.');
         return;
       }
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         afficherErreurCamera('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
-        document.getElementById('f-photo-camera-fallback').click();
         return;
       }
 
@@ -1156,7 +1106,7 @@
         } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
           afficherErreurCamera('Aucune caméra détectée sur cet appareil. Utilisez « Choisir dans la galerie ».');
         } else {
-          afficherErreurCamera('Impossible d\'ouvrir le flux vidéo (' + (err.message || 'erreur caméra') + '). Utilisez « Appareil photo natif » ou « Choisir dans la galerie ».');
+          afficherErreurCamera('Impossible d\'ouvrir le flux vidéo (' + (err.message || 'erreur caméra') + '). Utilisez « Choisir dans la galerie ».');
         }
       }
     }
@@ -1250,12 +1200,6 @@
       document.getElementById('cam-live-area').style.display = 'none';
       document.getElementById('cam-start-area').style.display = 'block';
       afficherErreurCamera('');
-    }
-
-    function retourSansPerdreForm() {
-      stopperTracksCamera();
-      document.getElementById('f-nom').focus();
-      document.getElementById('f-nom').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function traiterFichierPhoto(e) {
@@ -1437,7 +1381,6 @@
           <td style="white-space:nowrap;font-weight:700;color:var(--green-dark);">${escapeHTML(formaterCotisation(m.cotisation))}</td>
           <td>
             <div class="table-actions">
-              <button type="button" class="btn-sec btn-icon" onclick="ouvrirFicheMembre(${m.id})" title="Fiche membre">👁️</button>
               <a class="btn btn-call btn-sm" href="tel:+${escapeHTML(m.numWa)}" title="Appeler">📞</a>
               <button type="button" class="btn-wa btn-sm" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')" title="WhatsApp">💬</button>
               ${m.email ? `<button type="button" class="btn-mail btn-sm" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')" title="Email">✉️</button>` : ''}
@@ -1615,18 +1558,6 @@
       }
       sauvegarderBrouillonDiffusion();
     }
-    function copierTousNumeros() {
-      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const nums = MEMBRES.map(m => '+' + m.numWa).join(', ');
-      if (navigator.clipboard) navigator.clipboard.writeText(nums).catch(() => {});
-      alert(`✅ ${MEMBRES.length} numéro(s) copiés !`);
-    }
-    function copierTousEmails() {
-      const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean);
-      if (emails.length === 0) return alert('Aucun email enregistré.');
-      if (navigator.clipboard) navigator.clipboard.writeText(emails.join(', ')).catch(() => {});
-      alert(`✅ ${emails.length} email(s) copiés !`);
-    }
     function envoyerEmailGroupe() {
       if (!verifierConnexion('envoyer un courrier électronique')) return;
       const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean);
@@ -1664,9 +1595,6 @@
       document.getElementById('media-file-vid').value = '';
       document.getElementById('media-actions-row').style.display = 'none';
       document.getElementById('media-import-controls').style.display = 'flex';
-    }
-    function retourSansPerdre() {
-      document.getElementById('wa-message').focus();
     }
     async function partagerMediaWhatsApp() {
       if (!verifierConnexion('partager une vidéo ou une affiche sur WhatsApp')) return;
@@ -1772,18 +1700,9 @@
       };
       reader.readAsArrayBuffer(file);
     }
-    function exporterCSV() {
-      if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-      const lines = ['Nom;Prénoms;Statut;Téléphone;Email;CNI;Fonction;Localité;Cotisation mensuelle;Autres documents;Date Ajout'];
-      MEMBRES.forEach(m => lines.push([csvCell(m.nom), csvCell(m.prenoms), csvCell(m.statut || 'Actif'), csvCell(m.tel), csvCell(m.email), csvCell(m.cni || ''), csvCell(m.role), csvCell(m.zone), csvCell(m.cotisation || ''), csvCell(m.autresDocs || ''), csvCell(m.dateAjout)].join(';')));
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = 'Repertoire_PACT_Tchologo.csv'; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 250);
-    }
     function exporterExcel() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-      if (typeof XLSX === 'undefined') return alert('Utilise « CSV » en mode hors-ligne.');
+      if (typeof XLSX === 'undefined') return alert('Connexion requise une fois pour charger le module Excel.');
       const data = MEMBRES.map(m => ({
         'Nom': m.nom,
         'Prénoms': m.prenoms,
