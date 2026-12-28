@@ -9,6 +9,7 @@
   <title>PACT — Plate-forme d'Actions Citoyennes du Tchologo</title>
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link id="apple-icon" rel="apple-touch-icon" href="Logo_pact.jpg" />
   <link rel="icon" type="image/jpeg" href="Logo_pact.jpg" />
   <style>
@@ -336,6 +337,7 @@
       </div>
       <div class="row">
         <span id="net-status" class="net-badge net-on">● En ligne</span>
+        <button id="btn-sync" class="btn-sec btn-sm" onclick="synchroniserCloud(true)" title="Synchroniser avec Supabase">🔄 Sync</button>
         <button id="btn-install" class="btn-yellow btn-sm" style="display:none;" onclick="installerPACT()">📲 Installer</button>
         <button class="btn-sec btn-sm" onclick="gererPin()" title="Configurer le code PIN">🔒 PIN</button>
         <button class="btn-sec btn-sm" onclick="sauvegarderJSON()" title="Exporter une sauvegarde">💾 Backup</button>
@@ -408,7 +410,7 @@
       </div>
     </section>
 
-    <!-- ONGLET 2 : INSCRIPTION / MODIFICATION (ORDRE EXACT DEMANDÉ) -->
+    <!-- ONGLET 2 : INSCRIPTION / MODIFICATION -->
     <section id="tab-ajout" class="card" style="display:none;">
       <div class="card-title">
         <span id="form-title">➕ Enregistrer un membre du bureau PACT</span>
@@ -466,7 +468,7 @@
           </div>
         </div>
 
-        <!-- 4. AUTRE DOCUMENT SI NÉCESSAIRE (IMPORT PHOTO UNIQUEMENT) -->
+        <!-- 4. AUTRE DOCUMENT SI NÉCESSAIRE -->
         <div class="form-section-box">
           <div class="form-section-title">
             <span>4. Autre document si nécessaire (facultatif)</span>
@@ -482,7 +484,7 @@
           </div>
         </div>
 
-        <!-- 5. EN DERNIER : PHOTO D'IDENTITÉ PRISE SUR PLACE AVEC LA CAMÉRA -->
+        <!-- 5. PHOTO D'IDENTITÉ -->
         <div class="form-section-box" id="photo-section">
           <div class="form-section-title">
             <span>5. Photo d'identité du membre (prise sur place)</span>
@@ -621,6 +623,16 @@
   </main>
 
   <script>
+    // --- CONFIGURATION SUPABASE (pact-db) ---
+    const SUPABASE_URL = 'https://ridhjdsymnkubjsjbwfm.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_yiVXNIL-uV3AXKODbUDOdw_esPTHXkf';
+    let sbClient = null;
+    try {
+      if (window.supabase && window.supabase.createClient) {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {}
+
     const STORAGE_KEY = 'pact_tchologo_membres_v1';
     const PRES_KEY = 'pact_tchologo_presences_v1';
     const LOGS_KEY = 'pact_tchologo_logs_v1';
@@ -628,7 +640,7 @@
     const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
     const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
 
-    // --- DOUBLE MÉMOIRE : LOCALSTORAGE + INDEXEDDB (CONSERVATION PERMANENTE) ---
+    // --- DOUBLE MÉMOIRE : LOCALSTORAGE + INDEXEDDB ---
     const IDB_NAME = 'PACT_Tchologo_DB';
     const IDB_STORE = 'state';
     let idbInstance = null;
@@ -693,6 +705,148 @@
       cotisation: m.cotisation || ''
     }));
 
+    // --- SYNCHRONISATION SUPABASE ---
+    function membreVersDB(m) {
+      return {
+        id: m.id,
+        nom: m.nom,
+        prenoms: m.prenoms,
+        tel: m.tel,
+        num_wa: m.numWa,
+        email: m.email || '',
+        cni: m.cni || '',
+        role: m.role || 'Membre',
+        statut: m.statut || 'Actif',
+        zone: m.zone || '',
+        cotisation: m.cotisation || '',
+        autres_docs: m.autresDocs || '',
+        photo: m.photo || '',
+        date_ajout: m.dateAjout || '',
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function dbVersMembre(r) {
+      return {
+        id: Number(r.id),
+        nom: r.nom,
+        prenoms: r.prenoms,
+        tel: r.tel,
+        numWa: r.num_wa,
+        email: r.email || '',
+        cni: r.cni || '',
+        role: r.role || 'Membre',
+        statut: r.statut || 'Actif',
+        zone: r.zone || '',
+        cotisation: r.cotisation || '',
+        autresDocs: r.autres_docs || '',
+        photo: r.photo || '',
+        dateAjout: r.date_ajout || ''
+      };
+    }
+
+    async function cloudUpsertMembre(m) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        await sbClient.from('pact_membres').upsert(membreVersDB(m), { onConflict: 'id' });
+      } catch (e) {}
+    }
+
+    async function cloudDeleteMembre(id) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        await sbClient.from('pact_membres').delete().eq('id', id);
+      } catch (e) {}
+    }
+
+    async function cloudUpsertPresence(date) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        await sbClient.from('pact_presences').upsert({
+          date_reunion: date,
+          data: PRESENCES[date] || {},
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'date_reunion' });
+      } catch (e) {}
+    }
+
+    async function cloudInsertLog(entry) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        await sbClient.from('pact_logs').insert({
+          date_log: entry.date,
+          canal: entry.canal,
+          extrait: entry.extrait
+        });
+      } catch (e) {}
+    }
+
+    async function synchroniserCloud(afficherAlerte = false) {
+      if (!sbClient) {
+        if (afficherAlerte) alert('Module Supabase non chargé. Vérifiez votre connexion Internet.');
+        return;
+      }
+      if (!navigator.onLine) {
+        if (afficherAlerte) alert('Vous êtes hors-ligne. La synchronisation se fera dès le retour d\'Internet.');
+        return;
+      }
+      const btn = document.getElementById('btn-sync');
+      if (btn) btn.textContent = '⏳ Sync...';
+      try {
+        const [resM, resP, resL] = await Promise.all([
+          sbClient.from('pact_membres').select('*').order('id', { ascending: false }),
+          sbClient.from('pact_presences').select('*'),
+          sbClient.from('pact_logs').select('*').order('id', { ascending: false }).limit(50)
+        ]);
+
+        if (!resM.error && Array.isArray(resM.data)) {
+          if (resM.data.length > 0) {
+            MEMBRES = resM.data.map(dbVersMembre);
+            sauvegarder();
+          } else if (MEMBRES.length > 0) {
+            await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
+          }
+        }
+
+        if (!resP.error && Array.isArray(resP.data)) {
+          if (resP.data.length > 0) {
+            PRESENCES = {};
+            resP.data.forEach(row => {
+              PRESENCES[row.date_reunion] = row.data || {};
+            });
+            sauvegarderPresences();
+          } else if (Object.keys(PRESENCES).length > 0) {
+            const payload = Object.keys(PRESENCES).map(d => ({
+              date_reunion: d,
+              data: PRESENCES[d] || {},
+              updated_at: new Date().toISOString()
+            }));
+            await sbClient.from('pact_presences').upsert(payload, { onConflict: 'date_reunion' });
+          }
+        }
+
+        if (!resL.error && Array.isArray(resL.data) && resL.data.length > 0) {
+          LOGS = resL.data.map(l => ({
+            date: l.date_log,
+            canal: l.canal,
+            extrait: l.extrait
+          }));
+          idbSet(LOGS_KEY, LOGS);
+          try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
+        }
+
+        majStats();
+        afficherMembres();
+        afficherPresences();
+        afficherLogs();
+        if (afficherAlerte) alert('✅ Synchronisation avec Supabase (pact-db) terminée !');
+      } catch (err) {
+        if (afficherAlerte) alert('⚠️ Erreur lors de la synchronisation. Vos données locales restent intactes.');
+      } finally {
+        if (btn) btn.textContent = '🔄 Sync';
+      }
+    }
+
     async function restaurerDepuisIDBSiBesoin() {
       await activerStockagePersistant();
       await ouvrirIDB();
@@ -734,9 +888,13 @@
         afficherPresences();
         afficherLogs();
       }
+
+      if (navigator.onLine) {
+        synchroniserCloud(false);
+      }
     }
 
-    // --- BROUILLONS AUTOMATIQUES (NE RIEN PERDRE SI FERMETURE ACCIDENTELLE) ---
+    // --- BROUILLONS AUTOMATIQUES ---
     function sauvegarderBrouillonForm() {
       if (EDIT_ID !== null) return;
       try {
@@ -881,7 +1039,7 @@
       badge.className = navigator.onLine ? 'net-badge net-on' : 'net-badge net-off';
       badge.textContent = navigator.onLine ? '● En ligne' : '● Hors-ligne';
     }
-    window.addEventListener('online', majStatutReseau);
+    window.addEventListener('online', () => { majStatutReseau(); synchroniserCloud(false); });
     window.addEventListener('offline', majStatutReseau);
 
     // --- UTILITAIRES ---
@@ -949,6 +1107,7 @@
       if (LOGS.length > 50) LOGS.pop();
       idbSet(LOGS_KEY, LOGS);
       try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
+      cloudInsertLog(entry);
       afficherLogs();
     }
     function afficherLogs() {
@@ -970,6 +1129,9 @@
       LOGS = [];
       idbSet(LOGS_KEY, LOGS);
       localStorage.setItem(LOGS_KEY, '[]');
+      if (sbClient && navigator.onLine) {
+        sbClient.from('pact_logs').delete().neq('id', 0).catch(() => {});
+      }
       afficherLogs();
     }
 
@@ -1016,7 +1178,7 @@
       return `<span class="part-badge ${cls}">${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
     }
 
-    // --- AUTRE DOCUMENT (SECTION 4 DU FORMULAIRE - PHOTO UNIQUEMENT) ---
+    // --- AUTRE DOCUMENT ---
     function previsualiserDocForm(e) {
       const preview = document.getElementById('doc-preview');
       if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; }
@@ -1040,7 +1202,7 @@
       document.getElementById('doc-import-controls').style.display = 'flex';
     }
 
-    // --- SECTION 5 : CAMÉRA EN DIRECT INTÉGRÉE DANS LE FORMULAIRE ---
+    // --- CAMÉRA EN DIRECT ---
     function afficherErreurCamera(msg) {
       const box = document.getElementById('cam-error');
       if (!box) return;
@@ -1211,7 +1373,7 @@
       e.target.value = '';
     }
 
-    // --- FICHE DÉTAILLÉE DU MEMBRE ---
+    // --- FICHE DÉTAILLÉE ---
     function ouvrirFicheMembre(id) {
       const m = MEMBRES.find(x => x.id === id);
       if (!m) return;
@@ -1306,15 +1468,27 @@
       if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms} (${doublon.role}).`);
 
       if (EDIT_ID !== null) {
-        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? { ...m, nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo } : m);
-        sauvegarder(); annulerEdition();
+        let updatedObj = null;
+        MEMBRES = MEMBRES.map(m => {
+          if (m.id === EDIT_ID) {
+            updatedObj = { ...m, nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo };
+            return updatedObj;
+          }
+          return m;
+        });
+        sauvegarder();
+        if (updatedObj) cloudUpsertMembre(updatedObj);
+        annulerEdition();
         alert(`✅ Fiche de ${nom} ${prenoms} mise à jour !`);
       } else {
-        MEMBRES.unshift({
+        const nouveau = {
           id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo,
           dateAjout: new Date().toLocaleDateString('fr-FR')
-        });
-        sauvegarder(); e.target.reset(); localStorage.removeItem(DRAFT_FORM_KEY); effacerDocForm(); effacerPhotoForm();
+        };
+        MEMBRES.unshift(nouveau);
+        sauvegarder();
+        cloudUpsertMembre(nouveau);
+        e.target.reset(); localStorage.removeItem(DRAFT_FORM_KEY); effacerDocForm(); effacerPhotoForm();
         alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
       }
       changerOnglet('membres');
@@ -1330,10 +1504,12 @@
       Object.keys(PRESENCES).forEach(date => {
         if (PRESENCES[date] && Object.prototype.hasOwnProperty.call(PRESENCES[date], id)) {
           delete PRESENCES[date][id];
+          cloudUpsertPresence(date);
         }
       });
       sauvegarder();
       sauvegarderPresences();
+      cloudDeleteMembre(id);
       afficherMembres();
       afficherPresences();
       alert(`✅ ${m.nom} ${m.prenoms} et tout son historique ont été supprimés.`);
@@ -1402,6 +1578,7 @@
       if (!PRESENCES[d]) PRESENCES[d] = {};
       PRESENCES[d][id] = statut;
       sauvegarderPresences();
+      cloudUpsertPresence(d);
       afficherPresences();
     }
     function marquerTous(statut) {
@@ -1409,6 +1586,7 @@
       if (!PRESENCES[d]) PRESENCES[d] = {};
       MEMBRES.forEach(m => { PRESENCES[d][m.id] = statut; });
       sauvegarderPresences();
+      cloudUpsertPresence(d);
       afficherPresences();
     }
     function marquerNonPointesAbsents() {
@@ -1423,6 +1601,7 @@
         }
       });
       sauvegarderPresences();
+      cloudUpsertPresence(d);
       afficherPresences();
       alert(count > 0 ? `✅ ${count} membre(s) non-pointé(s) marqué(s) Absent(s).` : 'Tous les membres étaient déjà pointés.');
     }
@@ -1559,7 +1738,7 @@
       window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
     }
 
-    // --- IMPORTATION PHOTO & VIDÉO (ONGLET DIFFUSION) ---
+    // --- IMPORTATION PHOTO & VIDÉO ---
     function previsualiserMedia(e) {
       const preview = document.getElementById('media-preview');
       if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
@@ -1643,7 +1822,7 @@
     function importerJSON(e) {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const data = JSON.parse(reader.result);
           const list = Array.isArray(data) ? data : (Array.isArray(data.membres) ? data.membres : null);
@@ -1653,6 +1832,9 @@
           if (data.presences && typeof data.presences === 'object') { PRESENCES = data.presences; sauvegarderPresences(); }
           if (Array.isArray(data.logs)) { LOGS = data.logs; idbSet(LOGS_KEY, LOGS); localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); }
           sauvegarder(); afficherMembres(); afficherLogs();
+          if (sbClient && navigator.onLine && MEMBRES.length > 0) {
+            await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
+          }
           alert(`✅ ${MEMBRES.length} membre(s) restaurés !`);
         } catch (err) { alert('❌ Fichier de sauvegarde invalide.'); } finally { e.target.value = ''; }
       };
@@ -1662,12 +1844,13 @@
       const file = e.target.files[0]; if (!file) return;
       if (typeof XLSX === 'undefined') return alert('Connexion requise une fois pour charger le module Excel.');
       const reader = new FileReader();
-      reader.onload = (evt) => {
+      reader.onload = async (evt) => {
         try {
           const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
           let ajoutes = 0, ignores = 0;
+          const nouveaux = [];
           rows.forEach(r => {
             const nom = String(r['Nom'] || r['nom'] || r['NOM'] || '').trim().toUpperCase();
             const prenoms = String(r['Prénoms'] || r['Prenoms'] || r['prenoms'] || r['PRENOMS'] || '').trim();
@@ -1682,10 +1865,15 @@
             const numWa = nettoyerNumCI(tel);
             if (!nom || numWa.length < 8) { ignores++; return; }
             if (MEMBRES.some(m => m.numWa === numWa)) { ignores++; return; }
-            MEMBRES.push({ id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') });
+            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
+            MEMBRES.push(obj);
+            nouveaux.push(obj);
             ajoutes++;
           });
           sauvegarder(); afficherMembres();
+          if (sbClient && navigator.onLine && nouveaux.length > 0) {
+            await sbClient.from('pact_membres').upsert(nouveaux.map(membreVersDB), { onConflict: 'id' });
+          }
           alert(`✅ Import terminé !\n• Ajoutés : ${ajoutes}\n• Ignorés / Doublons : ${ignores}`);
         } catch (err) { alert('❌ Impossible de lire ce fichier Excel/CSV.'); } finally { e.target.value = ''; }
       };
