@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#312e81" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="PACT" />
-  <title>PACT — Plateforme d'Actions pour la Cité du Tchologo</title>
+  <title>PACT — Plate-forme d'Actions Citoyennes du Tchologo</title>
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link id="apple-icon" rel="apple-touch-icon" />
@@ -147,6 +147,7 @@
     .btn-wa { background: var(--wa); color: #052e16; }
     .btn-call { background: #38bdf8; color: #082f49; }
     .btn-mail { background: var(--mail); color: #fff; }
+    .btn-alert { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
     .btn-sec { background: var(--card-2); color: var(--text); border: 1px solid rgba(255,255,255,0.15); }
     .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--danger); }
     .btn-sm { padding: 7px 10px; font-size: 0.72rem; }
@@ -157,6 +158,13 @@
       display: flex; flex-direction: column; gap: 8px;
     }
     .member-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .member-left { display: flex; align-items: flex-start; gap: 10px; }
+    .member-avatar {
+      width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--yellow); background: var(--card);
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; color: var(--yellow);
+    }
     .member-name { font-size: 0.96rem; font-weight: 800; color: #fff; }
     .member-role {
       font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
@@ -164,9 +172,29 @@
       white-space: nowrap;
     }
     .member-meta { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+    .member-docs { font-size: 0.72rem; color: #cbd5e1; margin-top: 4px; line-height: 1.35; }
     .member-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .member-actions .btn, .member-actions button { flex: 1; min-width: 82px; padding: 9px 10px; font-size: 0.78rem; }
     .member-actions .btn-icon { flex: 0 0 auto; min-width: auto; padding: 9px 11px; }
+
+    .photo-preview-box {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+      background: var(--card-2); padding: 8px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .photo-preview-box img {
+      width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--yellow);
+    }
+
+    /* BADGES DE PARTICIPATION */
+    .part-badge {
+      font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 5px;
+    }
+    .part-high { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid #22c55e; }
+    .part-mid { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid #f59e0b; }
+    .part-low { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+    .part-none { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
 
     /* PRESENCES */
     .pres-row {
@@ -237,7 +265,7 @@
         <div class="logo-box"><span>PACT</span></div>
         <div>
           <h1>PACT — Secrétariat</h1>
-          <p>Plateforme d'Actions pour la Cité du Tchologo</p>
+          <p>Plate-forme d'Actions Citoyennes du Tchologo</p>
         </div>
       </div>
       <div class="row">
@@ -287,7 +315,7 @@
         <span id="count-filtered" style="font-size:0.75rem;color:var(--muted);">0 affiché(s)</span>
       </div>
       <div class="grid-form" style="margin-bottom:10px;">
-        <input type="text" id="search-input" placeholder="Rechercher nom, prénom, numéro..." oninput="afficherMembres()" />
+        <input type="text" id="search-input" placeholder="Rechercher nom, prénom, numéro, CNI..." oninput="afficherMembres()" />
         <input type="text" id="filter-role" placeholder="Filtrer par poste (ex: Coordinateur)..." oninput="afficherMembres()" />
       </div>
       <div class="toolbar-mini">
@@ -308,8 +336,18 @@
           <input type="text" id="f-prenoms" placeholder="Prénoms *" required />
           <input type="tel" id="f-tel" placeholder="Numéro WhatsApp (ex: 0102030405) *" required />
           <input type="email" id="f-email" placeholder="Email (facultatif)" />
+          <input type="text" id="f-cni" placeholder="N° CNI / Pièce d'identité" />
           <input type="text" id="f-role" placeholder="Poste / Rôle (ex: Coordinateur Général) *" required />
           <input type="text" id="f-zone" placeholder="Localité (ex: Ferkessédougou, Kong, Ouango...)" />
+          <input type="text" id="f-autres-docs" placeholder="Autres documents (ex: Passeport, Attestation, Permis...)" />
+        </div>
+        <div class="photo-preview-box">
+          <img id="f-photo-preview" src="" alt="Aperçu" style="display:none;" />
+          <div style="flex:1;">
+            <label for="f-photo" style="font-size:0.76rem;color:var(--yellow);font-weight:700;display:block;margin-bottom:4px;">📷 Photo d'identité du membre</label>
+            <input type="file" id="f-photo" accept="image/*" onchange="previsualiserPhotoMembre(event)" style="padding:6px;font-size:0.76rem;" />
+          </div>
+          <button type="button" class="btn-danger btn-sm" id="btn-clear-photo" style="display:none;" onclick="supprimerPhotoForm()">✕</button>
         </div>
         <button type="submit" id="btn-submit-form" class="btn-primary" style="width:100%;">💾 Enregistrer dans la base PACT</button>
       </form>
@@ -326,7 +364,9 @@
       </div>
       <div class="row" style="margin-bottom:12px;">
         <button type="button" class="btn-primary btn-sm" onclick="marquerTous('P')">Tous Présents</button>
-        <button type="button" class="btn-wa btn-sm" onclick="copierPVPresence()">📋 Copier le PV de présence</button>
+        <button type="button" class="btn-danger btn-sm" onclick="marquerNonPointesAbsents()">🚫 Non-pointés = Absents</button>
+        <button type="button" class="btn-wa btn-sm" onclick="copierPVPresence()">📋 Copier le PV</button>
+        <button type="button" class="btn-alert btn-sm" onclick="alerterAbsentsDuJour()">🚨 Alerter les absents</button>
       </div>
       <div id="pres-summary" style="font-size:0.78rem;color:var(--yellow);margin-bottom:8px;font-weight:700;"></div>
       <div id="presences-list"></div>
@@ -334,9 +374,9 @@
 
     <!-- ONGLET 4 : DIFFUSION WHATSAPP, EMAIL, MÉDIAS & JOURNAL -->
     <section id="tab-wa" class="card" style="display:none;">
-      <div class="card-title"><span>📢 Diffusion WhatsApp, Email & Médias</span></div>
+      <div class="card-title"><span>📢 Diffusion, Alertes & Médias</span></div>
       <div class="online-note">
-        📶 <strong>Connexion Internet obligatoire</strong> pour envoyer les messages WhatsApp, les emails, les vidéos et les affiches. Les appels téléphoniques fonctionnent même hors-ligne.
+        📶 <strong>Connexion Internet requise</strong> pour WhatsApp, emails, vidéos et affiches. Les appels et l'alerte SMS groupée fonctionnent même hors-ligne.
       </div>
 
       <div class="tpl-row">
@@ -349,8 +389,12 @@
       <textarea id="wa-message" rows="5" placeholder="Écris ton message pour la PACT ici..."></textarea>
 
       <div class="row" style="margin-top:10px;">
-        <button class="btn-primary" onclick="copierTousNumeros()" style="flex:1;">📋 Copier numéros</button>
+        <button class="btn-alert" onclick="alerterTousUnClic()" style="flex:1;">🚨 Alerter TOUS (1 clic SMS)</button>
         <button class="btn-wa" onclick="demarrerEnvoiRapide()" style="flex:1;">🚀 WhatsApp un par un</button>
+        <button class="btn-primary" onclick="copierTousNumeros()" style="flex:1;">📋 Copier numéros</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" class="btn-sec btn-sm" onclick="genererBilanParticipationIA()" style="width:100%;">✨ Générer le bilan des % de participation (pour WhatsApp)</button>
       </div>
 
       <div id="queue-box" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:rgba(37,211,102,0.1);border:1px solid var(--wa);">
@@ -392,7 +436,7 @@
     </section>
 
     <footer>
-      <strong>PACT</strong> — Plateforme d'Actions pour la Cité du Tchologo • Application du Secrétariat<br />
+      <strong>PACT</strong> — Plate-forme d'Actions Citoyennes du Tchologo • Application du Secrétariat<br />
       <span class="author">Conçu par Lanciné Doumbia</span>
     </footer>
 
@@ -413,6 +457,7 @@
     let MEDIA_PREVIEW_URL = null;
     let QUEUE = [];
     let QUEUE_INDEX = 0;
+    let FORM_PHOTO_DATA = '';
 
     // --- INSTALLATION PWA ---
     let deferredPrompt = null;
@@ -511,7 +556,7 @@
       return `"${String(val ?? '').replace(/"/g, '""')}"`;
     }
     function sauvegarder() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) { alert('Mémoire locale pleine.'); }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) { alert('Mémoire locale pleine. Pensez à exporter un Backup JSON.'); }
       majStats();
     }
     function sauvegarderPresences() {
@@ -566,6 +611,70 @@
       if (tab === 'wa') afficherLogs();
     }
 
+    // --- CALCUL DU % DE PARTICIPATION PAR MEMBRE ---
+    function calculerParticipationMembre(id) {
+      const dates = Object.keys(PRESENCES);
+      let reunions = 0, presents = 0, absents = 0, excuses = 0;
+
+      dates.forEach(d => {
+        const map = PRESENCES[d];
+        if (!map || map[id] === undefined || map[id] === '') return;
+        reunions++;
+        if (map[id] === 'P') presents++;
+        else if (map[id] === 'A') absents++;
+        else if (map[id] === 'E') excuses++;
+      });
+
+      const pct = reunions > 0 ? Math.round((presents / reunions) * 100) : null;
+      return { reunions, presents, absents, excuses, pct };
+    }
+
+    function badgeParticipationHTML(id) {
+      const s = calculerParticipationMembre(id);
+      if (s.pct === null) {
+        return `<span class="part-badge part-none">📊 Aucune réunion pointée</span>`;
+      }
+      const cls = s.pct >= 75 ? 'part-high' : (s.pct >= 50 ? 'part-mid' : 'part-low');
+      return `<span class="part-badge ${cls}">📊 Participation : ${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
+    }
+
+    // --- PHOTO D'IDENTITÉ (COMPRESSION LÉGÈRE) ---
+    function previsualiserPhotoMembre(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const size = 120;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          FORM_PHOTO_DATA = canvas.toDataURL('image/jpeg', 0.72);
+          const prev = document.getElementById('f-photo-preview');
+          prev.src = FORM_PHOTO_DATA;
+          prev.style.display = 'block';
+          document.getElementById('btn-clear-photo').style.display = 'inline-flex';
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function supprimerPhotoForm() {
+      FORM_PHOTO_DATA = '';
+      document.getElementById('f-photo').value = '';
+      const prev = document.getElementById('f-photo-preview');
+      prev.src = '';
+      prev.style.display = 'none';
+      document.getElementById('btn-clear-photo').style.display = 'none';
+    }
+
     // --- MEMBRES ---
     function modifierMembre(id) {
       const m = MEMBRES.find(x => x.id === id);
@@ -575,8 +684,19 @@
       document.getElementById('f-prenoms').value = m.prenoms || '';
       document.getElementById('f-tel').value = m.tel || '';
       document.getElementById('f-email').value = m.email || '';
+      document.getElementById('f-cni').value = m.cni || '';
       document.getElementById('f-role').value = m.role || '';
       document.getElementById('f-zone').value = m.zone || '';
+      document.getElementById('f-autres-docs').value = m.autresDocs || '';
+      FORM_PHOTO_DATA = m.photo || '';
+      const prev = document.getElementById('f-photo-preview');
+      if (FORM_PHOTO_DATA) {
+        prev.src = FORM_PHOTO_DATA;
+        prev.style.display = 'block';
+        document.getElementById('btn-clear-photo').style.display = 'inline-flex';
+      } else {
+        supprimerPhotoForm();
+      }
       document.getElementById('form-title').textContent = '✏️ Modifier la fiche membre';
       document.getElementById('btn-submit-form').textContent = '💾 Mettre à jour la fiche';
       document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
@@ -585,6 +705,7 @@
     function annulerEdition() {
       EDIT_ID = null;
       document.getElementById('member-form').reset();
+      supprimerPhotoForm();
       document.getElementById('form-title').textContent = '➕ Enregistrer un membre du bureau PACT';
       document.getElementById('btn-submit-form').textContent = '💾 Enregistrer dans la base PACT';
       document.getElementById('btn-cancel-edit').style.display = 'none';
@@ -595,8 +716,11 @@
       const prenoms = document.getElementById('f-prenoms').value.trim();
       const tel = document.getElementById('f-tel').value.trim();
       const email = document.getElementById('f-email').value.trim();
+      const cni = document.getElementById('f-cni').value.trim();
       const role = document.getElementById('f-role').value.trim();
       const zone = document.getElementById('f-zone').value.trim();
+      const autresDocs = document.getElementById('f-autres-docs').value.trim();
+      const photo = FORM_PHOTO_DATA;
 
       const numWa = nettoyerNumCI(tel);
       if (numWa.length < 8) return alert('Veuillez saisir un numéro valide (ex: 0102030405).');
@@ -605,12 +729,12 @@
       if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms} (${doublon.role}).`);
 
       if (EDIT_ID !== null) {
-        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? { ...m, nom, prenoms, tel, numWa, email, role, zone } : m);
+        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? { ...m, nom, prenoms, tel, numWa, email, cni, role, zone, autresDocs, photo } : m);
         sauvegarder(); annulerEdition();
         alert(`✅ Fiche de ${nom} ${prenoms} mise à jour !`);
       } else {
-        MEMBRES.unshift({ id: Date.now(), nom, prenoms, tel, numWa, email, role, zone, dateAjout: new Date().toLocaleDateString('fr-FR') });
-        sauvegarder(); e.target.reset();
+        MEMBRES.unshift({ id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, zone, autresDocs, photo, dateAjout: new Date().toLocaleDateString('fr-FR') });
+        sauvegarder(); e.target.reset(); supprimerPhotoForm();
         alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
       }
       changerOnglet('membres');
@@ -627,7 +751,7 @@
       const roleFilter = (document.getElementById('filter-role').value || '').toLowerCase().trim();
       const filtered = MEMBRES.filter(m => {
         const matchRole = !roleFilter || (m.role || '').toLowerCase().includes(roleFilter);
-        const txt = `${m.nom} ${m.prenoms} ${m.tel} ${m.email} ${m.zone} ${m.role}`.toLowerCase();
+        const txt = `${m.nom} ${m.prenoms} ${m.tel} ${m.email} ${m.cni || ''} ${m.autresDocs || ''} ${m.zone} ${m.role}`.toLowerCase();
         return matchRole && txt.includes(search);
       });
       document.getElementById('count-filtered').textContent = `${filtered.length} affiché(s)`;
@@ -639,9 +763,14 @@
       list.innerHTML = filtered.map(m => `
         <div class="member-card">
           <div class="member-top">
-            <div>
-              <div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-              <div class="member-meta">📞 ${escapeHTML(m.tel)}${m.zone ? ' • 📍 ' + escapeHTML(m.zone) : ''}${m.email ? '<br/>✉️ ' + escapeHTML(m.email) : ''}</div>
+            <div class="member-left">
+              ${m.photo ? `<img class="member-avatar" src="${m.photo}" alt="Photo" />` : `<div class="member-avatar">👤</div>`}
+              <div>
+                <div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+                <div class="member-meta">📞 ${escapeHTML(m.tel)}${m.zone ? ' • 📍 ' + escapeHTML(m.zone) : ''}${m.email ? '<br/>✉️ ' + escapeHTML(m.email) : ''}</div>
+                ${(m.cni || m.autresDocs) ? `<div class="member-docs">${m.cni ? '🪪 CNI : ' + escapeHTML(m.cni) : ''}${m.cni && m.autresDocs ? ' • ' : ''}${m.autresDocs ? '📄 Docs : ' + escapeHTML(m.autresDocs) : ''}</div>` : ''}
+                ${badgeParticipationHTML(m.id)}
+              </div>
             </div>
             <span class="member-role">${escapeHTML(m.role)}</span>
           </div>
@@ -658,7 +787,7 @@
     function copierListeBureau() {
       if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
       const lignes = MEMBRES.map((m, i) => `${i + 1}. ${m.nom} ${m.prenoms} — ${m.role} (${m.tel}${m.zone ? ' • ' + m.zone : ''})`);
-      const texte = `🟡 *RÉPERTOIRE OFFICIEL — PACT (Cité du Tchologo)*\n\n${lignes.join('\n')}\n\nTotal : ${MEMBRES.length} membre(s)`;
+      const texte = `🟡 *RÉPERTOIRE OFFICIEL — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\n${lignes.join('\n')}\n\nTotal : ${MEMBRES.length} membre(s)`;
       if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
       alert('✅ Liste du bureau copiée !');
     }
@@ -683,6 +812,21 @@
       sauvegarderPresences();
       afficherPresences();
     }
+    function marquerNonPointesAbsents() {
+      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
+      const d = getPresDate();
+      if (!PRESENCES[d]) PRESENCES[d] = {};
+      let count = 0;
+      MEMBRES.forEach(m => {
+        if (!PRESENCES[d][m.id]) {
+          PRESENCES[d][m.id] = 'A';
+          count++;
+        }
+      });
+      sauvegarderPresences();
+      afficherPresences();
+      alert(count > 0 ? `✅ ${count} membre(s) non-pointé(s) marqué(s) Absent(s).` : 'Tous les membres étaient déjà pointés.');
+    }
     function afficherPresences() {
       const d = getPresDate();
       const map = PRESENCES[d] || {};
@@ -704,9 +848,13 @@
         const st = map[m.id] || '';
         return `
           <div class="pres-row">
-            <div>
-              <div style="font-weight:800;font-size:0.86rem;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-              <div style="font-size:0.72rem;color:var(--muted);">${escapeHTML(m.role)}</div>
+            <div class="member-left" style="align-items:center;">
+              ${m.photo ? `<img class="member-avatar" style="width:38px;height:38px;" src="${m.photo}" alt="Photo" />` : `<div class="member-avatar" style="width:38px;height:38px;font-size:1rem;">👤</div>`}
+              <div>
+                <div style="font-weight:800;font-size:0.86rem;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+                <div style="font-size:0.72rem;color:var(--muted);">${escapeHTML(m.role)}</div>
+                ${badgeParticipationHTML(m.id)}
+              </div>
             </div>
             <div class="pres-btns">
               <button type="button" class="pres-btn ${st === 'P' ? 'active-P' : ''}" onclick="marquerPresence(${m.id},'P')">Présent</button>
@@ -729,12 +877,47 @@
         else if (map[m.id] === 'A') A.push(label);
         else if (map[m.id] === 'E') E.push(label);
       });
-      const pv = `🟡 *PV DE PRÉSENCE — PACT (Cité du Tchologo)*\n📌 ${titre}\n📅 Date : ${d}\n\n✅ *Présents (${P.length})* :\n${P.join('\n') || 'Aucun'}\n\n⚠️ *Excusés (${E.length})* :\n${E.join('\n') || 'Aucun'}\n\n❌ *Absents (${A.length})* :\n${A.join('\n') || 'Aucun'}\n\n*Le Secrétariat PACT*`;
+      const pv = `🟡 *PV DE PRÉSENCE — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n📌 ${titre}\n📅 Date : ${d}\n\n✅ *Présents (${P.length})* :\n${P.join('\n') || 'Aucun'}\n\n⚠️ *Excusés (${E.length})* :\n${E.join('\n') || 'Aucun'}\n\n❌ *Absents (${A.length})* :\n${A.join('\n') || 'Aucun'}\n\n*Le Secrétariat PACT*`;
       if (navigator.clipboard) navigator.clipboard.writeText(pv).catch(() => {});
       alert('✅ PV de présence copié ! Tu peux le coller directement dans le groupe WhatsApp.');
     }
+    function alerterAbsentsDuJour() {
+      const d = getPresDate();
+      const map = PRESENCES[d] || {};
+      const absents = MEMBRES.filter(m => map[m.id] === 'A');
+      if (absents.length === 0) return alert('Aucun membre marqué Absent à cette date.');
+      const titre = document.getElementById('pres-titre').value.trim() || 'la réunion PACT';
+      const msg = `⚠️ PACT — Absence remarquée\n\nBonjour, vous avez été noté(e) absent(e) à ${titre} du ${d}.\nMerci de nous faire signe pour le suivi.\nLe Secrétariat PACT`;
+      const nums = absents.map(m => '+' + m.numWa).join(',');
+      ajouterLog(`Alerte Absents (${absents.length})`, msg);
+      window.location.href = `sms:${nums}?body=${encodeURIComponent(msg)}`;
+    }
 
-    // --- WHATSAPP, EMAIL & MEDIAS ---
+    // --- ALERTES, WHATSAPP, EMAIL & MEDIAS ---
+    function alerterTousUnClic() {
+      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
+      const msg = document.getElementById('wa-message').value.trim();
+      if (!msg) return alert('Écris d’abord ton message d’alerte.');
+      const nums = MEMBRES.map(m => '+' + m.numWa).join(',');
+      ajouterLog(`Alerte SMS groupée (${MEMBRES.length})`, msg);
+      window.location.href = `sms:${nums}?body=${encodeURIComponent(msg)}`;
+    }
+    function genererBilanParticipationIA() {
+      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
+      const stats = MEMBRES.map(m => ({ m, s: calculerParticipationMembre(m.id) }))
+        .sort((a, b) => (b.s.pct ?? -1) - (a.s.pct ?? -1));
+
+      const lignes = stats.map(({ m, s }, i) => {
+        if (s.pct === null) return `${i + 1}. ${m.nom} ${m.prenoms} : Non pointé`;
+        const emoji = s.pct >= 75 ? '🟢' : (s.pct >= 50 ? '🟠' : '🔴');
+        return `${i + 1}. ${emoji} ${m.nom} ${m.prenoms} (${m.role}) — *${s.pct}%* (${s.presents}/${s.reunions} prés., ${s.absents} abs.)`;
+      });
+
+      const texte = `📊 *BILAN DE PARTICIPATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\n${lignes.join('\n')}\n\n*Le Secrétariat PACT*`;
+      document.getElementById('wa-message').value = texte;
+      if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
+      alert('✅ Bilan généré dans la zone de texte et copié pour WhatsApp !');
+    }
     function envoyerWhatsAppIndividuel(numWa) {
       if (!verifierConnexion('envoyer un message WhatsApp')) return;
       const raw = document.getElementById('wa-message').value.trim() || 'Bonjour chers membres de la PACT,';
@@ -743,7 +926,7 @@
     }
     function envoyerEmailIndividuel(email) {
       if (!verifierConnexion('envoyer un email')) return;
-      const subjRaw = document.getElementById('mail-subject').value.trim() || 'Information — PACT (Cité du Tchologo)';
+      const subjRaw = document.getElementById('mail-subject').value.trim() || "Information — PACT (Plate-forme d'Actions Citoyennes du Tchologo)";
       const bodyRaw = document.getElementById('wa-message').value.trim() || 'Bonjour,\n\nCordialement,\nLe Secrétariat PACT';
       ajouterLog('Email (individuel)', subjRaw);
       window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
@@ -753,7 +936,7 @@
       const subj = document.getElementById('mail-subject');
       if (type === 'reunion') {
         subj.value = 'Convocation réunion — PACT';
-        box.value = `🟡 *CONVOCATION — PACT (Cité du Tchologo)*\n\nChers membres du bureau,\nVous êtes conviés à une réunion importante.\n\n📅 Date : \n⏰ Heure : \n📍 Lieu : \n📝 Ordre du jour : \n\nMerci de confirmer votre présence.\n*Le Secrétariat PACT*`;
+        box.value = `🟡 *CONVOCATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\nChers membres du bureau,\nVous êtes conviés à une réunion importante.\n\n📅 Date : \n⏰ Heure : \n📍 Lieu : \n📝 Ordre du jour : \n\nMerci de confirmer votre présence.\n*Le Secrétariat PACT*`;
       } else if (type === 'rappel') {
         subj.value = 'Rappel urgent — PACT';
         box.value = `⏰ *RAPPEL — PACT*\n\nChers membres, ceci est un rappel concernant notre rencontre prévue aujourd'hui. Merci d'être ponctuels.\n*Le Secrétariat PACT*`;
@@ -762,7 +945,7 @@
         box.value = `💰 *APPEL À COTISATION — PACT*\n\nChers membres, merci de régulariser votre cotisation du mois afin de soutenir nos actions dans le Tchologo.\n*Le Secrétariat PACT*`;
       } else {
         subj.value = 'Information générale — PACT';
-        box.value = `ℹ️ *INFORMATION — PACT (Cité du Tchologo)*\n\nChers membres,\n\n*Le Secrétariat PACT*`;
+        box.value = `ℹ️ *INFORMATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\nChers membres,\n\n*Le Secrétariat PACT*`;
       }
     }
     function copierTousNumeros() {
@@ -781,7 +964,7 @@
       if (!verifierConnexion('envoyer un courrier électronique')) return;
       const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean);
       if (emails.length === 0) return alert('Aucun email enregistré.');
-      const subjRaw = document.getElementById('mail-subject').value.trim() || 'Information — PACT (Cité du Tchologo)';
+      const subjRaw = document.getElementById('mail-subject').value.trim() || "Information — PACT (Plate-forme d'Actions Citoyennes du Tchologo)";
       const bodyRaw = document.getElementById('wa-message').value.trim() || 'Chers membres de la PACT,\n\nCordialement,\nLe Secrétariat PACT';
       ajouterLog(`Email groupé (${emails.length})`, subjRaw);
       window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
@@ -804,7 +987,7 @@
       if (!file) return alert('Sélectionnez d’abord une affiche (image) ou une vidéo.');
       ajouterLog('Média WhatsApp', file.name + (text ? ' — ' + text : ''));
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: 'PACT — Cité du Tchologo', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+        try { await navigator.share({ files: [file], title: "PACT — Plate-forme d'Actions Citoyennes du Tchologo", text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
       }
       if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
       alert('Le texte a été copié : ouvrez WhatsApp, choisissez l’affiche/vidéo et collez le texte.');
@@ -882,12 +1065,14 @@
             const prenoms = String(r['Prénoms'] || r['Prenoms'] || r['prenoms'] || r['PRENOMS'] || '').trim();
             const tel = String(r['Téléphone'] || r['Telephone'] || r['tel'] || r['TEL'] || '').trim();
             const email = String(r['Email'] || r['email'] || r['EMAIL'] || '').trim();
+            const cni = String(r['CNI'] || r['cni'] || '').trim();
             const role = String(r['Poste'] || r['Rôle'] || r['role'] || r['POSTE'] || 'Membre').trim();
             const zone = String(r['Localité'] || r['Localite'] || r['zone'] || r['ZONE'] || '').trim();
+            const autresDocs = String(r['Autres documents'] || r['autresDocs'] || '').trim();
             const numWa = nettoyerNumCI(tel);
             if (!nom || numWa.length < 8) { ignores++; return; }
             if (MEMBRES.some(m => m.numWa === numWa)) { ignores++; return; }
-            MEMBRES.push({ id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, role, zone, dateAjout: new Date().toLocaleDateString('fr-FR') });
+            MEMBRES.push({ id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, cni, role, zone, autresDocs, photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') });
             ajoutes++;
           });
           sauvegarder(); afficherMembres();
@@ -898,8 +1083,8 @@
     }
     function exporterCSV() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-      const lines = ['Nom;Prénoms;Téléphone;Email;Poste;Localité;Date Ajout'];
-      MEMBRES.forEach(m => lines.push([csvCell(m.nom), csvCell(m.prenoms), csvCell(m.tel), csvCell(m.email), csvCell(m.role), csvCell(m.zone), csvCell(m.dateAjout)].join(';')));
+      const lines = ['Nom;Prénoms;Téléphone;Email;CNI;Poste;Localité;Autres documents;Date Ajout'];
+      MEMBRES.forEach(m => lines.push([csvCell(m.nom), csvCell(m.prenoms), csvCell(m.tel), csvCell(m.email), csvCell(m.cni || ''), csvCell(m.role), csvCell(m.zone), csvCell(m.autresDocs || ''), csvCell(m.dateAjout)].join(';')));
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'Repertoire_PACT_Tchologo.csv'; a.click();
@@ -908,7 +1093,17 @@
     function exporterExcel() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
       if (typeof XLSX === 'undefined') return alert('Utilise « CSV » en mode hors-ligne.');
-      const data = MEMBRES.map(m => ({ 'Nom': m.nom, 'Prénoms': m.prenoms, 'Téléphone': m.tel, 'Email': m.email, 'Poste': m.role, 'Localité': m.zone, 'Date Ajout': m.dateAjout }));
+      const data = MEMBRES.map(m => ({
+        'Nom': m.nom,
+        'Prénoms': m.prenoms,
+        'Téléphone': m.tel,
+        'Email': m.email,
+        'CNI': m.cni || '',
+        'Poste': m.role,
+        'Localité': m.zone,
+        'Autres documents': m.autresDocs || '',
+        'Date Ajout': m.dateAjout
+      }));
       const ws = XLSX.utils.json_to_sheet(data);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Membres PACT');
