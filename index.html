@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#14532D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PACT" />
   <title>PACT — Plate-forme d'Actions Citoyennes du Tchologo</title>
   <link rel="manifest" href="manifest.json" />
@@ -14,18 +16,18 @@
   <link rel="icon" type="image/jpeg" href="Logo_pact.jpg" />
   <style>
     :root {
-      --bg: #F7F9FC;
-      --card: #FFFFFF;
-      --card-2: #F1F5F9;
+      --bg: #EAF1EE;
+      --card: #F8FAF9;
+      --card-2: #E2ECE7;
       --green-dark: #14532D;
       --green-mid: #166534;
-      --green-soft: #F0FDF4;
-      --green-hover: #DCFCE7;
+      --green-soft: #EBF4EF;
+      --green-hover: #D5E8DD;
       --yellow: #facc15;
       --yellow-dark: #eab308;
       --text: #0F172A;
       --muted: #475569;
-      --border: #E2E8F0;
+      --border: #C5D4CC;
       --wa: #16a34a;
       --mail: #7e22ce;
       --ok: #16a34a;
@@ -37,7 +39,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background: linear-gradient(180deg, #E2ECE8 0%, #EAF1EE 45%, #E4ECE9 100%);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 48px;
@@ -45,13 +47,29 @@
 
     .container { max-width: 1120px; margin: 0 auto; padding: 0 12px; }
 
+    /* BANDEAU NOUVELLE VERSION DISPONIBLE */
+    #update-banner {
+      display: none;
+      background: linear-gradient(135deg, #14532D, #166534);
+      color: #FFFFFF;
+      border-bottom: 3px solid var(--yellow);
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 10000;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    }
+
     /* ECRAN PIN & MODALES */
     #pin-overlay, .modal-overlay {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); z-index: 9999;
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .pin-card, .modal-card {
-      background: #FFFFFF; border: 2px solid var(--green-dark); border-radius: 20px;
+      background: var(--card); border: 2px solid var(--green-dark); border-radius: 20px;
       padding: 22px; max-width: 420px; width: 100%; text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.3);
       color: var(--text);
@@ -68,7 +86,7 @@
       border-bottom: 4px solid var(--yellow);
       padding: 14px 0;
       margin-bottom: 16px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.3);
     }
     .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 12px; }
@@ -94,9 +112,9 @@
     .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
     .tab-btn {
-      background: #FFFFFF; color: var(--muted); border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
       padding: 11px 6px; border-radius: 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
     .tab-btn.active {
       background: var(--green-dark); color: #FFFFFF; border-color: var(--green-dark);
@@ -106,7 +124,7 @@
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
     }
     .card-title {
       font-size: 0.98rem; font-weight: 800; color: var(--green-dark);
@@ -115,9 +133,9 @@
 
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
     .stat {
-      background: #FFFFFF; border: 1px solid var(--border); border-top: 3px solid var(--green-dark);
+      background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--green-dark);
       border-radius: 12px; padding: 12px; text-align: center;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
     }
     .stat .num { font-size: 1.45rem; font-weight: 900; color: var(--green-dark); }
     .stat .lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
@@ -127,7 +145,7 @@
     @media (max-width: 680px) { .grid-form, .grid-filter { grid-template-columns: 1fr; } }
 
     .form-section-box {
-      background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 12px;
+      background: #EDF3F0; border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; margin-top: 10px; margin-bottom: 12px;
     }
     .form-section-title {
@@ -139,13 +157,13 @@
     }
 
     input, select, textarea {
-      width: 100%; background: #FFFFFF; color: var(--text);
-      border: 1px solid #CBD5E1; border-radius: 10px;
+      width: 100%; background: #FDFEFE; color: var(--text);
+      border: 1px solid #B7C9C0; border-radius: 10px;
       padding: 10px 12px; font-size: 0.88rem; outline: none;
     }
     input:focus, select:focus, textarea:focus {
       border-color: var(--green-dark);
-      box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.12);
+      box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.14);
     }
 
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -162,19 +180,19 @@
     .btn-call { background: #0284c7; color: #FFFFFF; }
     .btn-mail { background: var(--mail); color: #FFFFFF; }
     .btn-alert { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; }
-    .btn-sec { background: #FFFFFF; color: var(--text); border: 1px solid #CBD5E1; }
+    .btn-sec { background: #FDFEFE; color: var(--text); border: 1px solid #B7C9C0; }
     .btn-danger { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
     .btn-sm { padding: 6px 10px; font-size: 0.72rem; }
     .btn-icon { padding: 7px 9px; font-size: 0.78rem; }
 
-    /* TABLEAU SOPHISTIQUÉ DES MEMBRES */
+    /* TABLEAU DES MEMBRES */
     .table-wrap {
       width: 100%; overflow-x: auto; border-radius: 12px;
-      border: 1px solid #CBD5E1; background: #FFFFFF;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border); background: var(--card);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
     .members-table {
-      width: 100%; border-collapse: collapse; min-width: 780px; background: #FFFFFF;
+      width: 100%; border-collapse: collapse; min-width: 780px; background: var(--card);
     }
     .members-table thead th {
       background: var(--green-dark); color: #FFFFFF; font-weight: 800;
@@ -182,7 +200,7 @@
       text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
     }
     .members-table tbody tr {
-      background: #FFFFFF; border-bottom: 1px solid #E2E8F0; transition: background 0.15s ease;
+      background: var(--card); border-bottom: 1px solid #D7E2DC; transition: background 0.15s ease;
     }
     .members-table tbody tr:nth-child(even) { background: var(--green-soft); }
     .members-table tbody tr:hover { background: var(--green-hover); }
@@ -209,7 +227,7 @@
     .member-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
     .table-actions { display: flex; flex-wrap: nowrap; gap: 5px; align-items: center; }
 
-    /* CAMÉRA & PHOTO D'IDENTITÉ INTÉGRÉE DANS LE FORMULAIRE */
+    /* CAMÉRA & PHOTO D'IDENTITÉ */
     .cam-error-box {
       display: none;
       background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;
@@ -224,13 +242,13 @@
     .photo-preview-round {
       width: 160px; height: 160px; border-radius: 50%; object-fit: cover;
       border: 3px solid var(--green-dark); display: block; margin: 10px auto;
-      background: #E2E8F0;
+      background: #DCE6E1;
     }
     .photo-size-info {
       text-align: center; font-size: 0.72rem; color: var(--green-dark); font-weight: 700; margin-bottom: 8px;
     }
 
-    /* FICHE DÉTAILLÉE DU MEMBRE */
+    /* FICHE DÉTAILLÉE */
     .fiche-header {
       display: flex; align-items: center; gap: 14px; text-align: left;
       padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
@@ -246,18 +264,18 @@
     .part-high { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
     .part-mid { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
     .part-low { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
-    .part-none { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+    .part-none { background: #E2ECE7; color: #475569; border: 1px solid #B7C9C0; }
 
     /* PRESENCES */
     .pres-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-      background: #FFFFFF; border: 1px solid var(--border); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+      background: var(--card); border: 1px solid var(--border); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
     }
     .pres-row:nth-child(even) { background: var(--green-soft); }
     .pres-btns { display: flex; gap: 5px; }
     .pres-btn {
-      padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; border: 1px solid #CBD5E1;
-      background: #FFFFFF; color: var(--muted); cursor: pointer; font-weight: 700;
+      padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; border: 1px solid #B7C9C0;
+      background: #FDFEFE; color: var(--muted); cursor: pointer; font-weight: 700;
     }
     .pres-btn.active-P { background: var(--ok); color: #FFFFFF; border-color: var(--ok); }
     .pres-btn.active-A { background: var(--danger); color: #FFFFFF; border-color: var(--danger); }
@@ -265,7 +283,7 @@
 
     /* HISTORIQUE */
     .log-item {
-      background: #F8FAFC; border: 1px solid var(--border);
+      background: #EDF3F0; border: 1px solid var(--border);
       border-left: 4px solid var(--green-dark);
       padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 0.76rem; line-height: 1.4;
     }
@@ -285,7 +303,7 @@
     }
 
     .sub-box {
-      background: #F8FAFC; border: 1px dashed #94A3B8;
+      background: #EDF3F0; border: 1px dashed #8FA89C;
       border-radius: 12px; padding: 12px; margin-top: 14px;
     }
     .sub-box h3 { font-size: 0.88rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -304,6 +322,26 @@
   </style>
 </head>
 <body>
+
+  <!-- BANDEAU MISE À JOUR -->
+  <div id="update-banner">
+    <span>🔄 Nouvelle version disponible ! </span>
+    <button type="button" class="btn-yellow btn-sm" style="margin-left:8px;" onclick="appliquerMiseAJour()">Actualiser</button>
+  </div>
+
+  <!-- MODALE D'INSTALLATION SUR L'ÉCRAN D'ACCUEIL -->
+  <div id="install-modal" class="modal-overlay" onclick="if(event.target===this) fermerModalInstall()">
+    <div class="modal-card">
+      <div class="logo-box" style="margin:0 auto 12px;width:72px;height:72px;background:#0B1220;">
+        <img src="Logo_pact.jpg" alt="Logo PACT" />
+      </div>
+      <h2 style="color:var(--green-dark);font-size:1.08rem;margin-bottom:8px;">📲 Installer PACT sur l'écran</h2>
+      <div id="install-guide-text" style="text-align:left;font-size:0.84rem;line-height:1.65;color:var(--text);"></div>
+      <div class="row" style="justify-content:center;margin-top:16px;">
+        <button type="button" class="btn-primary" onclick="fermerModalInstall()">Compris</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ECRAN DE VERROUILLAGE PIN -->
   <div id="pin-overlay">
@@ -338,7 +376,7 @@
       <div class="row">
         <span id="net-status" class="net-badge net-on">● En ligne</span>
         <button id="btn-sync" class="btn-sec btn-sm" onclick="synchroniserCloud(true)" title="Synchroniser avec Supabase">🔄 Sync</button>
-        <button id="btn-install" class="btn-yellow btn-sm" style="display:none;" onclick="installerPACT()">📲 Installer</button>
+        <button id="btn-install" class="btn-yellow btn-sm" onclick="installerPACT()" title="Télécharger PACT sur l'écran d'accueil">📲 Installer</button>
         <button class="btn-sec btn-sm" onclick="gererPin()" title="Configurer le code PIN">🔒 PIN</button>
         <button class="btn-sec btn-sm" onclick="sauvegarderJSON()" title="Exporter une sauvegarde">💾 Backup</button>
         <button class="btn-sec btn-sm" onclick="document.getElementById('import-json').click()" title="Restaurer une sauvegarde">📥 Restaurer</button>
@@ -418,7 +456,6 @@
       </div>
 
       <form id="member-form" onsubmit="enregistrerMembre(event)">
-        <!-- 1. NOM ET PRÉNOMS -->
         <div class="grid-form" style="margin-bottom:9px;">
           <div>
             <label class="field-label" for="f-nom">1. Nom *</label>
@@ -430,13 +467,11 @@
           </div>
         </div>
 
-        <!-- 2. NUMÉRO DE CNI -->
         <div style="margin-bottom:9px;">
           <label class="field-label" for="f-cni">2. Numéro de CNI / Pièce d'identité</label>
           <input type="text" id="f-cni" placeholder="N° CNI / Pièce d'identité" oninput="sauvegarderBrouillonForm()" />
         </div>
 
-        <!-- 3. NUMÉRO DE TÉLÉPHONE (+ INFOS COMPLÉMENTAIRES) -->
         <div class="grid-form" style="margin-bottom:9px;">
           <div>
             <label class="field-label" for="f-tel">3. Numéro de téléphone (WhatsApp) *</label>
@@ -468,7 +503,6 @@
           </div>
         </div>
 
-        <!-- 4. AUTRE DOCUMENT SI NÉCESSAIRE -->
         <div class="form-section-box">
           <div class="form-section-title">
             <span>4. Autre document si nécessaire (facultatif)</span>
@@ -484,7 +518,6 @@
           </div>
         </div>
 
-        <!-- 5. PHOTO D'IDENTITÉ -->
         <div class="form-section-box" id="photo-section">
           <div class="form-section-title">
             <span>5. Photo d'identité du membre (prise sur place)</span>
@@ -527,7 +560,7 @@
       </form>
     </section>
 
-    <!-- ONGLET 3 : PRÉSENCES AUX RÉUNIONS -->
+    <!-- ONGLET 3 : PRÉSENCES -->
     <section id="tab-presences" class="card" style="display:none;">
       <div class="card-title">
         <span>✅ Pointage des présences aux réunions</span>
@@ -546,7 +579,7 @@
       <div id="presences-list"></div>
     </section>
 
-    <!-- ONGLET 4 : DIFFUSION WHATSAPP, EMAIL, MÉDIAS & JOURNAL -->
+    <!-- ONGLET 4 : DIFFUSION -->
     <section id="tab-wa" class="card" style="display:none;">
       <div class="card-title"><span>📢 Diffusion, Alertes &amp; Médias</span></div>
       <div class="online-note">
@@ -570,7 +603,7 @@
         <button type="button" class="btn-sec btn-sm" onclick="genererBilanParticipationIA()" style="width:100%;">✨ Générer le bilan des % de participation (pour WhatsApp)</button>
       </div>
 
-      <div id="queue-box" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:#F0FDF4;border:1px solid var(--wa);">
+      <div id="queue-box" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:#EBF4EF;border:1px solid var(--wa);">
         <div id="queue-status" style="font-size:0.82rem;margin-bottom:8px;color:#14532D;"></div>
         <div class="row">
           <button class="btn-wa" onclick="envoyerSuivantQueue()" style="flex:1;">💬 Envoyer au suivant</button>
@@ -578,7 +611,6 @@
         </div>
       </div>
 
-      <!-- SECTION COURRIERS ÉLECTRONIQUES -->
       <div class="sub-box">
         <h3>✉️ Courrier électronique (Email groupé)</h3>
         <input type="text" id="mail-subject" placeholder="Objet du mail (ex: Convocation réunion PACT)" oninput="sauvegarderBrouillonDiffusion()" style="margin-bottom:8px;" />
@@ -587,7 +619,6 @@
         </div>
       </div>
 
-      <!-- SECTION VIDÉOS & AFFICHES -->
       <div class="sub-box">
         <h3>🎬 / 🖼️ Envoyer une vidéo ou une affiche par WhatsApp</h3>
         <div id="media-import-controls" class="row" style="margin-bottom:8px;">
@@ -605,7 +636,6 @@
         </button>
       </div>
 
-      <!-- JOURNAL DES DIFFUSIONS -->
       <div class="sub-box">
         <h3>
           <span>📜 Historique des diffusions</span>
@@ -639,6 +669,16 @@
     const PIN_KEY = 'pact_tchologo_pin_v1';
     const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
     const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
+
+    // --- GESTION MISE À JOUR SERVICE WORKER ---
+    let waitingWorker = null;
+    function appliquerMiseAJour() {
+      if (waitingWorker) {
+        waitingWorker.postMessage({ action: 'SKIP_WAITING' });
+      } else {
+        window.location.reload();
+      }
+    }
 
     // --- DOUBLE MÉMOIRE : LOCALSTORAGE + INDEXEDDB ---
     const IDB_NAME = 'PACT_Tchologo_DB';
@@ -708,88 +748,48 @@
     // --- SYNCHRONISATION SUPABASE ---
     function membreVersDB(m) {
       return {
-        id: m.id,
-        nom: m.nom,
-        prenoms: m.prenoms,
-        tel: m.tel,
-        num_wa: m.numWa,
-        email: m.email || '',
-        cni: m.cni || '',
-        role: m.role || 'Membre',
-        statut: m.statut || 'Actif',
-        zone: m.zone || '',
-        cotisation: m.cotisation || '',
-        autres_docs: m.autresDocs || '',
-        photo: m.photo || '',
-        date_ajout: m.dateAjout || '',
-        updated_at: new Date().toISOString()
+        id: m.id, nom: m.nom, prenoms: m.prenoms, tel: m.tel, num_wa: m.numWa,
+        email: m.email || '', cni: m.cni || '', role: m.role || 'Membre',
+        statut: m.statut || 'Actif', zone: m.zone || '', cotisation: m.cotisation || '',
+        autres_docs: m.autresDocs || '', photo: m.photo || '',
+        date_ajout: m.dateAjout || '', updated_at: new Date().toISOString()
       };
     }
-
     function dbVersMembre(r) {
       return {
-        id: Number(r.id),
-        nom: r.nom,
-        prenoms: r.prenoms,
-        tel: r.tel,
-        numWa: r.num_wa,
-        email: r.email || '',
-        cni: r.cni || '',
-        role: r.role || 'Membre',
-        statut: r.statut || 'Actif',
-        zone: r.zone || '',
-        cotisation: r.cotisation || '',
-        autresDocs: r.autres_docs || '',
-        photo: r.photo || '',
-        dateAjout: r.date_ajout || ''
+        id: Number(r.id), nom: r.nom, prenoms: r.prenoms, tel: r.tel, numWa: r.num_wa,
+        email: r.email || '', cni: r.cni || '', role: r.role || 'Membre',
+        statut: r.statut || 'Actif', zone: r.zone || '', cotisation: r.cotisation || '',
+        autresDocs: r.autres_docs || '', photo: r.photo || '', dateAjout: r.date_ajout || ''
       };
     }
 
     async function cloudUpsertMembre(m) {
       if (!sbClient || !navigator.onLine) return;
-      try {
-        await sbClient.from('pact_membres').upsert(membreVersDB(m), { onConflict: 'id' });
-      } catch (e) {}
+      try { await sbClient.from('pact_membres').upsert(membreVersDB(m), { onConflict: 'id' }); } catch (e) {}
     }
-
     async function cloudDeleteMembre(id) {
       if (!sbClient || !navigator.onLine) return;
-      try {
-        await sbClient.from('pact_membres').delete().eq('id', id);
-      } catch (e) {}
+      try { await sbClient.from('pact_membres').delete().eq('id', id); } catch (e) {}
     }
-
     async function cloudUpsertPresence(date) {
       if (!sbClient || !navigator.onLine) return;
       try {
         await sbClient.from('pact_presences').upsert({
-          date_reunion: date,
-          data: PRESENCES[date] || {},
-          updated_at: new Date().toISOString()
+          date_reunion: date, data: PRESENCES[date] || {}, updated_at: new Date().toISOString()
         }, { onConflict: 'date_reunion' });
       } catch (e) {}
     }
-
     async function cloudInsertLog(entry) {
       if (!sbClient || !navigator.onLine) return;
       try {
-        await sbClient.from('pact_logs').insert({
-          date_log: entry.date,
-          canal: entry.canal,
-          extrait: entry.extrait
-        });
+        await sbClient.from('pact_logs').insert({ date_log: entry.date, canal: entry.canal, extrait: entry.extrait });
       } catch (e) {}
     }
 
     async function synchroniserCloud(afficherAlerte = false) {
-      if (!sbClient) {
-        if (afficherAlerte) alert('Module Supabase non chargé. Vérifiez votre connexion Internet.');
-        return;
-      }
-      if (!navigator.onLine) {
-        if (afficherAlerte) alert('Vous êtes hors-ligne. La synchronisation se fera dès le retour d\'Internet.');
-        return;
-      }
+      if (!sbClient) { if (afficherAlerte) alert('Module Supabase non chargé.'); return; }
+      if (!navigator.onLine) { if (afficherAlerte) alert('Vous êtes hors-ligne.'); return; }
       const btn = document.getElementById('btn-sync');
       if (btn) btn.textContent = '⏳ Sync...';
       try {
@@ -798,47 +798,26 @@
           sbClient.from('pact_presences').select('*'),
           sbClient.from('pact_logs').select('*').order('id', { ascending: false }).limit(50)
         ]);
-
         if (!resM.error && Array.isArray(resM.data)) {
-          if (resM.data.length > 0) {
-            MEMBRES = resM.data.map(dbVersMembre);
-            sauvegarder();
-          } else if (MEMBRES.length > 0) {
-            await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
-          }
+          if (resM.data.length > 0) { MEMBRES = resM.data.map(dbVersMembre); sauvegarder(); }
+          else if (MEMBRES.length > 0) { await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' }); }
         }
-
         if (!resP.error && Array.isArray(resP.data)) {
           if (resP.data.length > 0) {
             PRESENCES = {};
-            resP.data.forEach(row => {
-              PRESENCES[row.date_reunion] = row.data || {};
-            });
+            resP.data.forEach(row => { PRESENCES[row.date_reunion] = row.data || {}; });
             sauvegarderPresences();
           } else if (Object.keys(PRESENCES).length > 0) {
-            const payload = Object.keys(PRESENCES).map(d => ({
-              date_reunion: d,
-              data: PRESENCES[d] || {},
-              updated_at: new Date().toISOString()
-            }));
+            const payload = Object.keys(PRESENCES).map(d => ({ date_reunion: d, data: PRESENCES[d] || {}, updated_at: new Date().toISOString() }));
             await sbClient.from('pact_presences').upsert(payload, { onConflict: 'date_reunion' });
           }
         }
-
         if (!resL.error && Array.isArray(resL.data) && resL.data.length > 0) {
-          LOGS = resL.data.map(l => ({
-            date: l.date_log,
-            canal: l.canal,
-            extrait: l.extrait
-          }));
+          LOGS = resL.data.map(l => ({ date: l.date_log, canal: l.canal, extrait: l.extrait }));
           idbSet(LOGS_KEY, LOGS);
           try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
         }
-
-        majStats();
-        afficherMembres();
-        afficherPresences();
-        afficherLogs();
+        majStats(); afficherMembres(); afficherPresences(); afficherLogs();
         if (afficherAlerte) alert('✅ Synchronisation avec Supabase (pact-db) terminée !');
       } catch (err) {
         if (afficherAlerte) alert('⚠️ Erreur lors de la synchronisation. Vos données locales restent intactes.');
@@ -851,99 +830,56 @@
       await activerStockagePersistant();
       await ouvrirIDB();
       let restored = false;
-
       if (MEMBRES.length === 0) {
         const idbMembres = await idbGet(STORAGE_KEY);
-        if (Array.isArray(idbMembres) && idbMembres.length > 0) {
-          MEMBRES = idbMembres;
-          restored = true;
-        }
-      } else {
-        idbSet(STORAGE_KEY, MEMBRES);
-      }
-
+        if (Array.isArray(idbMembres) && idbMembres.length > 0) { MEMBRES = idbMembres; restored = true; }
+      } else { idbSet(STORAGE_KEY, MEMBRES); }
       if (Object.keys(PRESENCES).length === 0) {
         const idbPres = await idbGet(PRES_KEY);
-        if (idbPres && typeof idbPres === 'object' && Object.keys(idbPres).length > 0) {
-          PRESENCES = idbPres;
-          restored = true;
-        }
-      } else {
-        idbSet(PRES_KEY, PRESENCES);
-      }
-
+        if (idbPres && typeof idbPres === 'object' && Object.keys(idbPres).length > 0) { PRESENCES = idbPres; restored = true; }
+      } else { idbSet(PRES_KEY, PRESENCES); }
       if (LOGS.length === 0) {
         const idbLogs = await idbGet(LOGS_KEY);
-        if (Array.isArray(idbLogs) && idbLogs.length > 0) {
-          LOGS = idbLogs;
-          restored = true;
-        }
-      } else {
-        idbSet(LOGS_KEY, LOGS);
-      }
-
-      if (restored) {
-        majStats();
-        afficherMembres();
-        afficherPresences();
-        afficherLogs();
-      }
-
-      if (navigator.onLine) {
-        synchroniserCloud(false);
-      }
+        if (Array.isArray(idbLogs) && idbLogs.length > 0) { LOGS = idbLogs; restored = true; }
+      } else { idbSet(LOGS_KEY, LOGS); }
+      if (restored) { majStats(); afficherMembres(); afficherPresences(); afficherLogs(); }
+      if (navigator.onLine) synchroniserCloud(false);
     }
 
     // --- BROUILLONS AUTOMATIQUES ---
     function sauvegarderBrouillonForm() {
       if (EDIT_ID !== null) return;
       try {
-        const draft = {
-          nom: document.getElementById('f-nom').value,
-          prenoms: document.getElementById('f-prenoms').value,
-          cni: document.getElementById('f-cni').value,
-          tel: document.getElementById('f-tel').value,
-          email: document.getElementById('f-email').value,
-          role: document.getElementById('f-role').value,
-          statut: document.getElementById('f-statut').value,
-          zone: document.getElementById('f-zone').value,
-          cotisation: document.getElementById('f-cotisation').value,
-          autresDocs: document.getElementById('f-autres-docs').value
-        };
-        localStorage.setItem(DRAFT_FORM_KEY, JSON.stringify(draft));
+        localStorage.setItem(DRAFT_FORM_KEY, JSON.stringify({
+          nom: document.getElementById('f-nom').value, prenoms: document.getElementById('f-prenoms').value,
+          cni: document.getElementById('f-cni').value, tel: document.getElementById('f-tel').value,
+          email: document.getElementById('f-email').value, role: document.getElementById('f-role').value,
+          statut: document.getElementById('f-statut').value, zone: document.getElementById('f-zone').value,
+          cotisation: document.getElementById('f-cotisation').value, autresDocs: document.getElementById('f-autres-docs').value
+        }));
       } catch (e) {}
     }
-
     function restaurerBrouillonForm() {
       try {
         const raw = localStorage.getItem(DRAFT_FORM_KEY);
         if (!raw) return;
         const d = JSON.parse(raw);
         if (!d) return;
-        if (d.nom) document.getElementById('f-nom').value = d.nom;
-        if (d.prenoms) document.getElementById('f-prenoms').value = d.prenoms;
-        if (d.cni) document.getElementById('f-cni').value = d.cni;
-        if (d.tel) document.getElementById('f-tel').value = d.tel;
-        if (d.email) document.getElementById('f-email').value = d.email;
-        if (d.role) document.getElementById('f-role').value = d.role;
-        if (d.statut) document.getElementById('f-statut').value = d.statut;
-        if (d.zone) document.getElementById('f-zone').value = d.zone;
-        if (d.cotisation) document.getElementById('f-cotisation').value = d.cotisation;
+        ['nom','prenoms','cni','tel','email','role','statut','zone','cotisation'].forEach(k => {
+          if (d[k]) document.getElementById('f-' + k).value = d[k];
+        });
         if (d.autresDocs) document.getElementById('f-autres-docs').value = d.autresDocs;
       } catch (e) {}
     }
-
     function sauvegarderBrouillonDiffusion() {
       try {
-        const draft = {
+        localStorage.setItem(DRAFT_DIFF_KEY, JSON.stringify({
           waMsg: document.getElementById('wa-message').value,
           mailSubj: document.getElementById('mail-subject').value,
           presTitre: document.getElementById('pres-titre').value
-        };
-        localStorage.setItem(DRAFT_DIFF_KEY, JSON.stringify(draft));
+        }));
       } catch (e) {}
     }
-
     function restaurerBrouillonDiffusion() {
       try {
         const raw = localStorage.getItem(DRAFT_DIFF_KEY);
@@ -956,81 +892,75 @@
       } catch (e) {}
     }
 
-    let EDIT_ID = null;
-    let MEDIA_PREVIEW_URL = null;
-    let SELECTED_MEDIA_FILE = null;
-    let DOC_PREVIEW_URL = null;
-    let DOC_FILE_NAME = '';
-    let QUEUE = [];
-    let QUEUE_INDEX = 0;
+    let EDIT_ID = null, MEDIA_PREVIEW_URL = null, SELECTED_MEDIA_FILE = null, DOC_PREVIEW_URL = null, DOC_FILE_NAME = '';
+    let QUEUE = [], QUEUE_INDEX = 0, FORM_PHOTO_DATA = '', CAM_STREAM = null, CAM_FACING = 'environment';
 
-    let FORM_PHOTO_DATA = '';
-    let CAM_STREAM = null;
-    let CAM_FACING = 'environment';
-
-    // --- INSTALLATION PWA ---
+    // --- INSTALLATION PWA SUR L'ÉCRAN D'ACCUEIL ---
     let deferredPrompt = null;
+    function estDejaInstalle() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+    function majBoutonInstaller() {
+      const btn = document.getElementById('btn-install');
+      if (!btn) return;
+      btn.style.display = estDejaInstalle() ? 'none' : 'inline-flex';
+    }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      const btn = document.getElementById('btn-install');
-      if (btn) btn.style.display = 'inline-flex';
+      majBoutonInstaller();
     });
     async function installerPACT() {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      if (outcome === 'accepted') {
-        const btn = document.getElementById('btn-install');
-        if (btn) btn.style.display = 'none';
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (outcome === 'accepted') majBoutonInstaller();
+        return;
       }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const guide = document.getElementById('install-guide-text');
+      if (isIOS) {
+        guide.innerHTML = '1. Appuie sur le bouton <strong>Partager</strong> (carré avec une flèche vers le haut) en bas de Safari.<br>2. Fais défiler et appuie sur <strong>« Sur l’écran d’accueil »</strong>.<br>3. Appuie sur <strong>Ajouter</strong> en haut à droite.';
+      } else {
+        guide.innerHTML = '1. Ouvre le menu du navigateur (<strong>⋮</strong> en haut à droite sur Chrome/Edge).<br>2. Appuie sur <strong>« Installer l’application »</strong> ou <strong>« Ajouter à l’écran d’accueil »</strong>.<br>3. Confirme en appuyant sur <strong>Installer</strong>.';
+      }
+      document.getElementById('install-modal').style.display = 'flex';
+    }
+    function fermerModalInstall() {
+      document.getElementById('install-modal').style.display = 'none';
     }
     window.addEventListener('appinstalled', () => {
-      const btn = document.getElementById('btn-install');
-      if (btn) btn.style.display = 'none';
+      deferredPrompt = null;
+      majBoutonInstaller();
     });
 
     // --- PIN ---
-    function initPinCheck() {
-      const pin = localStorage.getItem(PIN_KEY);
-      if (pin) document.getElementById('pin-overlay').style.display = 'flex';
-    }
+    function initPinCheck() { if (localStorage.getItem(PIN_KEY)) document.getElementById('pin-overlay').style.display = 'flex'; }
     function verifierPin() {
-      const val = document.getElementById('pin-input').value.trim();
-      const saved = localStorage.getItem(PIN_KEY);
-      if (val === saved) {
+      if (document.getElementById('pin-input').value.trim() === localStorage.getItem(PIN_KEY)) {
         document.getElementById('pin-overlay').style.display = 'none';
         document.getElementById('pin-input').value = '';
-      } else {
-        alert('❌ Code PIN incorrect.');
-      }
+      } else alert('❌ Code PIN incorrect.');
     }
     function gererPin() {
       const saved = localStorage.getItem(PIN_KEY);
       if (saved) {
-        const choix = prompt('Un code PIN est actif.\nTapez le code actuel pour le désactiver (laissez vide pour annuler) :');
-        if (choix === saved) {
-          localStorage.removeItem(PIN_KEY);
-          alert('🔓 Code PIN désactivé.');
-        } else if (choix) {
-          alert('❌ Code incorrect.');
-        }
+        const choix = prompt('Un code PIN est actif.\nTapez le code actuel pour le désactiver :');
+        if (choix === saved) { localStorage.removeItem(PIN_KEY); alert('🔓 Code PIN désactivé.'); }
+        else if (choix) alert('❌ Code incorrect.');
       } else {
-        const np = prompt('Définir un nouveau code PIN à 4 chiffres pour protéger le secrétariat :');
+        const np = prompt('Définir un nouveau code PIN à 4 chiffres :');
         if (!np) return;
         if (!/^\d{4}$/.test(np.trim())) return alert('Veuillez saisir exactement 4 chiffres.');
         localStorage.setItem(PIN_KEY, np.trim());
-        alert('🔒 Code PIN activé ! Il sera demandé à la prochaine ouverture.');
+        alert('🔒 Code PIN activé !');
       }
     }
 
     // --- RESEAU ---
     function verifierConnexion(service = 'WhatsApp') {
-      if (!navigator.onLine) {
-        alert(`📡 Connexion Internet requise pour ${service}.\nActivez vos données mobiles ou le Wi-Fi puis réessayez.`);
-        return false;
-      }
+      if (!navigator.onLine) { alert(`📡 Connexion Internet requise pour ${service}.`); return false; }
       return true;
     }
     function majStatutReseau() {
@@ -1050,26 +980,17 @@
       return digits;
     }
     function escapeHTML(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
-    function getInitiales(nom, prenoms) {
-      const n = (nom || '').trim().charAt(0);
-      const p = (prenoms || '').trim().charAt(0);
-      return (n + p).toUpperCase() || '?';
-    }
+    function getInitiales(nom, prenoms) { return ((nom || '').trim().charAt(0) + (prenoms || '').trim().charAt(0)).toUpperCase() || '?'; }
     function getAvatarColor(nom) {
       const colors = ['#14532D', '#0284c7', '#15803d', '#b45309', '#b91c1c', '#6d28d9', '#0f766e'];
-      let sum = 0;
-      const s = String(nom || 'P');
+      let sum = 0; const s = String(nom || 'P');
       for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i);
       return colors[sum % colors.length];
     }
     function avatarHTML(m, sizePx = 44) {
-      if (m.photo) {
-        return `<img class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;" src="${m.photo}" alt="Photo" />`;
-      }
+      if (m.photo) return `<img class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;" src="${m.photo}" alt="Photo" />`;
       const bg = getAvatarColor(m.nom);
       const fontSize = sizePx >= 70 ? '1.6rem' : (sizePx < 42 ? '0.78rem' : '0.88rem');
       return `<div class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;background:${bg};font-size:${fontSize};">${escapeHTML(getInitiales(m.nom, m.prenoms))}</div>`;
@@ -1086,11 +1007,7 @@
     }
     function sauvegarder() {
       idbSet(STORAGE_KEY, MEMBRES);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES));
-      } catch (e) {
-        alert('Mémoire rapide presque pleine : vos données sont néanmoins sauvegardées dans la mémoire étendue (IndexedDB). Pensez à faire un Backup JSON.');
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) {}
       majStats();
     }
     function sauvegarderPresences() {
@@ -1098,50 +1015,28 @@
       try { localStorage.setItem(PRES_KEY, JSON.stringify(PRESENCES)); } catch (e) {}
     }
     function ajouterLog(canal, texte) {
-      const entry = {
-        date: new Date().toLocaleString('fr-FR'),
-        canal,
-        extrait: (texte || '').slice(0, 90)
-      };
-      LOGS.unshift(entry);
-      if (LOGS.length > 50) LOGS.pop();
+      const entry = { date: new Date().toLocaleString('fr-FR'), canal, extrait: (texte || '').slice(0, 90) };
+      LOGS.unshift(entry); if (LOGS.length > 50) LOGS.pop();
       idbSet(LOGS_KEY, LOGS);
       try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
-      cloudInsertLog(entry);
-      afficherLogs();
+      cloudInsertLog(entry); afficherLogs();
     }
     function afficherLogs() {
-      const box = document.getElementById('logs-list');
-      if (!box) return;
-      if (LOGS.length === 0) {
-        box.innerHTML = `<p style="font-size:0.74rem;color:var(--muted);">Aucun envoi enregistré pour l'instant.</p>`;
-        return;
-      }
-      box.innerHTML = LOGS.map(l => `
-        <div class="log-item">
-          <div class="log-meta">${escapeHTML(l.date)} • ${escapeHTML(l.canal)}</div>
-          <div>${escapeHTML(l.extrait)}</div>
-        </div>
-      `).join('');
+      const box = document.getElementById('logs-list'); if (!box) return;
+      if (LOGS.length === 0) { box.innerHTML = `<p style="font-size:0.74rem;color:var(--muted);">Aucun envoi enregistré pour l'instant.</p>`; return; }
+      box.innerHTML = LOGS.map(l => `<div class="log-item"><div class="log-meta">${escapeHTML(l.date)} • ${escapeHTML(l.canal)}</div><div>${escapeHTML(l.extrait)}</div></div>`).join('');
     }
     function effacerLogs() {
-      if (!confirm('Vider tout l\'historique des diffusions ?')) return;
-      LOGS = [];
-      idbSet(LOGS_KEY, LOGS);
-      localStorage.setItem(LOGS_KEY, '[]');
-      if (sbClient && navigator.onLine) {
-        sbClient.from('pact_logs').delete().neq('id', 0).catch(() => {});
-      }
+      if (!confirm('Vider tout l\'historique ?')) return;
+      LOGS = []; idbSet(LOGS_KEY, LOGS); localStorage.setItem(LOGS_KEY, '[]');
+      if (sbClient && navigator.onLine) sbClient.from('pact_logs').delete().neq('id', 0).catch(() => {});
       afficherLogs();
     }
-
     function majStats() {
       document.getElementById('stat-total').textContent = MEMBRES.length;
       document.getElementById('stat-bureau').textContent = MEMBRES.filter(m => (m.statut || '').toLowerCase().includes('bureau') || !(m.role || '').toLowerCase().includes('membre')).length;
-      const zones = new Set(MEMBRES.map(m => (m.zone || '').trim().toLowerCase()).filter(Boolean));
-      document.getElementById('stat-zones').textContent = zones.size;
+      document.getElementById('stat-zones').textContent = new Set(MEMBRES.map(m => (m.zone || '').trim().toLowerCase()).filter(Boolean)).size;
     }
-
     function changerOnglet(tab) {
       if (tab !== 'ajout') arreterCameraForm(false);
       ['membres', 'ajout', 'presences', 'wa'].forEach(t => {
@@ -1153,12 +1048,9 @@
       if (tab === 'wa') afficherLogs();
     }
 
-    // --- CALCUL DU % DE PARTICIPATION PAR MEMBRE ---
     function calculerParticipationMembre(id) {
-      const dates = Object.keys(PRESENCES);
       let reunions = 0, presents = 0, absents = 0, excuses = 0;
-
-      dates.forEach(d => {
+      Object.keys(PRESENCES).forEach(d => {
         const map = PRESENCES[d];
         if (!map || map[id] === undefined || map[id] === '') return;
         reunions++;
@@ -1166,11 +1058,8 @@
         else if (map[id] === 'A') absents++;
         else if (map[id] === 'E') excuses++;
       });
-
-      const pct = reunions > 0 ? Math.round((presents / reunions) * 100) : null;
-      return { reunions, presents, absents, excuses, pct };
+      return { reunions, presents, absents, excuses, pct: reunions > 0 ? Math.round((presents / reunions) * 100) : null };
     }
-
     function badgeParticipationHTML(id) {
       const s = calculerParticipationMembre(id);
       if (s.pct === null) return `<span class="part-badge part-none">Aucune réunion</span>`;
@@ -1178,25 +1067,20 @@
       return `<span class="part-badge ${cls}">${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
     }
 
-    // --- AUTRE DOCUMENT ---
     function previsualiserDocForm(e) {
       const preview = document.getElementById('doc-preview');
       if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; }
       preview.innerHTML = '';
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      DOC_FILE_NAME = file.name;
-      DOC_PREVIEW_URL = URL.createObjectURL(file);
-      const nameHtml = `<div class="media-filename">📎 ${escapeHTML(file.name)}</div>`;
-      preview.innerHTML = `<img src="${DOC_PREVIEW_URL}" alt="Document" />${nameHtml}`;
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      DOC_FILE_NAME = file.name; DOC_PREVIEW_URL = URL.createObjectURL(file);
+      preview.innerHTML = `<img src="${DOC_PREVIEW_URL}" alt="Document" /><div class="media-filename">📎 ${escapeHTML(file.name)}</div>`;
       document.getElementById('doc-import-controls').style.display = 'none';
       document.getElementById('doc-actions-row').style.display = 'flex';
       e.target.value = '';
     }
     function effacerDocForm() {
       if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; }
-      DOC_FILE_NAME = '';
-      document.getElementById('doc-preview').innerHTML = '';
+      DOC_FILE_NAME = ''; document.getElementById('doc-preview').innerHTML = '';
       document.getElementById('f-doc-img').value = '';
       document.getElementById('doc-actions-row').style.display = 'none';
       document.getElementById('doc-import-controls').style.display = 'flex';
@@ -1204,189 +1088,94 @@
 
     // --- CAMÉRA EN DIRECT ---
     function afficherErreurCamera(msg) {
-      const box = document.getElementById('cam-error');
-      if (!box) return;
-      if (!msg) {
-        box.style.display = 'none';
-        box.textContent = '';
-      } else {
-        box.style.display = 'block';
-        box.textContent = msg;
-      }
+      const box = document.getElementById('cam-error'); if (!box) return;
+      box.style.display = msg ? 'block' : 'none'; box.textContent = msg || '';
     }
-
-    function tailleBase64Ko(dataUrl) {
-      if (!dataUrl) return 0;
-      const base64 = dataUrl.split(',')[1] || '';
-      return Math.round((base64.length * 0.75) / 1024);
-    }
-
+    function tailleBase64Ko(dataUrl) { return dataUrl ? Math.round(((dataUrl.split(',')[1] || '').length * 0.75) / 1024) : 0; }
     async function demarrerCameraForm() {
       afficherErreurCamera('');
-
-      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        afficherErreurCamera('⚠️ La caméra nécessite une connexion sécurisée HTTPS. Ouvrez l\'application en HTTPS, ou utilisez « Choisir dans la galerie » ci-dessous.');
-        return;
-      }
-
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         afficherErreurCamera('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
         return;
       }
-
       document.getElementById('cam-start-area').style.display = 'none';
       document.getElementById('cam-preview-area').style.display = 'none';
       document.getElementById('cam-live-area').style.display = 'block';
-
       await lancerFluxVideo();
     }
-
     async function lancerFluxVideo() {
       stopperTracksCamera();
       try {
-        CAM_STREAM = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: CAM_FACING },
-          audio: false
-        });
+        CAM_STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM_FACING }, audio: false });
         const video = document.getElementById('cam-video');
-        video.srcObject = CAM_STREAM;
-        await video.play();
+        video.srcObject = CAM_STREAM; await video.play();
       } catch (err) {
         arreterCameraForm(true);
-        const name = err && err.name ? err.name : '';
-        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-          afficherErreurCamera('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
-        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          afficherErreurCamera('Aucune caméra détectée sur cet appareil. Utilisez « Choisir dans la galerie ».');
-        } else {
-          afficherErreurCamera('Impossible d\'ouvrir le flux vidéo (' + (err.message || 'erreur caméra') + '). Utilisez « Choisir dans la galerie ».');
-        }
+        afficherErreurCamera('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
       }
     }
-
     function stopperTracksCamera() {
-      if (CAM_STREAM) {
-        CAM_STREAM.getTracks().forEach(track => track.stop());
-        CAM_STREAM = null;
-      }
-      const video = document.getElementById('cam-video');
-      if (video) video.srcObject = null;
+      if (CAM_STREAM) { CAM_STREAM.getTracks().forEach(t => t.stop()); CAM_STREAM = null; }
+      const video = document.getElementById('cam-video'); if (video) video.srcObject = null;
     }
-
     function arreterCameraForm(revenirAuBouton) {
       stopperTracksCamera();
       document.getElementById('cam-live-area').style.display = 'none';
       if (revenirAuBouton) {
-        if (FORM_PHOTO_DATA) {
-          document.getElementById('cam-preview-area').style.display = 'block';
-          document.getElementById('cam-start-area').style.display = 'none';
-        } else {
-          document.getElementById('cam-start-area').style.display = 'block';
-          document.getElementById('cam-preview-area').style.display = 'none';
-        }
+        document.getElementById('cam-preview-area').style.display = FORM_PHOTO_DATA ? 'block' : 'none';
+        document.getElementById('cam-start-area').style.display = FORM_PHOTO_DATA ? 'none' : 'block';
       }
     }
-
-    async function basculerCameraForm() {
-      CAM_FACING = CAM_FACING === 'environment' ? 'user' : 'environment';
-      await lancerFluxVideo();
-    }
-
+    async function basculerCameraForm() { CAM_FACING = CAM_FACING === 'environment' ? 'user' : 'environment'; await lancerFluxVideo(); }
     function compresserPhotoCarree(source, width, height) {
-      const maxSize = 600;
-      const minSide = Math.min(width, height);
-      const outSize = Math.min(maxSize, minSide);
-      const sx = (width - minSide) / 2;
-      const sy = (height - minSide) / 2;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = outSize;
-      canvas.height = outSize;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(source, sx, sy, minSide, minSide, 0, 0, outSize, outSize);
-
-      let quality = 0.8;
-      let dataUrl = canvas.toDataURL('image/jpeg', quality);
-      while (tailleBase64Ko(dataUrl) > 300 && quality > 0.3) {
-        quality = Number((quality - 0.1).toFixed(2));
-        dataUrl = canvas.toDataURL('image/jpeg', quality);
-      }
+      const minSide = Math.min(width, height), outSize = Math.min(600, minSide);
+      const canvas = document.createElement('canvas'); canvas.width = outSize; canvas.height = outSize;
+      canvas.getContext('2d').drawImage(source, (width - minSide) / 2, (height - minSide) / 2, minSide, minSide, 0, 0, outSize, outSize);
+      let quality = 0.8, dataUrl = canvas.toDataURL('image/jpeg', quality);
+      while (tailleBase64Ko(dataUrl) > 300 && quality > 0.3) { quality = Number((quality - 0.1).toFixed(2)); dataUrl = canvas.toDataURL('image/jpeg', quality); }
       return dataUrl;
     }
-
     function capturerPhotoForm() {
       const video = document.getElementById('cam-video');
-      if (!video || !video.videoWidth || !video.videoHeight) {
-        afficherErreurCamera('La caméra n\'est pas encore prête. Patientez une seconde puis réessayez.');
-        return;
-      }
+      if (!video || !video.videoWidth) return;
       FORM_PHOTO_DATA = compresserPhotoCarree(video, video.videoWidth, video.videoHeight);
-      stopperTracksCamera();
-      afficherApercuPhotoForm(FORM_PHOTO_DATA);
+      stopperTracksCamera(); afficherApercuPhotoForm(FORM_PHOTO_DATA);
     }
-
     function afficherApercuPhotoForm(dataUrl) {
-      const img = document.getElementById('f-photo-preview');
-      const info = document.getElementById('photo-size-info');
-      img.src = dataUrl;
-      info.textContent = `Photo prête • ${tailleBase64Ko(dataUrl)} Ko (JPEG carré)`;
+      document.getElementById('f-photo-preview').src = dataUrl;
+      document.getElementById('photo-size-info').textContent = `Photo prête • ${tailleBase64Ko(dataUrl)} Ko`;
       document.getElementById('cam-start-area').style.display = 'none';
       document.getElementById('cam-live-area').style.display = 'none';
       document.getElementById('cam-preview-area').style.display = 'block';
     }
-
-    function validerPhotoForm() {
-      afficherErreurCamera('');
-      document.getElementById('photo-size-info').textContent = `✅ Photo validée • ${tailleBase64Ko(FORM_PHOTO_DATA)} Ko`;
-    }
-
-    async function reprendrePhotoForm() {
-      await demarrerCameraForm();
-    }
-
+    function validerPhotoForm() { document.getElementById('photo-size-info').textContent = `✅ Photo validée • ${tailleBase64Ko(FORM_PHOTO_DATA)} Ko`; }
+    async function reprendrePhotoForm() { await demarrerCameraForm(); }
     function effacerPhotoForm() {
-      stopperTracksCamera();
-      FORM_PHOTO_DATA = '';
-      document.getElementById('f-photo-preview').src = '';
-      document.getElementById('photo-size-info').textContent = '';
+      stopperTracksCamera(); FORM_PHOTO_DATA = '';
+      document.getElementById('f-photo-preview').src = ''; document.getElementById('photo-size-info').textContent = '';
       document.getElementById('cam-preview-area').style.display = 'none';
       document.getElementById('cam-live-area').style.display = 'none';
       document.getElementById('cam-start-area').style.display = 'block';
-      afficherErreurCamera('');
     }
-
     function traiterFichierPhoto(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      afficherErreurCamera('');
+      const file = e.target.files && e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = (evt) => {
         const img = new Image();
-        img.onload = () => {
-          FORM_PHOTO_DATA = compresserPhotoCarree(img, img.width, img.height);
-          afficherApercuPhotoForm(FORM_PHOTO_DATA);
-        };
-        img.onerror = () => afficherErreurCamera('Impossible de lire ce fichier image.');
+        img.onload = () => { FORM_PHOTO_DATA = compresserPhotoCarree(img, img.width, img.height); afficherApercuPhotoForm(FORM_PHOTO_DATA); };
         img.src = evt.target.result;
       };
-      reader.readAsDataURL(file);
-      e.target.value = '';
+      reader.readAsDataURL(file); e.target.value = '';
     }
 
-    // --- FICHE DÉTAILLÉE ---
     function ouvrirFicheMembre(id) {
-      const m = MEMBRES.find(x => x.id === id);
-      if (!m) return;
-      const box = document.getElementById('fiche-content');
-      box.innerHTML = `
-        <div class="fiche-header">
-          ${avatarHTML(m, 80)}
-          <div>
-            <div style="font-size:1.1rem;font-weight:900;color:#0F172A;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-            <div style="margin-top:4px;">${statutBadgeHTML(m.statut)}</div>
-            <div style="margin-top:5px;">${badgeParticipationHTML(m.id)}</div>
-          </div>
-        </div>
+      const m = MEMBRES.find(x => x.id === id); if (!m) return;
+      document.getElementById('fiche-content').innerHTML = `
+        <div class="fiche-header">${avatarHTML(m, 80)}<div>
+          <div style="font-size:1.1rem;font-weight:900;color:#0F172A;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+          <div style="margin-top:4px;">${statutBadgeHTML(m.statut)}</div>
+          <div style="margin-top:5px;">${badgeParticipationHTML(m.id)}</div>
+        </div></div>
         <div class="fiche-details">
           <div><strong>Fonction :</strong> ${escapeHTML(m.role || '—')}</div>
           <div><strong>Téléphone :</strong> ${escapeHTML(m.tel || '—')}</div>
@@ -1396,56 +1185,32 @@
           <div><strong>Cotisation :</strong> ${escapeHTML(formaterCotisation(m.cotisation))}</div>
           ${m.autresDocs ? `<div><strong>Autres documents :</strong> ${escapeHTML(m.autresDocs)}</div>` : ''}
           <div><strong>Date d'inscription :</strong> ${escapeHTML(m.dateAjout || '—')}</div>
-        </div>
-      `;
+        </div>`;
       document.getElementById('fiche-modal').style.display = 'flex';
     }
-    function fermerFicheMembre() {
-      document.getElementById('fiche-modal').style.display = 'none';
-    }
+    function fermerFicheMembre() { document.getElementById('fiche-modal').style.display = 'none'; }
 
-    // --- MEMBRES ---
     function modifierMembre(id) {
-      const m = MEMBRES.find(x => x.id === id);
-      if (!m) return;
+      const m = MEMBRES.find(x => x.id === id); if (!m) return;
       EDIT_ID = id;
-      document.getElementById('f-nom').value = m.nom || '';
-      document.getElementById('f-prenoms').value = m.prenoms || '';
-      document.getElementById('f-cni').value = m.cni || '';
-      document.getElementById('f-tel').value = m.tel || '';
-      document.getElementById('f-email').value = m.email || '';
-      document.getElementById('f-role').value = m.role || '';
-      document.getElementById('f-statut').value = m.statut || 'Actif';
-      document.getElementById('f-zone').value = m.zone || '';
-      document.getElementById('f-cotisation').value = m.cotisation || '';
+      ['nom','prenoms','cni','tel','email','role','statut','zone','cotisation'].forEach(k => document.getElementById('f-' + k).value = m[k] || (k === 'statut' ? 'Actif' : ''));
       document.getElementById('f-autres-docs').value = m.autresDocs || '';
-      effacerDocForm();
-
-      FORM_PHOTO_DATA = m.photo || '';
-      afficherErreurCamera('');
-      if (FORM_PHOTO_DATA) afficherApercuPhotoForm(FORM_PHOTO_DATA);
-      else effacerPhotoForm();
-
+      effacerDocForm(); FORM_PHOTO_DATA = m.photo || '';
+      if (FORM_PHOTO_DATA) afficherApercuPhotoForm(FORM_PHOTO_DATA); else effacerPhotoForm();
       document.getElementById('form-title').textContent = '✏️ Modifier la fiche membre';
       document.getElementById('btn-submit-form').textContent = '💾 Mettre à jour la fiche';
       document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
       changerOnglet('ajout');
     }
-
     function annulerEdition() {
-      EDIT_ID = null;
-      document.getElementById('member-form').reset();
-      localStorage.removeItem(DRAFT_FORM_KEY);
-      effacerDocForm();
-      effacerPhotoForm();
+      EDIT_ID = null; document.getElementById('member-form').reset(); localStorage.removeItem(DRAFT_FORM_KEY);
+      effacerDocForm(); effacerPhotoForm();
       document.getElementById('form-title').textContent = '➕ Enregistrer un membre du bureau PACT';
       document.getElementById('btn-submit-form').textContent = '💾 Enregistrer dans la base PACT';
       document.getElementById('btn-cancel-edit').style.display = 'none';
     }
-
     function enregistrerMembre(e) {
-      e.preventDefault();
-      stopperTracksCamera();
+      e.preventDefault(); stopperTracksCamera();
       const nom = document.getElementById('f-nom').value.trim().toUpperCase();
       const prenoms = document.getElementById('f-prenoms').value.trim();
       const cni = document.getElementById('f-cni').value.trim();
@@ -1456,367 +1221,215 @@
       const zone = document.getElementById('f-zone').value.trim();
       const cotisation = document.getElementById('f-cotisation').value.trim();
       let autresDocs = document.getElementById('f-autres-docs').value.trim();
-      if (DOC_FILE_NAME && !autresDocs.includes(DOC_FILE_NAME)) {
-        autresDocs = autresDocs ? `${autresDocs} (${DOC_FILE_NAME})` : DOC_FILE_NAME;
-      }
+      if (DOC_FILE_NAME && !autresDocs.includes(DOC_FILE_NAME)) autresDocs = autresDocs ? `${autresDocs} (${DOC_FILE_NAME})` : DOC_FILE_NAME;
       const photo = FORM_PHOTO_DATA || '';
-
       const numWa = nettoyerNumCI(tel);
-      if (numWa.length < 8) return alert('Veuillez saisir un numéro valide (ex: 0102030405).');
-
+      if (numWa.length < 8) return alert('Numéro invalide.');
       const doublon = MEMBRES.find(m => m.numWa === numWa && m.id !== EDIT_ID);
-      if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms} (${doublon.role}).`);
-
+      if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms}.`);
       if (EDIT_ID !== null) {
         let updatedObj = null;
-        MEMBRES = MEMBRES.map(m => {
-          if (m.id === EDIT_ID) {
-            updatedObj = { ...m, nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo };
-            return updatedObj;
-          }
-          return m;
-        });
-        sauvegarder();
-        if (updatedObj) cloudUpsertMembre(updatedObj);
-        annulerEdition();
+        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? (updatedObj = { ...m, nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo }) : m);
+        sauvegarder(); if (updatedObj) cloudUpsertMembre(updatedObj); annulerEdition();
         alert(`✅ Fiche de ${nom} ${prenoms} mise à jour !`);
       } else {
-        const nouveau = {
-          id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo,
-          dateAjout: new Date().toLocaleDateString('fr-FR')
-        };
-        MEMBRES.unshift(nouveau);
-        sauvegarder();
-        cloudUpsertMembre(nouveau);
+        const nouveau = { id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo, dateAjout: new Date().toLocaleDateString('fr-FR') };
+        MEMBRES.unshift(nouveau); sauvegarder(); cloudUpsertMembre(nouveau);
         e.target.reset(); localStorage.removeItem(DRAFT_FORM_KEY); effacerDocForm(); effacerPhotoForm();
         alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
       }
       changerOnglet('membres');
     }
-
     function supprimerMembre(id) {
-      const m = MEMBRES.find(x => x.id === id);
-      if (!m) return;
-      const ok = confirm(`Êtes-vous sûr de vouloir supprimer ce membre (${m.nom} ${m.prenoms}) ainsi que tout son statut et son historique de présence ?`);
-      if (!ok) return;
-
+      const m = MEMBRES.find(x => x.id === id); if (!m) return;
+      if (!confirm(`Supprimer ${m.nom} ${m.prenoms} et son historique ?`)) return;
       MEMBRES = MEMBRES.filter(x => x.id !== id);
       Object.keys(PRESENCES).forEach(date => {
-        if (PRESENCES[date] && Object.prototype.hasOwnProperty.call(PRESENCES[date], id)) {
-          delete PRESENCES[date][id];
-          cloudUpsertPresence(date);
-        }
+        if (PRESENCES[date] && Object.prototype.hasOwnProperty.call(PRESENCES[date], id)) { delete PRESENCES[date][id]; cloudUpsertPresence(date); }
       });
-      sauvegarder();
-      sauvegarderPresences();
-      cloudDeleteMembre(id);
-      afficherMembres();
-      afficherPresences();
-      alert(`✅ ${m.nom} ${m.prenoms} et tout son historique ont été supprimés.`);
+      sauvegarder(); sauvegarderPresences(); cloudDeleteMembre(id); afficherMembres(); afficherPresences();
     }
-
     function afficherMembres() {
       const search = (document.getElementById('search-input').value || '').toLowerCase();
       const roleFilter = (document.getElementById('filter-role').value || '').toLowerCase().trim();
       const statutFilter = (document.getElementById('filter-statut').value || '').trim();
       const filtered = MEMBRES.filter(m => {
-        const matchRole = !roleFilter || (m.role || '').toLowerCase().includes(roleFilter);
-        const matchStatut = !statutFilter || (m.statut || 'Actif') === statutFilter;
-        const txt = `${m.nom} ${m.prenoms} ${m.statut || ''} ${m.tel} ${m.email} ${m.cni || ''} ${m.autresDocs || ''} ${m.zone} ${m.role} ${m.cotisation || ''}`.toLowerCase();
-        return matchRole && matchStatut && txt.includes(search);
+        const txt = `${m.nom} ${m.prenoms} ${m.statut || ''} ${m.tel} ${m.email} ${m.cni || ''} ${m.zone} ${m.role} ${m.cotisation || ''}`.toLowerCase();
+        return (!roleFilter || (m.role || '').toLowerCase().includes(roleFilter)) && (!statutFilter || (m.statut || 'Actif') === statutFilter) && txt.includes(search);
       });
       document.getElementById('count-filtered').textContent = `${filtered.length} affiché(s)`;
       const tbody = document.getElementById('members-list');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;font-size:0.86rem;">Aucun membre trouvé. Appuie sur « ➕ Inscrire » ou « 📥 Import Excel ».</td></tr>`;
-        return;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun membre trouvé.</td></tr>`; return;
       }
       tbody.innerHTML = filtered.map(m => `
         <tr>
-          <td>
-            <div class="member-left" onclick="ouvrirFicheMembre(${m.id})" title="Voir la fiche">
-              ${avatarHTML(m, 44)}
-              <div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-            </div>
-          </td>
+          <td><div class="member-left" onclick="ouvrirFicheMembre(${m.id})">${avatarHTML(m, 44)}<div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div></div></td>
           <td>${statutBadgeHTML(m.statut)}</td>
           <td style="font-weight:700;white-space:nowrap;">📞 ${escapeHTML(m.tel)}</td>
-          <td>
-            <div style="font-weight:700;">${escapeHTML(m.role || '—')}</div>
-            ${m.zone ? `<div class="member-sub">📍 ${escapeHTML(m.zone)}</div>` : ''}
-          </td>
+          <td><div style="font-weight:700;">${escapeHTML(m.role || '—')}</div>${m.zone ? `<div class="member-sub">📍 ${escapeHTML(m.zone)}</div>` : ''}</td>
           <td style="white-space:nowrap;font-weight:700;color:var(--green-dark);">${escapeHTML(formaterCotisation(m.cotisation))}</td>
-          <td>
-            <div class="table-actions">
-              <a class="btn btn-call btn-sm" href="tel:+${escapeHTML(m.numWa)}" title="Appeler">📞</a>
-              <button type="button" class="btn-wa btn-sm" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')" title="WhatsApp">💬</button>
-              ${m.email ? `<button type="button" class="btn-mail btn-sm" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')" title="Email">✉️</button>` : ''}
-              <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})" title="Modifier / Photo">✏️</button>
-              <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})" title="Supprimer">🗑️</button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
+          <td><div class="table-actions">
+            <a class="btn btn-call btn-sm" href="tel:+${escapeHTML(m.numWa)}">📞</a>
+            <button type="button" class="btn-wa btn-sm" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')">💬</button>
+            ${m.email ? `<button type="button" class="btn-mail btn-sm" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')">✉️</button>` : ''}
+            <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})">✏️</button>
+            <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})">🗑️</button>
+          </div></td>
+        </tr>`).join('');
     }
-
     function copierListeBureau() {
       if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const lignes = MEMBRES.map((m, i) => `${i + 1}. ${m.nom} ${m.prenoms} — ${m.role} (${m.statut || 'Actif'}) • ${m.tel}${m.zone ? ' • ' + m.zone : ''}`);
-      const texte = `🟡 *RÉPERTOIRE OFFICIEL — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\n${lignes.join('\n')}\n\nTotal : ${MEMBRES.length} membre(s)`;
+      const texte = `🟡 *RÉPERTOIRE OFFICIEL — PACT*\n\n` + MEMBRES.map((m, i) => `${i + 1}. ${m.nom} ${m.prenoms} — ${m.role} • ${m.tel}`).join('\n');
       if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
       alert('✅ Liste du bureau copiée !');
     }
 
     // --- PRÉSENCES ---
-    function getPresDate() {
-      const inp = document.getElementById('pres-date');
-      if (!inp.value) inp.value = new Date().toISOString().slice(0, 10);
-      return inp.value;
-    }
+    function getPresDate() { const inp = document.getElementById('pres-date'); if (!inp.value) inp.value = new Date().toISOString().slice(0, 10); return inp.value; }
     function marquerPresence(id, statut) {
-      const d = getPresDate();
-      if (!PRESENCES[d]) PRESENCES[d] = {};
-      PRESENCES[d][id] = statut;
-      sauvegarderPresences();
-      cloudUpsertPresence(d);
-      afficherPresences();
+      const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {};
+      PRESENCES[d][id] = statut; sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences();
     }
     function marquerTous(statut) {
-      const d = getPresDate();
-      if (!PRESENCES[d]) PRESENCES[d] = {};
-      MEMBRES.forEach(m => { PRESENCES[d][m.id] = statut; });
-      sauvegarderPresences();
-      cloudUpsertPresence(d);
-      afficherPresences();
+      const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {};
+      MEMBRES.forEach(m => { PRESENCES[d][m.id] = statut; }); sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences();
     }
     function marquerNonPointesAbsents() {
-      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const d = getPresDate();
-      if (!PRESENCES[d]) PRESENCES[d] = {};
-      let count = 0;
-      MEMBRES.forEach(m => {
-        if (!PRESENCES[d][m.id]) {
-          PRESENCES[d][m.id] = 'A';
-          count++;
-        }
-      });
-      sauvegarderPresences();
-      cloudUpsertPresence(d);
-      afficherPresences();
-      alert(count > 0 ? `✅ ${count} membre(s) non-pointé(s) marqué(s) Absent(s).` : 'Tous les membres étaient déjà pointés.');
+      const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {};
+      MEMBRES.forEach(m => { if (!PRESENCES[d][m.id]) PRESENCES[d][m.id] = 'A'; });
+      sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences();
     }
     function afficherPresences() {
-      const d = getPresDate();
-      const map = PRESENCES[d] || {};
-      const box = document.getElementById('presences-list');
-      const sum = document.getElementById('pres-summary');
-      if (MEMBRES.length === 0) {
-        sum.textContent = '';
-        box.innerHTML = `<p style="text-align:center;color:var(--muted);padding:14px;">Inscrivez d'abord des membres.</p>`;
-        return;
-      }
+      const d = getPresDate(), map = PRESENCES[d] || {}, box = document.getElementById('presences-list'), sum = document.getElementById('pres-summary');
+      if (MEMBRES.length === 0) { sum.textContent = ''; box.innerHTML = `<p style="text-align:center;color:var(--muted);padding:14px;">Inscrivez d'abord des membres.</p>`; return; }
       let p = 0, a = 0, e = 0;
-      MEMBRES.forEach(m => {
-        if (map[m.id] === 'P') p++;
-        else if (map[m.id] === 'A') a++;
-        else if (map[m.id] === 'E') e++;
-      });
+      MEMBRES.forEach(m => { if (map[m.id] === 'P') p++; else if (map[m.id] === 'A') a++; else if (map[m.id] === 'E') e++; });
       sum.textContent = `Présents : ${p} • Absents : ${a} • Excusés : ${e}`;
       box.innerHTML = MEMBRES.map(m => {
         const st = map[m.id] || '';
-        return `
-          <div class="pres-row">
-            <div class="member-left" onclick="ouvrirFicheMembre(${m.id})">
-              ${avatarHTML(m, 38)}
-              <div>
-                <div style="font-weight:800;font-size:0.86rem;color:#0F172A;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-                <div style="font-size:0.72rem;color:var(--muted);">${escapeHTML(m.role)}</div>
-                <div style="margin-top:3px;">${badgeParticipationHTML(m.id)}</div>
-              </div>
-            </div>
-            <div class="pres-btns">
-              <button type="button" class="pres-btn ${st === 'P' ? 'active-P' : ''}" onclick="marquerPresence(${m.id},'P')">Présent</button>
-              <button type="button" class="pres-btn ${st === 'A' ? 'active-A' : ''}" onclick="marquerPresence(${m.id},'A')">Absent</button>
-              <button type="button" class="pres-btn ${st === 'E' ? 'active-E' : ''}" onclick="marquerPresence(${m.id},'E')">Excusé</button>
-            </div>
-          </div>
-        `;
+        return `<div class="pres-row"><div class="member-left" onclick="ouvrirFicheMembre(${m.id})">${avatarHTML(m, 38)}<div>
+          <div style="font-weight:800;font-size:0.86rem;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+          <div style="font-size:0.72rem;color:var(--muted);">${escapeHTML(m.role)}</div>
+          <div style="margin-top:3px;">${badgeParticipationHTML(m.id)}</div></div></div>
+          <div class="pres-btns">
+            <button type="button" class="pres-btn ${st === 'P' ? 'active-P' : ''}" onclick="marquerPresence(${m.id},'P')">Présent</button>
+            <button type="button" class="pres-btn ${st === 'A' ? 'active-A' : ''}" onclick="marquerPresence(${m.id},'A')">Absent</button>
+            <button type="button" class="pres-btn ${st === 'E' ? 'active-E' : ''}" onclick="marquerPresence(${m.id},'E')">Excusé</button>
+          </div></div>`;
       }).join('');
     }
     function copierPVPresence() {
-      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const d = getPresDate();
-      const titre = document.getElementById('pres-titre').value.trim() || 'Réunion PACT';
-      const map = PRESENCES[d] || {};
+      const d = getPresDate(), titre = document.getElementById('pres-titre').value.trim() || 'Réunion PACT', map = PRESENCES[d] || {};
       const P = [], A = [], E = [];
       MEMBRES.forEach(m => {
         const label = `• ${m.nom} ${m.prenoms} (${m.role})`;
-        if (map[m.id] === 'P') P.push(label);
-        else if (map[m.id] === 'A') A.push(label);
-        else if (map[m.id] === 'E') E.push(label);
+        if (map[m.id] === 'P') P.push(label); else if (map[m.id] === 'A') A.push(label); else if (map[m.id] === 'E') E.push(label);
       });
-      const pv = `🟡 *PV DE PRÉSENCE — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n📌 ${titre}\n📅 Date : ${d}\n\n✅ *Présents (${P.length})* :\n${P.join('\n') || 'Aucun'}\n\n⚠️ *Excusés (${E.length})* :\n${E.join('\n') || 'Aucun'}\n\n❌ *Absents (${A.length})* :\n${A.join('\n') || 'Aucun'}\n\n*Le Secrétariat PACT*`;
+      const pv = `🟡 *PV DE PRÉSENCE — PACT*\n📌 ${titre}\n📅 ${d}\n\n✅ *Présents (${P.length})*:\n${P.join('\n') || 'Aucun'}\n\n⚠️ *Excusés (${E.length})*:\n${E.join('\n') || 'Aucun'}\n\n❌ *Absents (${A.length})*:\n${A.join('\n') || 'Aucun'}`;
       if (navigator.clipboard) navigator.clipboard.writeText(pv).catch(() => {});
-      alert('✅ PV de présence copié ! Tu peux le coller directement dans le groupe WhatsApp.');
+      alert('✅ PV de présence copié !');
     }
     function alerterAbsentsDuJour() {
-      const d = getPresDate();
-      const map = PRESENCES[d] || {};
-      const absents = MEMBRES.filter(m => map[m.id] === 'A');
-      if (absents.length === 0) return alert('Aucun membre marqué Absent à cette date.');
-      const titre = document.getElementById('pres-titre').value.trim() || 'la réunion PACT';
-      const msg = `⚠️ PACT — Absence remarquée\n\nBonjour, vous avez été noté(e) absent(e) à ${titre} du ${d}.\nMerci de nous faire signe pour le suivi.\nLe Secrétariat PACT`;
-      const nums = absents.map(m => '+' + m.numWa).join(',');
+      const d = getPresDate(), map = PRESENCES[d] || {}, absents = MEMBRES.filter(m => map[m.id] === 'A');
+      if (absents.length === 0) return alert('Aucun absent.');
+      const msg = `⚠️ PACT — Absence notée le ${d}. Merci de nous faire signe.`;
       ajouterLog(`Alerte Absents (${absents.length})`, msg);
-      window.location.href = `sms:${nums}?body=${encodeURIComponent(msg)}`;
+      window.location.href = `sms:${absents.map(m => '+' + m.numWa).join(',')}?body=${encodeURIComponent(msg)}`;
     }
 
-    // --- ALERTES, WHATSAPP, EMAIL & MEDIAS ---
+    // --- DIFFUSION ---
     function alerterTousUnClic() {
-      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const msg = document.getElementById('wa-message').value.trim();
-      if (!msg) return alert('Écris d’abord ton message d’alerte.');
-      const nums = MEMBRES.map(m => '+' + m.numWa).join(',');
+      const msg = document.getElementById('wa-message').value.trim(); if (!msg || MEMBRES.length === 0) return;
       ajouterLog(`Alerte SMS groupée (${MEMBRES.length})`, msg);
-      window.location.href = `sms:${nums}?body=${encodeURIComponent(msg)}`;
+      window.location.href = `sms:${MEMBRES.map(m => '+' + m.numWa).join(',')}?body=${encodeURIComponent(msg)}`;
     }
     function genererBilanParticipationIA() {
-      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const stats = MEMBRES.map(m => ({ m, s: calculerParticipationMembre(m.id) }))
-        .sort((a, b) => (b.s.pct ?? -1) - (a.s.pct ?? -1));
-
-      const lignes = stats.map(({ m, s }, i) => {
-        if (s.pct === null) return `${i + 1}. ${m.nom} ${m.prenoms} : Non pointé`;
-        const emoji = s.pct >= 75 ? '🟢' : (s.pct >= 50 ? '🟠' : '🔴');
-        return `${i + 1}. ${emoji} ${m.nom} ${m.prenoms} (${m.role}) — *${s.pct}%* (${s.presents}/${s.reunions} prés., ${s.absents} abs.)`;
-      });
-
-      const texte = `📊 *BILAN DE PARTICIPATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\n${lignes.join('\n')}\n\n*Le Secrétariat PACT*`;
-      document.getElementById('wa-message').value = texte;
-      sauvegarderBrouillonDiffusion();
+      const lignes = MEMBRES.map(m => ({ m, s: calculerParticipationMembre(m.id) })).sort((a, b) => (b.s.pct ?? -1) - (a.s.pct ?? -1))
+        .map(({ m, s }, i) => s.pct === null ? `${i + 1}. ${m.nom} ${m.prenoms} : Non pointé` : `${i + 1}. ${m.nom} ${m.prenoms} — *${s.pct}%* (${s.presents}/${s.reunions})`);
+      const texte = `📊 *BILAN DE PARTICIPATION — PACT*\n\n${lignes.join('\n')}`;
+      document.getElementById('wa-message').value = texte; sauvegarderBrouillonDiffusion();
       if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
-      alert('✅ Bilan généré dans la zone de texte et copié pour WhatsApp !');
+      alert('✅ Bilan généré et copié !');
     }
     function envoyerWhatsAppIndividuel(numWa) {
-      if (!verifierConnexion('envoyer un message WhatsApp')) return;
-      const raw = document.getElementById('wa-message').value.trim() || 'Bonjour chers membres de la PACT,';
+      if (!verifierConnexion('WhatsApp')) return;
+      const raw = document.getElementById('wa-message').value.trim() || 'Bonjour,';
       ajouterLog('WhatsApp (individuel)', raw);
       window.open(`https://wa.me/${numWa}?text=${encodeURIComponent(raw)}`, '_blank');
     }
     function envoyerEmailIndividuel(email) {
-      if (!verifierConnexion('envoyer un email')) return;
-      const subjRaw = document.getElementById('mail-subject').value.trim() || "Information — PACT (Plate-forme d'Actions Citoyennes du Tchologo)";
-      const bodyRaw = document.getElementById('wa-message').value.trim() || 'Bonjour,\n\nCordialement,\nLe Secrétariat PACT';
-      ajouterLog('Email (individuel)', subjRaw);
-      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
+      if (!verifierConnexion('Email')) return;
+      const subj = document.getElementById('mail-subject').value.trim() || 'Information — PACT';
+      const body = document.getElementById('wa-message').value.trim() || 'Bonjour,';
+      ajouterLog('Email (individuel)', subj);
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
     }
     function appliquerModele(type) {
-      const box = document.getElementById('wa-message');
-      const subj = document.getElementById('mail-subject');
-      if (type === 'reunion') {
-        subj.value = 'Convocation réunion — PACT';
-        box.value = `🟡 *CONVOCATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\nChers membres du bureau,\nVous êtes conviés à une réunion importante.\n\n📅 Date : \n⏰ Heure : \n📍 Lieu : \n📝 Ordre du jour : \n\nMerci de confirmer votre présence.\n*Le Secrétariat PACT*`;
-      } else if (type === 'rappel') {
-        subj.value = 'Rappel urgent — PACT';
-        box.value = `⏰ *RAPPEL — PACT*\n\nChers membres, ceci est un rappel concernant notre rencontre prévue aujourd'hui. Merci d'être ponctuels.\n*Le Secrétariat PACT*`;
-      } else if (type === 'cotisation') {
-        subj.value = 'Appel à cotisation — PACT';
-        box.value = `💰 *APPEL À COTISATION — PACT*\n\nChers membres, merci de régulariser votre cotisation du mois afin de soutenir nos actions dans le Tchologo.\n*Le Secrétariat PACT*`;
-      } else {
-        subj.value = 'Information générale — PACT';
-        box.value = `ℹ️ *INFORMATION — PACT (Plate-forme d'Actions Citoyennes du Tchologo)*\n\nChers membres,\n\n*Le Secrétariat PACT*`;
-      }
+      const box = document.getElementById('wa-message'), subj = document.getElementById('mail-subject');
+      if (type === 'reunion') { subj.value = 'Convocation réunion — PACT'; box.value = `🟡 *CONVOCATION — PACT*\n\n📅 Date : \n⏰ Heure : \n📍 Lieu : `; }
+      else if (type === 'rappel') { subj.value = 'Rappel urgent — PACT'; box.value = `⏰ *RAPPEL — PACT*\n\nMerci d'être ponctuels.`; }
+      else if (type === 'cotisation') { subj.value = 'Appel à cotisation — PACT'; box.value = `💰 *COTISATION — PACT*\n\nMerci de régulariser votre cotisation du mois.`; }
+      else { subj.value = 'Information — PACT'; box.value = `ℹ️ *INFORMATION — PACT*\n\n`; }
       sauvegarderBrouillonDiffusion();
     }
     function envoyerEmailGroupe() {
-      if (!verifierConnexion('envoyer un courrier électronique')) return;
-      const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean);
-      if (emails.length === 0) return alert('Aucun email enregistré.');
-      const subjRaw = document.getElementById('mail-subject').value.trim() || "Information — PACT (Plate-forme d'Actions Citoyennes du Tchologo)";
-      const bodyRaw = document.getElementById('wa-message').value.trim() || 'Chers membres de la PACT,\n\nCordialement,\nLe Secrétariat PACT';
-      ajouterLog(`Email groupé (${emails.length})`, subjRaw);
-      window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
+      if (!verifierConnexion('Email')) return;
+      const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean); if (emails.length === 0) return alert('Aucun email.');
+      const subj = document.getElementById('mail-subject').value.trim() || 'Information — PACT';
+      const body = document.getElementById('wa-message').value.trim() || 'Bonjour,';
+      ajouterLog(`Email groupé (${emails.length})`, subj);
+      window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
     }
-
-    // --- IMPORTATION PHOTO & VIDÉO ---
     function previsualiserMedia(e) {
       const preview = document.getElementById('media-preview');
       if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
-      preview.innerHTML = '';
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      SELECTED_MEDIA_FILE = file;
-      MEDIA_PREVIEW_URL = URL.createObjectURL(file);
-      const nameHtml = `<div class="media-filename">📎 ${escapeHTML(file.name)}</div>`;
-      if (file.type.startsWith('image/')) {
-        preview.innerHTML = `<img src="${MEDIA_PREVIEW_URL}" alt="Aperçu affiche" />${nameHtml}`;
-      } else if (file.type.startsWith('video/')) {
-        preview.innerHTML = `<video src="${MEDIA_PREVIEW_URL}" controls></video>${nameHtml}`;
-      }
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      SELECTED_MEDIA_FILE = file; MEDIA_PREVIEW_URL = URL.createObjectURL(file);
+      preview.innerHTML = file.type.startsWith('image/') ? `<img src="${MEDIA_PREVIEW_URL}" />` : `<video src="${MEDIA_PREVIEW_URL}" controls></video>`;
       document.getElementById('media-import-controls').style.display = 'none';
       document.getElementById('media-actions-row').style.display = 'flex';
       e.target.value = '';
     }
     function effacerMediaImporte() {
       if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
-      SELECTED_MEDIA_FILE = null;
-      document.getElementById('media-preview').innerHTML = '';
-      document.getElementById('media-file-img').value = '';
-      document.getElementById('media-file-vid').value = '';
+      SELECTED_MEDIA_FILE = null; document.getElementById('media-preview').innerHTML = '';
       document.getElementById('media-actions-row').style.display = 'none';
       document.getElementById('media-import-controls').style.display = 'flex';
     }
     async function partagerMediaWhatsApp() {
-      if (!verifierConnexion('partager une vidéo ou une affiche sur WhatsApp')) return;
-      const file = SELECTED_MEDIA_FILE;
+      if (!SELECTED_MEDIA_FILE || !verifierConnexion('WhatsApp')) return;
       const text = document.getElementById('wa-message').value.trim();
-      if (!file) return alert('Sélectionnez d’abord une affiche (image) ou une vidéo.');
-      ajouterLog('Média WhatsApp', file.name + (text ? ' — ' + text : ''));
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: "PACT — Plate-forme d'Actions Citoyennes du Tchologo", text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+      if (navigator.canShare && navigator.canShare({ files: [SELECTED_MEDIA_FILE] })) {
+        try { await navigator.share({ files: [SELECTED_MEDIA_FILE], title: 'PACT', text }); return; } catch (e) {}
       }
       if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
-      alert('Le texte a été copié : ouvrez WhatsApp, choisissez l’affiche/vidéo et collez le texte.');
+      alert('Texte copié : ouvrez WhatsApp et partagez le média.');
     }
-
     function demarrerEnvoiRapide() {
-      if (!verifierConnexion('envoyer un message WhatsApp')) return;
-      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
-      const msg = document.getElementById('wa-message').value.trim();
-      if (!msg) return alert('Écris d’abord ton message.');
-      QUEUE = [...MEMBRES];
-      QUEUE_INDEX = 0;
-      ajouterLog(`Diffusion WhatsApp (${QUEUE.length})`, msg);
-      document.getElementById('queue-box').style.display = 'block';
-      majQueueStatus();
+      if (!verifierConnexion('WhatsApp') || MEMBRES.length === 0) return;
+      QUEUE = [...MEMBRES]; QUEUE_INDEX = 0;
+      document.getElementById('queue-box').style.display = 'block'; majQueueStatus();
     }
     function majQueueStatus() {
       const box = document.getElementById('queue-status');
-      if (QUEUE_INDEX >= QUEUE.length) { box.innerHTML = '✅ <strong>Tous les membres ont été traités !</strong>'; return; }
+      if (QUEUE_INDEX >= QUEUE.length) { box.innerHTML = '✅ <strong>Tous traités !</strong>'; return; }
       const cur = QUEUE[QUEUE_INDEX];
-      box.innerHTML = `Envoi <strong>${QUEUE_INDEX + 1}/${QUEUE.length}</strong> → <strong>${escapeHTML(cur.nom)} ${escapeHTML(cur.prenoms)}</strong> (${escapeHTML(cur.role)})`;
+      box.innerHTML = `Envoi <strong>${QUEUE_INDEX + 1}/${QUEUE.length}</strong> → <strong>${escapeHTML(cur.nom)} ${escapeHTML(cur.prenoms)}</strong>`;
     }
     function envoyerSuivantQueue() {
-      if (!verifierConnexion('envoyer un message WhatsApp')) return;
       if (QUEUE_INDEX >= QUEUE.length) return fermerQueue();
       const cur = QUEUE[QUEUE_INDEX];
-      const msg = encodeURIComponent(document.getElementById('wa-message').value.trim());
-      window.open(`https://wa.me/${cur.numWa}?text=${msg}`, '_blank');
-      QUEUE_INDEX++;
-      majQueueStatus();
+      window.open(`https://wa.me/${cur.numWa}?text=${encodeURIComponent(document.getElementById('wa-message').value.trim())}`, '_blank');
+      QUEUE_INDEX++; majQueueStatus();
     }
-    function fermerQueue() {
-      document.getElementById('queue-box').style.display = 'none';
-      QUEUE = []; QUEUE_INDEX = 0;
-    }
+    function fermerQueue() { document.getElementById('queue-box').style.display = 'none'; QUEUE = []; QUEUE_INDEX = 0; }
 
     // --- BACKUP / IMPORT / EXPORT ---
     function sauvegarderJSON() {
-      if (MEMBRES.length === 0) return alert('Aucun membre à sauvegarder.');
-      const payload = { membres: MEMBRES, presences: PRESENCES, logs: LOGS };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `Backup_PACT_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      const blob = new Blob([JSON.stringify({ membres: MEMBRES, presences: PRESENCES, logs: LOGS }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `Backup_PACT_${new Date().toISOString().slice(0, 10)}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 250);
     }
     function importerJSON(e) {
@@ -1825,94 +1438,72 @@
       reader.onload = async () => {
         try {
           const data = JSON.parse(reader.result);
-          const list = Array.isArray(data) ? data : (Array.isArray(data.membres) ? data.membres : null);
-          if (!list) throw new Error('Format invalide');
-          if (!confirm(`Importer ${list.length} membre(s) ? Cela remplacera la liste actuelle.`)) return;
-          MEMBRES = list.map(m => ({ ...m, photo: m.photo || '', statut: m.statut || 'Actif', cotisation: m.cotisation || '' }));
-          if (data.presences && typeof data.presences === 'object') { PRESENCES = data.presences; sauvegarderPresences(); }
-          if (Array.isArray(data.logs)) { LOGS = data.logs; idbSet(LOGS_KEY, LOGS); localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); }
-          sauvegarder(); afficherMembres(); afficherLogs();
-          if (sbClient && navigator.onLine && MEMBRES.length > 0) {
-            await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
-          }
-          alert(`✅ ${MEMBRES.length} membre(s) restaurés !`);
-        } catch (err) { alert('❌ Fichier de sauvegarde invalide.'); } finally { e.target.value = ''; }
+          const list = Array.isArray(data) ? data : data.membres;
+          if (!list || !confirm(`Importer ${list.length} membre(s) ?`)) return;
+          MEMBRES = list; if (data.presences) { PRESENCES = data.presences; sauvegarderPresences(); }
+          sauvegarder(); afficherMembres();
+          if (sbClient && navigator.onLine) await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
+          alert('✅ Restauration terminée !');
+        } catch (err) { alert('❌ Fichier invalide.'); } finally { e.target.value = ''; }
       };
       reader.readAsText(file);
     }
     function importerExcelCSV(e) {
-      const file = e.target.files[0]; if (!file) return;
-      if (typeof XLSX === 'undefined') return alert('Connexion requise une fois pour charger le module Excel.');
+      const file = e.target.files[0]; if (!file || typeof XLSX === 'undefined') return;
       const reader = new FileReader();
       reader.onload = async (evt) => {
         try {
           const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-          let ajoutes = 0, ignores = 0;
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
           const nouveaux = [];
           rows.forEach(r => {
-            const nom = String(r['Nom'] || r['nom'] || r['NOM'] || '').trim().toUpperCase();
-            const prenoms = String(r['Prénoms'] || r['Prenoms'] || r['prenoms'] || r['PRENOMS'] || '').trim();
-            const tel = String(r['Téléphone'] || r['Telephone'] || r['tel'] || r['TEL'] || '').trim();
-            const email = String(r['Email'] || r['email'] || r['EMAIL'] || '').trim();
-            const cni = String(r['CNI'] || r['cni'] || '').trim();
-            const role = String(r['Poste'] || r['Fonction'] || r['Rôle'] || r['role'] || r['POSTE'] || 'Membre').trim();
-            const statut = String(r['Statut'] || r['statut'] || 'Actif').trim();
-            const zone = String(r['Localité'] || r['Localite'] || r['zone'] || r['ZONE'] || '').trim();
-            const cotisation = String(r['Cotisation'] || r['cotisation'] || '').trim();
-            const autresDocs = String(r['Autres documents'] || r['autresDocs'] || '').trim();
+            const nom = String(r['Nom'] || r['nom'] || '').trim().toUpperCase();
+            const tel = String(r['Téléphone'] || r['tel'] || '').trim();
             const numWa = nettoyerNumCI(tel);
-            if (!nom || numWa.length < 8) { ignores++; return; }
-            if (MEMBRES.some(m => m.numWa === numWa)) { ignores++; return; }
-            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
-            MEMBRES.push(obj);
-            nouveaux.push(obj);
-            ajoutes++;
+            if (!nom || numWa.length < 8 || MEMBRES.some(m => m.numWa === numWa)) return;
+            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms: String(r['Prénoms'] || r['prenoms'] || '').trim(), tel, numWa, email: String(r['Email'] || '').trim(), cni: String(r['CNI'] || '').trim(), role: String(r['Fonction'] || r['Poste'] || 'Membre').trim(), statut: String(r['Statut'] || 'Actif').trim(), zone: String(r['Localité'] || '').trim(), cotisation: String(r['Cotisation'] || '').trim(), autresDocs: '', photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
+            MEMBRES.push(obj); nouveaux.push(obj);
           });
           sauvegarder(); afficherMembres();
-          if (sbClient && navigator.onLine && nouveaux.length > 0) {
-            await sbClient.from('pact_membres').upsert(nouveaux.map(membreVersDB), { onConflict: 'id' });
-          }
-          alert(`✅ Import terminé !\n• Ajoutés : ${ajoutes}\n• Ignorés / Doublons : ${ignores}`);
-        } catch (err) { alert('❌ Impossible de lire ce fichier Excel/CSV.'); } finally { e.target.value = ''; }
+          if (sbClient && navigator.onLine && nouveaux.length > 0) await sbClient.from('pact_membres').upsert(nouveaux.map(membreVersDB), { onConflict: 'id' });
+          alert(`✅ ${nouveaux.length} membre(s) importés !`);
+        } catch (err) { alert('❌ Erreur Excel.'); } finally { e.target.value = ''; }
       };
       reader.readAsArrayBuffer(file);
     }
     function exporterExcel() {
-      if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-      if (typeof XLSX === 'undefined') return alert('Connexion requise une fois pour charger le module Excel.');
-      const data = MEMBRES.map(m => ({
-        'Nom': m.nom,
-        'Prénoms': m.prenoms,
-        'Statut': m.statut || 'Actif',
-        'Téléphone': m.tel,
-        'Email': m.email,
-        'CNI': m.cni || '',
-        'Fonction': m.role,
-        'Localité': m.zone,
-        'Cotisation mensuelle': m.cotisation || '',
-        'Autres documents': m.autresDocs || '',
-        'Date Ajout': m.dateAjout
-      }));
-      const ws = XLSX.utils.json_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Membres PACT');
+      if (MEMBRES.length === 0 || typeof XLSX === 'undefined') return;
+      const ws = XLSX.utils.json_to_sheet(MEMBRES.map(m => ({ 'Nom': m.nom, 'Prénoms': m.prenoms, 'Statut': m.statut || 'Actif', 'Téléphone': m.tel, 'Email': m.email, 'CNI': m.cni || '', 'Fonction': m.role, 'Localité': m.zone, 'Cotisation': m.cotisation || '' })));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Membres PACT');
       XLSX.writeFile(wb, 'Repertoire_PACT_Tchologo.xlsx');
     }
 
-    initPinCheck();
-    majStatutReseau();
-    restaurerBrouillonForm();
-    restaurerBrouillonDiffusion();
-    majStats();
-    afficherMembres();
-    afficherLogs();
-    restaurerDepuisIDBSiBesoin();
+    initPinCheck(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+    majStats(); afficherMembres(); afficherLogs(); restaurerDepuisIDBSiBesoin();
 
+    // --- ENREGISTREMENT RELATIF DU SERVICE WORKER POUR /PACT-SECRET/ ---
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js');
+        navigator.serviceWorker.register('sw.js', { scope: './' }).then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                waitingWorker = newWorker;
+                const banner = document.getElementById('update-banner');
+                if (banner) banner.style.display = 'block';
+              }
+            });
+          });
+        }).catch(() => {});
+
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
       });
     }
   </script>
