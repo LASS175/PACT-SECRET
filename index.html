@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#312e81" />
+  <meta name="theme-color" content="#14532D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="PACT" />
   <title>PACT — Plate-forme d'Actions Citoyennes du Tchologo</title>
@@ -13,237 +13,288 @@
   <script>
     (function initIcon() {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-        <rect width="512" height="512" rx="112" fill="#facc15"/>
-        <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#312e81" stroke-width="18"/>
+        <rect width="512" height="512" rx="112" fill="#14532D"/>
+        <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#facc15" stroke-width="18"/>
         <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle"
               font-family="Arial Black, Segoe UI, sans-serif" font-weight="900"
-              font-size="148" letter-spacing="4" fill="#312e81">PACT</text>
+              font-size="148" letter-spacing="4" fill="#ffffff">PACT</text>
       </svg>`;
       document.getElementById('apple-icon').href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     })();
   </script>
   <style>
     :root {
-      --bg: #0f1024;
-      --card: rgba(25, 27, 58, 0.88);
-      --card-2: rgba(38, 41, 84, 0.92);
+      --bg: #F7F9FC;
+      --card: #FFFFFF;
+      --card-2: #F1F5F9;
+      --green-dark: #14532D;
+      --green-mid: #166534;
+      --green-soft: #F0FDF4;
+      --green-hover: #DCFCE7;
       --yellow: #facc15;
       --yellow-dark: #eab308;
-      --indigo: #312e81;
-      --text: #f8fafc;
-      --muted: #cbd5e1;
-      --border: rgba(250, 204, 21, 0.25);
-      --wa: #25d366;
-      --mail: #a855f7;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-      --radius: 16px;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #E2E8F0;
+      --wa: #16a34a;
+      --mail: #7e22ce;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 15% 10%, rgba(250, 204, 21, 0.14), transparent 40%),
-        radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.22), transparent 45%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 48px;
     }
 
-    .container { max-width: 980px; margin: 0 auto; padding: 0 12px; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 12px; }
 
-    /* ECRAN PIN */
-    #pin-overlay {
-      position: fixed; inset: 0; background: #0f1024; z-index: 9999;
-      display: none; align-items: center; justify-content: center; padding: 20px;
+    /* ECRAN PIN & MODALES */
+    #pin-overlay, .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); z-index: 9999;
+      display: none; align-items: center; justify-content: center; padding: 16px;
     }
-    .pin-card {
-      background: var(--card); border: 2px solid var(--yellow); border-radius: 20px;
-      padding: 24px; max-width: 340px; width: 100%; text-align: center;
-      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    .pin-card, .modal-card {
+      background: #FFFFFF; border: 2px solid var(--green-dark); border-radius: 20px;
+      padding: 22px; max-width: 380px; width: 100%; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      color: var(--text);
     }
     .pin-card input {
       text-align: center; font-size: 1.6rem; letter-spacing: 8px; font-weight: 900;
       margin: 14px 0;
     }
+    .cam-view {
+      width: 100%; max-height: 320px; border-radius: 14px; background: #000;
+      object-fit: cover; border: 2px solid var(--border); margin: 12px 0;
+    }
+    .cam-preview {
+      width: 220px; height: 220px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--green-dark); margin: 12px auto; display: block; background: #000;
+    }
 
     header {
-      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 65%, #1e1b4b 100%);
-      border-bottom: 3px solid var(--yellow);
+      background: linear-gradient(135deg, #14532D 0%, #166534 100%);
+      border-bottom: 4px solid var(--yellow);
       padding: 14px 0;
-      margin-bottom: 14px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(20, 83, 45, 0.22);
     }
     .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 12px; }
     .logo-box {
-      width: 56px; height: 56px; border-radius: 14px; background: var(--yellow);
+      width: 52px; height: 52px; border-radius: 12px; background: var(--yellow);
       display: flex; align-items: center; justify-content: center;
-      border: 2px solid #fff; box-shadow: 0 4px 16px rgba(250, 204, 21, 0.35);
+      border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
       flex-shrink: 0;
     }
-    .logo-box span { color: var(--indigo); font-weight: 900; font-size: 1.05rem; letter-spacing: 0.5px; }
-    .brand h1 { font-size: 1.15rem; color: var(--yellow); }
-    .brand p { font-size: 0.74rem; color: #e2e8f0; margin-top: 2px; }
+    .logo-box span { color: var(--green-dark); font-weight: 900; font-size: 1.02rem; letter-spacing: 0.5px; }
+    .brand h1 { font-size: 1.15rem; color: #FFFFFF; }
+    .brand p { font-size: 0.76rem; color: #E2E8F0; margin-top: 2px; }
 
     .net-badge {
-      font-size: 0.68rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
       display: inline-flex; align-items: center; gap: 4px;
     }
-    .net-on { background: rgba(37, 211, 102, 0.18); color: #86efac; border: 1px solid #25d366; }
-    .net-off { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+    .net-on { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
+    .net-off { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
 
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
     .tab-btn {
-      background: var(--card); color: var(--muted); border: 1px solid rgba(255,255,255,0.1);
-      padding: 10px 6px; border-radius: 12px; font-weight: 700; font-size: 0.76rem; cursor: pointer;
+      background: #FFFFFF; color: var(--muted); border: 1px solid var(--border);
+      padding: 11px 6px; border-radius: 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
     .tab-btn.active {
-      background: var(--yellow); color: var(--indigo); border-color: var(--yellow);
-      box-shadow: 0 4px 14px rgba(250, 204, 21, 0.3);
+      background: var(--green-dark); color: #FFFFFF; border-color: var(--green-dark);
+      box-shadow: 0 4px 12px rgba(20, 83, 45, 0.25);
     }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 15px; margin-bottom: 14px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
     .card-title {
-      font-size: 0.96rem; font-weight: 800; color: var(--yellow);
+      font-size: 0.98rem; font-weight: 800; color: var(--green-dark);
       margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
 
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
     .stat {
-      background: var(--card-2); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 10px; text-align: center;
+      background: #FFFFFF; border: 1px solid var(--border); border-top: 3px solid var(--green-dark);
+      border-radius: 12px; padding: 12px; text-align: center;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
     }
-    .stat .num { font-size: 1.35rem; font-weight: 900; color: var(--yellow); }
-    .stat .lbl { font-size: 0.7rem; color: var(--muted); }
+    .stat .num { font-size: 1.45rem; font-weight: 900; color: var(--green-dark); }
+    .stat .lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
 
     .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     @media (max-width: 600px) { .grid-form { grid-template-columns: 1fr; } }
 
     input, select, textarea {
-      width: 100%; background: var(--card-2); color: var(--text);
-      border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
+      width: 100%; background: #FFFFFF; color: var(--text);
+      border: 1px solid #CBD5E1; border-radius: 10px;
       padding: 10px 12px; font-size: 0.88rem; outline: none;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--yellow); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--green-dark);
+      box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.12);
+    }
 
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     button, .btn {
-      border: none; border-radius: 10px; padding: 10px 14px;
-      font-weight: 800; font-size: 0.82rem; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 10px; padding: 9px 13px;
+      font-weight: 800; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       text-decoration: none;
     }
-    .btn-primary { background: var(--yellow); color: var(--indigo); }
-    .btn-wa { background: var(--wa); color: #052e16; }
-    .btn-call { background: #38bdf8; color: #082f49; }
-    .btn-mail { background: var(--mail); color: #fff; }
-    .btn-alert { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
-    .btn-sec { background: var(--card-2); color: var(--text); border: 1px solid rgba(255,255,255,0.15); }
-    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--danger); }
-    .btn-sm { padding: 7px 10px; font-size: 0.72rem; }
+    .btn-primary { background: var(--green-dark); color: #FFFFFF; }
+    .btn-yellow { background: var(--yellow); color: var(--green-dark); }
+    .btn-wa { background: var(--wa); color: #FFFFFF; }
+    .btn-call { background: #0284c7; color: #FFFFFF; }
+    .btn-mail { background: var(--mail); color: #FFFFFF; }
+    .btn-alert { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; }
+    .btn-sec { background: #FFFFFF; color: var(--text); border: 1px solid #CBD5E1; }
+    .btn-danger { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .btn-sm { padding: 6px 10px; font-size: 0.72rem; }
+    .btn-icon { padding: 7px 9px; font-size: 0.78rem; }
 
-    .member-card {
-      background: var(--card-2); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 14px; padding: 12px; margin-bottom: 10px;
-      display: flex; flex-direction: column; gap: 8px;
+    /* TABLEAU SOPHISTIQUÉ DES MEMBRES */
+    .table-wrap {
+      width: 100%; overflow-x: auto; border-radius: 12px;
+      border: 1px solid #CBD5E1; background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-    .member-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .member-left { display: flex; align-items: flex-start; gap: 10px; }
+    .members-table {
+      width: 100%; border-collapse: collapse; min-width: 760px; background: #FFFFFF;
+    }
+    .members-table thead th {
+      background: var(--green-dark); color: #FFFFFF; font-weight: 800;
+      text-align: left; padding: 12px 12px; font-size: 0.78rem;
+      text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+    }
+    .members-table tbody tr {
+      background: #FFFFFF; border-bottom: 1px solid #E2E8F0; transition: background 0.15s ease;
+    }
+    .members-table tbody tr:nth-child(even) {
+      background: var(--green-soft);
+    }
+    .members-table tbody tr:hover {
+      background: var(--green-hover);
+    }
+    .members-table tbody td {
+      padding: 11px 12px; font-size: 0.82rem; color: var(--text); vertical-align: middle;
+    }
+
+    .member-left { display: flex; align-items: center; gap: 10px; }
     .member-avatar {
-      width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
-      border: 2px solid var(--yellow); background: var(--card);
+      width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--green-dark); background: var(--green-dark);
       flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-      font-size: 1.2rem; color: var(--yellow);
+      font-size: 0.88rem; font-weight: 900; color: #fff; text-transform: uppercase;
     }
-    .member-name { font-size: 0.96rem; font-weight: 800; color: #fff; }
-    .member-role {
-      font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-      background: rgba(250, 204, 21, 0.18); color: var(--yellow); border: 1px solid var(--yellow);
+    .member-name { font-size: 0.9rem; font-weight: 800; color: #0F172A; }
+    .member-role-badge {
+      display: inline-block; margin-top: 2px;
+      font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC;
       white-space: nowrap;
     }
-    .member-meta { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
-    .member-docs { font-size: 0.72rem; color: #cbd5e1; margin-top: 4px; line-height: 1.35; }
-    .member-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-    .member-actions .btn, .member-actions button { flex: 1; min-width: 82px; padding: 9px 10px; font-size: 0.78rem; }
-    .member-actions .btn-icon { flex: 0 0 auto; min-width: auto; padding: 9px 11px; }
+    .member-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
+    .table-actions { display: flex; flex-wrap: nowrap; gap: 5px; align-items: center; }
 
-    .photo-preview-box {
-      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
-      background: var(--card-2); padding: 8px 12px; border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.12);
+    /* CADRE ROND PHOTO D'IDENTITE EN HAUT DU FORMULAIRE */
+    .photo-circle-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin: 4px 0 14px;
     }
-    .photo-preview-box img {
-      width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--yellow);
+    .photo-circle-btn {
+      width: 112px; height: 112px; border-radius: 50%;
+      background: var(--green-soft); border: 3px dashed var(--green-dark);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; overflow: hidden; position: relative;
+      transition: transform 0.15s ease;
     }
+    .photo-circle-btn:active { transform: scale(0.96); }
+    .photo-circle-btn img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-circle-placeholder {
+      text-align: center; color: var(--green-dark); font-size: 0.72rem; font-weight: 800; line-height: 1.25; padding: 6px;
+    }
+    .photo-circle-placeholder .cam-ico { font-size: 1.7rem; display: block; margin-bottom: 2px; }
+    .photo-controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
 
     /* BADGES DE PARTICIPATION */
     .part-badge {
-      font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 4px; margin-top: 5px;
+      font-size: 0.7rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
     }
-    .part-high { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid #22c55e; }
-    .part-mid { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid #f59e0b; }
-    .part-low { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
-    .part-none { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .part-high { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
+    .part-mid { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .part-low { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .part-none { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
 
     /* PRESENCES */
     .pres-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-      background: var(--card-2); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+      background: #FFFFFF; border: 1px solid var(--border); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
     }
+    .pres-row:nth-child(even) { background: var(--green-soft); }
     .pres-btns { display: flex; gap: 5px; }
     .pres-btn {
-      padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
-      background: rgba(15,16,36,0.5); color: var(--muted); cursor: pointer; font-weight: 700;
+      padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; border: 1px solid #CBD5E1;
+      background: #FFFFFF; color: var(--muted); cursor: pointer; font-weight: 700;
     }
-    .pres-btn.active-P { background: var(--ok); color: #052e16; border-color: var(--ok); }
-    .pres-btn.active-A { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .pres-btn.active-E { background: var(--warn); color: #451a03; border-color: var(--warn); }
+    .pres-btn.active-P { background: var(--ok); color: #FFFFFF; border-color: var(--ok); }
+    .pres-btn.active-A { background: var(--danger); color: #FFFFFF; border-color: var(--danger); }
+    .pres-btn.active-E { background: var(--warn); color: #FFFFFF; border-color: var(--warn); }
 
     /* HISTORIQUE */
     .log-item {
-      background: rgba(15, 16, 36, 0.6); border-left: 3px solid var(--yellow);
+      background: #F8FAFC; border-left: 3px solid var(--green-dark); border: 1px solid var(--border);
+      border-left-width: 4px; border-left-color: var(--green-dark);
       padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 0.76rem; line-height: 1.4;
     }
-    .log-meta { color: var(--yellow); font-weight: 700; font-size: 0.7rem; }
+    .log-meta { color: var(--green-dark); font-weight: 800; font-size: 0.7rem; }
 
     .tpl-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .tpl-btn {
-      background: rgba(99, 102, 241, 0.25); color: #e0e7ff;
-      border: 1px solid rgba(99, 102, 241, 0.5); padding: 6px 10px;
-      font-size: 0.74rem; border-radius: 999px; cursor: pointer;
+      background: var(--green-soft); color: var(--green-dark);
+      border: 1px solid #86EFAC; padding: 6px 11px;
+      font-size: 0.74rem; border-radius: 999px; cursor: pointer; font-weight: 700;
     }
 
     .online-note {
-      font-size: 0.75rem; color: #fde68a; background: rgba(250, 204, 21, 0.1);
-      border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 10px;
-      padding: 8px 10px; margin-bottom: 10px;
+      font-size: 0.76rem; color: #92400E; background: #FEF3C7;
+      border: 1px solid #FCD34D; border-radius: 10px;
+      padding: 9px 11px; margin-bottom: 10px;
     }
 
     .sub-box {
-      background: rgba(15, 16, 36, 0.55); border: 1px dashed rgba(250, 204, 21, 0.4);
+      background: #F8FAFC; border: 1px dashed #94A3B8;
       border-radius: 12px; padding: 12px; margin-top: 14px;
     }
-    .sub-box h3 { font-size: 0.88rem; color: var(--yellow); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .sub-box h3 { font-size: 0.88rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
     #media-preview { margin-top: 8px; text-align: center; }
     #media-preview img, #media-preview video {
       max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .media-filename {
+      font-size: 0.76rem; color: var(--green-dark); font-weight: 700; margin-top: 6px; word-break: break-all;
     }
 
     .toolbar-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 
     footer { text-align: center; font-size: 0.76rem; color: var(--muted); margin-top: 24px; line-height: 1.6; }
-    footer .author { color: var(--yellow); font-weight: 800; }
+    footer .author { color: var(--green-dark); font-weight: 800; }
   </style>
 </head>
 <body>
@@ -252,10 +303,45 @@
   <div id="pin-overlay">
     <div class="pin-card">
       <div class="logo-box" style="margin:0 auto 12px;"><span>PACT</span></div>
-      <h2 style="color:var(--yellow);font-size:1.1rem;">🔒 Accès Secrétariat</h2>
+      <h2 style="color:var(--green-dark);font-size:1.1rem;">🔒 Accès Secrétariat</h2>
       <p style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Entrez votre code PIN à 4 chiffres</p>
       <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" onkeyup="if(event.key==='Enter') verifierPin()" />
       <button class="btn-primary" style="width:100%;" onclick="verifierPin()">Déverrouiller</button>
+    </div>
+  </div>
+
+  <!-- MODALE CHOIX PHOTO D'IDENTITÉ -->
+  <div id="photo-choice-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h3 style="color:var(--green-dark);margin-bottom:14px;">📷 Photo d'identité</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" class="btn-primary" onclick="ouvrirCamera()">📷 Prendre une photo</button>
+        <button type="button" class="btn-wa" onclick="choisirGalerie()">🖼️ Choisir dans la galerie</button>
+        <button type="button" class="btn-sec" onclick="fermerModaleChoixPhoto()">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CAMÉRA EN DIRECT / APERÇU -->
+  <div id="camera-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h3 style="color:var(--green-dark);margin-bottom:6px;">📸 Capture photo</h3>
+      <div id="cam-live-box">
+        <video id="cam-video" class="cam-view" autoplay playsinline muted></video>
+        <div class="row" style="justify-content:center;">
+          <button type="button" class="btn-sec btn-sm" onclick="basculerCamera()">🔄 Basculer caméra</button>
+          <button type="button" class="btn-primary" onclick="capturerPhoto()">📸 Capturer</button>
+          <button type="button" class="btn-danger btn-sm" onclick="annulerCamera()">Annuler</button>
+        </div>
+      </div>
+      <div id="cam-preview-box" style="display:none;">
+        <img id="cam-snapshot" class="cam-preview" alt="Aperçu photo" />
+        <div class="row" style="justify-content:center;">
+          <button type="button" class="btn-wa" onclick="validerPhotoCamera()">✅ Valider</button>
+          <button type="button" class="btn-primary" onclick="reprendrePhotoCamera()">🔄 Reprendre</button>
+          <button type="button" class="btn-danger" onclick="annulerCamera()">Annuler</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -270,7 +356,7 @@
       </div>
       <div class="row">
         <span id="net-status" class="net-badge net-on">● En ligne</span>
-        <button id="btn-install" class="btn-primary btn-sm" style="display:none;" onclick="installerPACT()">📲 Installer</button>
+        <button id="btn-install" class="btn-yellow btn-sm" style="display:none;" onclick="installerPACT()">📲 Installer</button>
         <button class="btn-sec btn-sm" onclick="actualiserApp()" title="Actualiser l'application">🔄 Actualiser</button>
         <button class="btn-sec btn-sm" onclick="gererPin()" title="Configurer le code PIN">🔒 PIN</button>
         <button class="btn-sec btn-sm" onclick="sauvegarderJSON()" title="Exporter une sauvegarde">💾 Backup</button>
@@ -308,11 +394,11 @@
       <button id="tab-btn-wa" class="tab-btn" onclick="changerOnglet('wa')">📢 Diffusion</button>
     </div>
 
-    <!-- ONGLET 1 : LISTE DES MEMBRES -->
+    <!-- ONGLET 1 : TABLEAU DES MEMBRES -->
     <section id="tab-membres" class="card">
       <div class="card-title">
         <span>📋 Répertoire officiel PACT</span>
-        <span id="count-filtered" style="font-size:0.75rem;color:var(--muted);">0 affiché(s)</span>
+        <span id="count-filtered" style="font-size:0.76rem;color:var(--muted);">0 affiché(s)</span>
       </div>
       <div class="grid-form" style="margin-bottom:10px;">
         <input type="text" id="search-input" placeholder="Rechercher nom, prénom, numéro, CNI..." oninput="afficherMembres()" />
@@ -321,7 +407,20 @@
       <div class="toolbar-mini">
         <button type="button" class="btn-sec btn-sm" onclick="copierListeBureau()">📋 Copier la liste du bureau</button>
       </div>
-      <div id="members-list"></div>
+      <div class="table-wrap">
+        <table class="members-table">
+          <thead>
+            <tr>
+              <th>Membre &amp; Statut</th>
+              <th>Contact</th>
+              <th>Localité &amp; Documents</th>
+              <th>Participation</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="members-list"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- ONGLET 2 : INSCRIPTION / MODIFICATION -->
@@ -330,6 +429,24 @@
         <span id="form-title">➕ Enregistrer un membre du bureau PACT</span>
         <button type="button" id="btn-cancel-edit" class="btn-sec btn-sm" style="display:none;" onclick="annulerEdition()">Annuler</button>
       </div>
+
+      <!-- CADRE ROND PHOTO D'IDENTITE EN HAUT DU FORMULAIRE -->
+      <div class="photo-circle-wrap">
+        <div class="photo-circle-btn" onclick="ouvrirChoixPhoto()" title="Touchez pour ajouter ou modifier la photo">
+          <img id="f-photo-preview" src="" alt="Photo d'identité" style="display:none;" />
+          <div id="f-photo-placeholder" class="photo-circle-placeholder">
+            <span class="cam-ico">📷</span>
+            Photo d'identité
+          </div>
+        </div>
+        <div class="photo-controls" id="photo-controls" style="display:none;">
+          <button type="button" class="btn-sec btn-sm" onclick="changerOnglet('membres')">↩ Retour</button>
+          <button type="button" class="btn-danger btn-sm" onclick="supprimerPhotoForm()">🗑️ Effacer / Reprendre</button>
+        </div>
+        <input type="file" id="f-photo-camera-fallback" accept="image/*" capture="environment" style="display:none;" onchange="traiterFichierPhoto(event)" />
+        <input type="file" id="f-photo-gallery" accept="image/*" style="display:none;" onchange="traiterFichierPhoto(event)" />
+      </div>
+
       <form id="member-form" onsubmit="enregistrerMembre(event)">
         <div class="grid-form" style="margin-bottom:10px;">
           <input type="text" id="f-nom" placeholder="Nom *" required />
@@ -340,14 +457,6 @@
           <input type="text" id="f-role" placeholder="Poste / Rôle (ex: Coordinateur Général) *" required />
           <input type="text" id="f-zone" placeholder="Localité (ex: Ferkessédougou, Kong, Ouango...)" />
           <input type="text" id="f-autres-docs" placeholder="Autres documents (ex: Passeport, Attestation, Permis...)" />
-        </div>
-        <div class="photo-preview-box">
-          <img id="f-photo-preview" src="" alt="Aperçu" style="display:none;" />
-          <div style="flex:1;">
-            <label for="f-photo" style="font-size:0.76rem;color:var(--yellow);font-weight:700;display:block;margin-bottom:4px;">📷 Photo d'identité du membre</label>
-            <input type="file" id="f-photo" accept="image/*" onchange="previsualiserPhotoMembre(event)" style="padding:6px;font-size:0.76rem;" />
-          </div>
-          <button type="button" class="btn-danger btn-sm" id="btn-clear-photo" style="display:none;" onclick="supprimerPhotoForm()">✕</button>
         </div>
         <button type="submit" id="btn-submit-form" class="btn-primary" style="width:100%;">💾 Enregistrer dans la base PACT</button>
       </form>
@@ -368,13 +477,13 @@
         <button type="button" class="btn-wa btn-sm" onclick="copierPVPresence()">📋 Copier le PV</button>
         <button type="button" class="btn-alert btn-sm" onclick="alerterAbsentsDuJour()">🚨 Alerter les absents</button>
       </div>
-      <div id="pres-summary" style="font-size:0.78rem;color:var(--yellow);margin-bottom:8px;font-weight:700;"></div>
+      <div id="pres-summary" style="font-size:0.8rem;color:var(--green-dark);margin-bottom:8px;font-weight:800;"></div>
       <div id="presences-list"></div>
     </section>
 
     <!-- ONGLET 4 : DIFFUSION WHATSAPP, EMAIL, MÉDIAS & JOURNAL -->
     <section id="tab-wa" class="card" style="display:none;">
-      <div class="card-title"><span>📢 Diffusion, Alertes & Médias</span></div>
+      <div class="card-title"><span>📢 Diffusion, Alertes &amp; Médias</span></div>
       <div class="online-note">
         📶 <strong>Connexion Internet requise</strong> pour WhatsApp, emails, vidéos et affiches. Les appels et l'alerte SMS groupée fonctionnent même hors-ligne.
       </div>
@@ -397,8 +506,8 @@
         <button type="button" class="btn-sec btn-sm" onclick="genererBilanParticipationIA()" style="width:100%;">✨ Générer le bilan des % de participation (pour WhatsApp)</button>
       </div>
 
-      <div id="queue-box" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:rgba(37,211,102,0.1);border:1px solid var(--wa);">
-        <div id="queue-status" style="font-size:0.82rem;margin-bottom:8px;"></div>
+      <div id="queue-box" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:#F0FDF4;border:1px solid var(--wa);">
+        <div id="queue-status" style="font-size:0.82rem;margin-bottom:8px;color:#14532D;"></div>
         <div class="row">
           <button class="btn-wa" onclick="envoyerSuivantQueue()" style="flex:1;">💬 Envoyer au suivant</button>
           <button class="btn-sec" onclick="fermerQueue()">Arrêter</button>
@@ -418,8 +527,17 @@
       <!-- SECTION VIDÉOS & AFFICHES -->
       <div class="sub-box">
         <h3>🎬 / 🖼️ Envoyer une vidéo ou une affiche par WhatsApp</h3>
-        <input type="file" id="media-file" accept="image/*,video/*" onchange="previsualiserMedia(event)" style="margin-bottom:8px;padding:8px;" />
+        <div id="media-import-controls" class="row" style="margin-bottom:8px;">
+          <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('media-file-img').click()">🖼️ Importer une photo</button>
+          <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('media-file-vid').click()">🎬 Importer une vidéo</button>
+          <input type="file" id="media-file-img" accept="image/*" onchange="previsualiserMedia(event)" style="display:none;" />
+          <input type="file" id="media-file-vid" accept="video/*" onchange="previsualiserMedia(event)" style="display:none;" />
+        </div>
         <div id="media-preview"></div>
+        <div id="media-actions-row" class="row" style="display:none;margin-top:8px;justify-content:center;">
+          <button type="button" class="btn-sec btn-sm" onclick="retourSansPerdre()">↩ Retour</button>
+          <button type="button" class="btn-danger btn-sm" onclick="effacerMediaImporte()">🗑️ Effacer</button>
+        </div>
         <button type="button" class="btn-wa" onclick="partagerMediaWhatsApp()" style="width:100%;margin-top:10px;">
           📲 Partager l'affiche / vidéo + texte sur WhatsApp
         </button>
@@ -455,9 +573,15 @@
 
     let EDIT_ID = null;
     let MEDIA_PREVIEW_URL = null;
+    let SELECTED_MEDIA_FILE = null;
     let QUEUE = [];
     let QUEUE_INDEX = 0;
     let FORM_PHOTO_DATA = '';
+
+    // VARIABLES CAMÉRA
+    let CAM_STREAM = null;
+    let CAM_FACING = 'environment';
+    let CAM_SNAPSHOT_DATA = '';
 
     // --- INSTALLATION PWA ---
     let deferredPrompt = null;
@@ -555,6 +679,26 @@
     function csvCell(val) {
       return `"${String(val ?? '').replace(/"/g, '""')}"`;
     }
+    function getInitiales(nom, prenoms) {
+      const n = (nom || '').trim().charAt(0);
+      const p = (prenoms || '').trim().charAt(0);
+      return (n + p).toUpperCase() || '?';
+    }
+    function getAvatarColor(nom) {
+      const colors = ['#14532D', '#0284c7', '#15803d', '#b45309', '#b91c1c', '#6d28d9', '#0f766e'];
+      let sum = 0;
+      const s = String(nom || 'P');
+      for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i);
+      return colors[sum % colors.length];
+    }
+    function avatarHTML(m, sizePx = 44) {
+      if (m.photo) {
+        return `<img class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;" src="${m.photo}" alt="Photo" />`;
+      }
+      const bg = getAvatarColor(m.nom);
+      const fontSize = sizePx < 42 ? '0.78rem' : '0.88rem';
+      return `<div class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;background:${bg};font-size:${fontSize};">${escapeHTML(getInitiales(m.nom, m.prenoms))}</div>`;
+    }
     function sauvegarder() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) { alert('Mémoire locale pleine. Pensez à exporter un Backup JSON.'); }
       majStats();
@@ -632,50 +776,154 @@
     function badgeParticipationHTML(id) {
       const s = calculerParticipationMembre(id);
       if (s.pct === null) {
-        return `<span class="part-badge part-none">📊 Aucune réunion pointée</span>`;
+        return `<span class="part-badge part-none">Aucune réunion</span>`;
       }
       const cls = s.pct >= 75 ? 'part-high' : (s.pct >= 50 ? 'part-mid' : 'part-low');
-      return `<span class="part-badge ${cls}">📊 Participation : ${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
+      return `<span class="part-badge ${cls}">${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
     }
 
-    // --- PHOTO D'IDENTITÉ (COMPRESSION LÉGÈRE) ---
-    function previsualiserPhotoMembre(e) {
+    // --- GESTION PHOTO D'IDENTITÉ & CAMÉRA ---
+    function ouvrirChoixPhoto() {
+      document.getElementById('photo-choice-modal').style.display = 'flex';
+    }
+    function fermerModaleChoixPhoto() {
+      document.getElementById('photo-choice-modal').style.display = 'none';
+    }
+    function choisirGalerie() {
+      fermerModaleChoixPhoto();
+      document.getElementById('f-photo-gallery').click();
+    }
+
+    async function ouvrirCamera() {
+      fermerModaleChoixPhoto();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('f-photo-camera-fallback').click();
+        return;
+      }
+      document.getElementById('camera-modal').style.display = 'flex';
+      document.getElementById('cam-live-box').style.display = 'block';
+      document.getElementById('cam-preview-box').style.display = 'none';
+      await demarrerFluxCamera();
+    }
+
+    async function demarrerFluxCamera() {
+      arreterFluxCamera();
+      try {
+        CAM_STREAM = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: CAM_FACING }, width: { ideal: 720 }, height: { ideal: 720 } },
+          audio: false
+        });
+        const video = document.getElementById('cam-video');
+        video.srcObject = CAM_STREAM;
+      } catch (err) {
+        annulerCamera();
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          alert('Autorisez la caméra dans les réglages du navigateur, ou choisissez une photo dans la galerie.');
+        } else {
+          document.getElementById('f-photo-camera-fallback').click();
+        }
+      }
+    }
+
+    function arreterFluxCamera() {
+      if (CAM_STREAM) {
+        CAM_STREAM.getTracks().forEach(t => t.stop());
+        CAM_STREAM = null;
+      }
+    }
+
+    async function basculerCamera() {
+      CAM_FACING = CAM_FACING === 'environment' ? 'user' : 'environment';
+      await demarrerFluxCamera();
+    }
+
+    function capturerPhoto() {
+      const video = document.getElementById('cam-video');
+      if (!video || !video.videoWidth) return;
+      CAM_SNAPSHOT_DATA = compresserImageCarree(video, video.videoWidth, video.videoHeight, 480);
+      document.getElementById('cam-snapshot').src = CAM_SNAPSHOT_DATA;
+      document.getElementById('cam-live-box').style.display = 'none';
+      document.getElementById('cam-preview-box').style.display = 'block';
+      arreterFluxCamera();
+    }
+
+    function validerPhotoCamera() {
+      FORM_PHOTO_DATA = CAM_SNAPSHOT_DATA;
+      afficherPhotoDansFormulaire(FORM_PHOTO_DATA);
+      annulerCamera();
+    }
+
+    async function reprendrePhotoCamera() {
+      document.getElementById('cam-live-box').style.display = 'block';
+      document.getElementById('cam-preview-box').style.display = 'none';
+      await demarrerFluxCamera();
+    }
+
+    function annulerCamera() {
+      arreterFluxCamera();
+      CAM_SNAPSHOT_DATA = '';
+      document.getElementById('camera-modal').style.display = 'none';
+    }
+
+    function compresserImageCarree(source, width, height, maxDim = 480) {
+      const size = Math.min(maxDim, width, height);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(width, height);
+      const sx = (width - minSide) / 2;
+      const sy = (height - minSide) / 2;
+      ctx.drawImage(source, sx, sy, minSide, minSide, 0, 0, size, size);
+
+      let quality = 0.8;
+      let dataUrl = canvas.toDataURL('image/jpeg', quality);
+      while (dataUrl.length > 660000 && quality > 0.35) {
+        quality -= 0.1;
+        dataUrl = canvas.toDataURL('image/jpeg', quality);
+      }
+      return dataUrl;
+    }
+
+    function traiterFichierPhoto(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (evt) => {
         const img = new Image();
         img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const size = 120;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-          FORM_PHOTO_DATA = canvas.toDataURL('image/jpeg', 0.72);
-          const prev = document.getElementById('f-photo-preview');
-          prev.src = FORM_PHOTO_DATA;
-          prev.style.display = 'block';
-          document.getElementById('btn-clear-photo').style.display = 'inline-flex';
+          FORM_PHOTO_DATA = compresserImageCarree(img, img.width, img.height, 480);
+          afficherPhotoDansFormulaire(FORM_PHOTO_DATA);
         };
         img.src = evt.target.result;
       };
       reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function afficherPhotoDansFormulaire(dataUrl) {
+      const prev = document.getElementById('f-photo-preview');
+      const ph = document.getElementById('f-photo-placeholder');
+      const ctrls = document.getElementById('photo-controls');
+      if (dataUrl) {
+        prev.src = dataUrl;
+        prev.style.display = 'block';
+        ph.style.display = 'none';
+        ctrls.style.display = 'flex';
+      } else {
+        prev.src = '';
+        prev.style.display = 'none';
+        ph.style.display = 'block';
+        ctrls.style.display = 'none';
+      }
     }
 
     function supprimerPhotoForm() {
       FORM_PHOTO_DATA = '';
-      document.getElementById('f-photo').value = '';
-      const prev = document.getElementById('f-photo-preview');
-      prev.src = '';
-      prev.style.display = 'none';
-      document.getElementById('btn-clear-photo').style.display = 'none';
+      afficherPhotoDansFormulaire('');
     }
 
-    // --- MEMBRES ---
+    // --- MEMBRES (TABLEAU SOPHISTIQUÉ) ---
     function modifierMembre(id) {
       const m = MEMBRES.find(x => x.id === id);
       if (!m) return;
@@ -689,14 +937,7 @@
       document.getElementById('f-zone').value = m.zone || '';
       document.getElementById('f-autres-docs').value = m.autresDocs || '';
       FORM_PHOTO_DATA = m.photo || '';
-      const prev = document.getElementById('f-photo-preview');
-      if (FORM_PHOTO_DATA) {
-        prev.src = FORM_PHOTO_DATA;
-        prev.style.display = 'block';
-        document.getElementById('btn-clear-photo').style.display = 'inline-flex';
-      } else {
-        supprimerPhotoForm();
-      }
+      afficherPhotoDansFormulaire(FORM_PHOTO_DATA);
       document.getElementById('form-title').textContent = '✏️ Modifier la fiche membre';
       document.getElementById('btn-submit-form').textContent = '💾 Mettre à jour la fiche';
       document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
@@ -755,33 +996,41 @@
         return matchRole && txt.includes(search);
       });
       document.getElementById('count-filtered').textContent = `${filtered.length} affiché(s)`;
-      const list = document.getElementById('members-list');
+      const tbody = document.getElementById('members-list');
       if (filtered.length === 0) {
-        list.innerHTML = `<p style="text-align:center;color:var(--muted);padding:18px;font-size:0.84rem;">Aucun membre trouvé. Appuie sur « ➕ Inscrire » ou « 📥 Import Excel ».</p>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;font-size:0.86rem;">Aucun membre trouvé. Appuie sur « ➕ Inscrire » ou « 📥 Import Excel ».</td></tr>`;
         return;
       }
-      list.innerHTML = filtered.map(m => `
-        <div class="member-card">
-          <div class="member-top">
+      tbody.innerHTML = filtered.map(m => `
+        <tr>
+          <td>
             <div class="member-left">
-              ${m.photo ? `<img class="member-avatar" src="${m.photo}" alt="Photo" />` : `<div class="member-avatar">👤</div>`}
+              ${avatarHTML(m, 44)}
               <div>
                 <div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-                <div class="member-meta">📞 ${escapeHTML(m.tel)}${m.zone ? ' • 📍 ' + escapeHTML(m.zone) : ''}${m.email ? '<br/>✉️ ' + escapeHTML(m.email) : ''}</div>
-                ${(m.cni || m.autresDocs) ? `<div class="member-docs">${m.cni ? '🪪 CNI : ' + escapeHTML(m.cni) : ''}${m.cni && m.autresDocs ? ' • ' : ''}${m.autresDocs ? '📄 Docs : ' + escapeHTML(m.autresDocs) : ''}</div>` : ''}
-                ${badgeParticipationHTML(m.id)}
+                <span class="member-role-badge">${escapeHTML(m.role)}</span>
               </div>
             </div>
-            <span class="member-role">${escapeHTML(m.role)}</span>
-          </div>
-          <div class="member-actions">
-            <a class="btn btn-call" href="tel:+${escapeHTML(m.numWa)}">📞 Appeler</a>
-            <button type="button" class="btn-wa" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')">💬 WhatsApp</button>
-            ${m.email ? `<button type="button" class="btn-mail" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')">✉️ Email</button>` : ''}
-            <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})" title="Modifier">✏️</button>
-            <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})" title="Supprimer">🗑️</button>
-          </div>
-        </div>
+          </td>
+          <td>
+            <div style="font-weight:700;">📞 ${escapeHTML(m.tel)}</div>
+            ${m.email ? `<div class="member-sub">✉️ ${escapeHTML(m.email)}</div>` : ''}
+          </td>
+          <td>
+            <div>${m.zone ? `📍 <strong>${escapeHTML(m.zone)}</strong>` : '<span class="member-sub">—</span>'}</div>
+            ${(m.cni || m.autresDocs) ? `<div class="member-sub">${m.cni ? '🪪 ' + escapeHTML(m.cni) : ''}${m.cni && m.autresDocs ? ' • ' : ''}${m.autresDocs ? '📄 ' + escapeHTML(m.autresDocs) : ''}</div>` : ''}
+          </td>
+          <td>${badgeParticipationHTML(m.id)}</td>
+          <td>
+            <div class="table-actions">
+              <a class="btn btn-call btn-sm" href="tel:+${escapeHTML(m.numWa)}" title="Appeler">📞</a>
+              <button type="button" class="btn-wa btn-sm" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')" title="WhatsApp">💬</button>
+              ${m.email ? `<button type="button" class="btn-mail btn-sm" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')" title="Email">✉️</button>` : ''}
+              <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})" title="Modifier / Photo">✏️</button>
+              <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})" title="Supprimer">🗑️</button>
+            </div>
+          </td>
+        </tr>
       `).join('');
     }
     function copierListeBureau() {
@@ -848,12 +1097,12 @@
         const st = map[m.id] || '';
         return `
           <div class="pres-row">
-            <div class="member-left" style="align-items:center;">
-              ${m.photo ? `<img class="member-avatar" style="width:38px;height:38px;" src="${m.photo}" alt="Photo" />` : `<div class="member-avatar" style="width:38px;height:38px;font-size:1rem;">👤</div>`}
+            <div class="member-left">
+              ${avatarHTML(m, 38)}
               <div>
-                <div style="font-weight:800;font-size:0.86rem;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+                <div style="font-weight:800;font-size:0.86rem;color:#0F172A;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
                 <div style="font-size:0.72rem;color:var(--muted);">${escapeHTML(m.role)}</div>
-                ${badgeParticipationHTML(m.id)}
+                <div style="margin-top:3px;">${badgeParticipationHTML(m.id)}</div>
               </div>
             </div>
             <div class="pres-btns">
@@ -969,20 +1218,41 @@
       ajouterLog(`Email groupé (${emails.length})`, subjRaw);
       window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subjRaw)}&body=${encodeURIComponent(bodyRaw)}`;
     }
+
+    // --- IMPORTATION PHOTO & VIDÉO ---
     function previsualiserMedia(e) {
       const preview = document.getElementById('media-preview');
       if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
       preview.innerHTML = '';
-      const file = e.target.files[0];
+      const file = e.target.files && e.target.files[0];
       if (!file) return;
+      SELECTED_MEDIA_FILE = file;
       MEDIA_PREVIEW_URL = URL.createObjectURL(file);
-      if (file.type.startsWith('image/')) preview.innerHTML = `<img src="${MEDIA_PREVIEW_URL}" alt="Aperçu affiche" />`;
-      else if (file.type.startsWith('video/')) preview.innerHTML = `<video src="${MEDIA_PREVIEW_URL}" controls></video>`;
+      const nameHtml = `<div class="media-filename">📎 ${escapeHTML(file.name)}</div>`;
+      if (file.type.startsWith('image/')) {
+        preview.innerHTML = `<img src="${MEDIA_PREVIEW_URL}" alt="Aperçu affiche" />${nameHtml}`;
+      } else if (file.type.startsWith('video/')) {
+        preview.innerHTML = `<video src="${MEDIA_PREVIEW_URL}" controls></video>${nameHtml}`;
+      }
+      document.getElementById('media-import-controls').style.display = 'none';
+      document.getElementById('media-actions-row').style.display = 'flex';
+      e.target.value = '';
+    }
+    function effacerMediaImporte() {
+      if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
+      SELECTED_MEDIA_FILE = null;
+      document.getElementById('media-preview').innerHTML = '';
+      document.getElementById('media-file-img').value = '';
+      document.getElementById('media-file-vid').value = '';
+      document.getElementById('media-actions-row').style.display = 'none';
+      document.getElementById('media-import-controls').style.display = 'flex';
+    }
+    function retourSansPerdre() {
+      document.getElementById('wa-message').focus();
     }
     async function partagerMediaWhatsApp() {
       if (!verifierConnexion('partager une vidéo ou une affiche sur WhatsApp')) return;
-      const input = document.getElementById('media-file');
-      const file = input.files && input.files[0];
+      const file = SELECTED_MEDIA_FILE;
       const text = document.getElementById('wa-message').value.trim();
       if (!file) return alert('Sélectionnez d’abord une affiche (image) ou une vidéo.');
       ajouterLog('Média WhatsApp', file.name + (text ? ' — ' + text : ''));
@@ -992,6 +1262,7 @@
       if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
       alert('Le texte a été copié : ouvrez WhatsApp, choisissez l’affiche/vidéo et collez le texte.');
     }
+
     function demarrerEnvoiRapide() {
       if (!verifierConnexion('envoyer un message WhatsApp')) return;
       if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
