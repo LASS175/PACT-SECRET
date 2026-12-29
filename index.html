@@ -717,26 +717,79 @@
           sbClient.from('pact_presences').select('*'),
           sbClient.from('pact_logs').select('*').order('id', { ascending: false }).limit(50)
         ]);
+
+        // 1. Fusion intelligente des MEMBRES (ne jamais écraser une fiche hors-ligne)
         if (!resM.error && Array.isArray(resM.data)) {
-          if (resM.data.length > 0) {
-            const localSigMap = {}; MEMBRES.forEach(m => { if (m.signature) localSigMap[m.id] = m.signature; });
-            MEMBRES = resM.data.map(r => { const obj = dbVersMembre(r); if (!obj.signature && localSigMap[obj.id]) obj.signature = localSigMap[obj.id]; return obj; });
-            sauvegarder();
-          } else if (MEMBRES.length > 0) await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
-        }
-        if (!resP.error && Array.isArray(resP.data)) {
-          if (resP.data.length > 0) { PRESENCES = {}; resP.data.forEach(row => { PRESENCES[row.date_reunion] = row.data || {}; }); sauvegarderPresences(); }
-          else if (Object.keys(PRESENCES).length > 0) {
-            const payload = Object.keys(PRESENCES).map(d => ({ date_reunion: d, data: PRESENCES[d] || {}, updated_at: new Date().toISOString() }));
-            await sbClient.from('pact_presences').upsert(payload, { onConflict: 'date_reunion' });
+          const cloudMap = new Map();
+          resM.data.forEach(r => cloudMap.set(Number(r.id), dbVersMembre(r)));
+
+          const aEnvoyerCloud = [];
+          const mergedMap = new Map(cloudMap);
+
+          MEMBRES.forEach(localM => {
+            const id = Number(localM.id);
+            const cloudM = cloudMap.get(id);
+            if (!cloudM) {
+              mergedMap.set(id, localM);
+              aEnvoyerCloud.push(localM);
+            } else {
+              const merged = { ...cloudM };
+              if (!merged.signature && localM.signature) merged.signature = localM.signature;
+              if (!merged.photo && localM.photo) merged.photo = localM.photo;
+              mergedMap.set(id, merged);
+            }
+          });
+
+          MEMBRES = Array.from(mergedMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+          sauvegarder();
+
+          if (aEnvoyerCloud.length > 0) {
+            await sbClient.from('pact_membres').upsert(aEnvoyerCloud.map(membreVersDB), { onConflict: 'id' });
           }
         }
+
+        // 2. Fusion intelligente des PRÉSENCES (par date et par membre)
+        if (!resP.error && Array.isArray(resP.data)) {
+          const cloudPres = {};
+          resP.data.forEach(row => { cloudPres[row.date_reunion] = row.data || {}; });
+
+          const toutesDates = new Set([...Object.keys(cloudPres), ...Object.keys(PRESENCES)]);
+          const mergedPres = {};
+          const presAEnvoyer = [];
+
+          toutesDates.forEach(date => {
+            const localDay = PRESENCES[date] || {};
+            const cloudDay = cloudPres[date] || {};
+            const mergedDay = { ...localDay, ...cloudDay };
+            let modifiePourCloud = false;
+            Object.keys(localDay).forEach(membreId => {
+              if (!cloudDay[membreId] && localDay[membreId]) {
+                mergedDay[membreId] = localDay[membreId];
+                modifiePourCloud = true;
+              }
+            });
+            mergedPres[date] = mergedDay;
+            if (modifiePourCloud || !cloudPres[date]) {
+              presAEnvoyer.push({ date_reunion: date, data: mergedDay, updated_at: new Date().toISOString() });
+            }
+          });
+
+          PRESENCES = mergedPres;
+          sauvegarderPresences();
+
+          if (presAEnvoyer.length > 0) {
+            await sbClient.from('pact_presences').upsert(presAEnvoyer, { onConflict: 'date_reunion' });
+          }
+        }
+
+        // 3. Synchronisation des LOGS
         if (!resL.error && Array.isArray(resL.data) && resL.data.length > 0) {
           LOGS = resL.data.map(l => ({ date: l.date_log, canal: l.canal, extrait: l.extrait }));
           idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
         }
+
         majStats(); afficherMembres(); afficherPresences(); afficherLogs();
-        if (afficherAlerte) alert('✅ Synchronisation avec Supabase (pact-db) terminée !');
+        if (afficherAlerte) alert('✅ Synchronisation intelligente avec Supabase terminée !');
       } catch (err) {
         if (afficherAlerte) alert('⚠️ Erreur lors de la synchronisation. Vos données locales restent intactes.');
       } finally { if (btn) btn.textContent = '🔄 Sync'; }
