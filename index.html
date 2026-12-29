@@ -192,7 +192,7 @@
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
     .members-table {
-      width: 100%; border-collapse: collapse; min-width: 780px; background: var(--card);
+      width: 100%; border-collapse: collapse; min-width: 900px; background: var(--card);
     }
     .members-table thead th {
       background: var(--green-dark); color: #FFFFFF; font-weight: 800;
@@ -226,6 +226,33 @@
     .statut-suspendu { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
     .member-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
     .table-actions { display: flex; flex-wrap: nowrap; gap: 5px; align-items: center; }
+
+    /* TABLEAU NOIR DE SIGNATURE */
+    #sig-canvas {
+      width: 100%;
+      height: 170px;
+      background: #0B1220;
+      border: 2px solid var(--yellow);
+      border-radius: 12px;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .sig-thumb {
+      width: 110px;
+      height: 46px;
+      object-fit: contain;
+      background: #0B1220;
+      border: 1px solid var(--yellow);
+      border-radius: 8px;
+      padding: 2px;
+      display: block;
+    }
+    .sig-empty {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-style: italic;
+    }
 
     /* CAMÉRA & PHOTO D'IDENTITÉ */
     .cam-error-box {
@@ -317,8 +344,21 @@
 
     .toolbar-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 
-    footer { text-align: center; font-size: 0.76rem; color: var(--muted); margin-top: 24px; line-height: 1.6; }
-    footer .author { color: var(--green-dark); font-weight: 800; }
+    /* PIED DE PAGE OFFICIEL VERT FONCÉ / BLEU NUIT + BORDURE DORÉE */
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #E2E8F0;
+      background: linear-gradient(135deg, #0F172A 0%, #14532D 100%);
+      border-top: 3px solid var(--yellow);
+      border-radius: 14px;
+      padding: 16px 14px;
+      margin-top: 24px;
+      line-height: 1.65;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+    }
+    footer strong { color: #FFFFFF; }
+    footer .author { color: var(--yellow); font-weight: 900; font-size: 0.85rem; }
   </style>
 </head>
 <body>
@@ -441,6 +481,7 @@
               <th>Fonction</th>
               <th>Cotisation</th>
               <th>Actions</th>
+              <th>Signature</th>
             </tr>
           </thead>
           <tbody id="members-list"></tbody>
@@ -554,6 +595,19 @@
           </div>
 
           <input type="file" id="f-photo-gallery" accept="image/*" style="display:none;" onchange="traiterFichierPhoto(event)" />
+        </div>
+
+        <!-- 6. TABLEAU NOIR DE SIGNATURE -->
+        <div class="form-section-box" id="sig-section">
+          <div class="form-section-title">
+            <span>6. Signature du membre (tableau noir)</span>
+            <button type="button" class="btn-danger btn-sm" onclick="effacerSignature()">🧹 Effacer</button>
+          </div>
+          <p style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;">
+            Signez au doigt (téléphone) ou à la souris (PC) dans le cadre noir ci-dessous. La signature apparaîtra dans la dernière colonne du tableau des membres.
+          </p>
+          <canvas id="sig-canvas" width="600" height="220"></canvas>
+          <div id="sig-status" style="font-size:0.72rem;color:var(--green-dark);font-weight:700;margin-top:6px;"></div>
         </div>
 
         <button type="submit" id="btn-submit-form" class="btn-primary" style="width:100%;padding:12px;font-size:0.9rem;">💾 Enregistrer dans la base PACT</button>
@@ -742,7 +796,8 @@
       ...m,
       photo: m.photo || '',
       statut: m.statut || 'Actif',
-      cotisation: m.cotisation || ''
+      cotisation: m.cotisation || '',
+      signature: m.signature || ''
     }));
 
     // --- SYNCHRONISATION SUPABASE ---
@@ -751,7 +806,7 @@
         id: m.id, nom: m.nom, prenoms: m.prenoms, tel: m.tel, num_wa: m.numWa,
         email: m.email || '', cni: m.cni || '', role: m.role || 'Membre',
         statut: m.statut || 'Actif', zone: m.zone || '', cotisation: m.cotisation || '',
-        autres_docs: m.autresDocs || '', photo: m.photo || '',
+        autres_docs: m.autresDocs || '', photo: m.photo || '', signature: m.signature || '',
         date_ajout: m.dateAjout || '', updated_at: new Date().toISOString()
       };
     }
@@ -760,7 +815,8 @@
         id: Number(r.id), nom: r.nom, prenoms: r.prenoms, tel: r.tel, numWa: r.num_wa,
         email: r.email || '', cni: r.cni || '', role: r.role || 'Membre',
         statut: r.statut || 'Actif', zone: r.zone || '', cotisation: r.cotisation || '',
-        autresDocs: r.autres_docs || '', photo: r.photo || '', dateAjout: r.date_ajout || ''
+        autresDocs: r.autres_docs || '', photo: r.photo || '', signature: r.signature || '',
+        dateAjout: r.date_ajout || ''
       };
     }
 
@@ -799,8 +855,18 @@
           sbClient.from('pact_logs').select('*').order('id', { ascending: false }).limit(50)
         ]);
         if (!resM.error && Array.isArray(resM.data)) {
-          if (resM.data.length > 0) { MEMBRES = resM.data.map(dbVersMembre); sauvegarder(); }
-          else if (MEMBRES.length > 0) { await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' }); }
+          if (resM.data.length > 0) {
+            const localSigMap = {};
+            MEMBRES.forEach(m => { if (m.signature) localSigMap[m.id] = m.signature; });
+            MEMBRES = resM.data.map(r => {
+              const obj = dbVersMembre(r);
+              if (!obj.signature && localSigMap[obj.id]) obj.signature = localSigMap[obj.id];
+              return obj;
+            });
+            sauvegarder();
+          } else if (MEMBRES.length > 0) {
+            await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
+          }
         }
         if (!resP.error && Array.isArray(resP.data)) {
           if (resP.data.length > 0) {
@@ -894,6 +960,91 @@
 
     let EDIT_ID = null, MEDIA_PREVIEW_URL = null, SELECTED_MEDIA_FILE = null, DOC_PREVIEW_URL = null, DOC_FILE_NAME = '';
     let QUEUE = [], QUEUE_INDEX = 0, FORM_PHOTO_DATA = '', CAM_STREAM = null, CAM_FACING = 'environment';
+
+    // --- TABLEAU NOIR DE SIGNATURE ---
+    let sigCanvas = null, sigCtx = null, sigDrawing = false, sigHasInk = false, FORM_SIG_DATA = '';
+
+    function initSignaturePad() {
+      sigCanvas = document.getElementById('sig-canvas');
+      if (!sigCanvas) return;
+      sigCtx = sigCanvas.getContext('2d');
+      remplirFondNoirSignature();
+
+      const getPos = (e) => {
+        const rect = sigCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const scaleX = sigCanvas.width / rect.width;
+        const scaleY = sigCanvas.height / rect.height;
+        return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+      };
+
+      const startDraw = (e) => {
+        e.preventDefault();
+        sigDrawing = true;
+        const p = getPos(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(p.x, p.y);
+      };
+
+      const moveDraw = (e) => {
+        if (!sigDrawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        sigCtx.lineWidth = 4;
+        sigCtx.lineCap = 'round';
+        sigCtx.lineJoin = 'round';
+        sigCtx.strokeStyle = '#FFFFFF';
+        sigCtx.lineTo(p.x, p.y);
+        sigCtx.stroke();
+        sigHasInk = true;
+      };
+
+      const endDraw = () => {
+        if (!sigDrawing) return;
+        sigDrawing = false;
+        if (sigHasInk) {
+          FORM_SIG_DATA = sigCanvas.toDataURL('image/png');
+          const st = document.getElementById('sig-status');
+          if (st) st.textContent = '✅ Signature capturée !';
+        }
+      };
+
+      sigCanvas.addEventListener('mousedown', startDraw);
+      sigCanvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
+      sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+      window.addEventListener('touchend', endDraw);
+    }
+
+    function remplirFondNoirSignature() {
+      if (!sigCtx || !sigCanvas) return;
+      sigCtx.fillStyle = '#0B1220';
+      sigCtx.fillRect(0, 0, sigCanvas.width, sigCanvas.height);
+    }
+
+    function effacerSignature() {
+      FORM_SIG_DATA = '';
+      sigHasInk = false;
+      remplirFondNoirSignature();
+      const st = document.getElementById('sig-status');
+      if (st) st.textContent = '';
+    }
+
+    function chargerSignatureDansCanvas(dataUrl) {
+      effacerSignature();
+      if (!dataUrl || !sigCtx || !sigCanvas) return;
+      const img = new Image();
+      img.onload = () => {
+        sigCtx.drawImage(img, 0, 0, sigCanvas.width, sigCanvas.height);
+        FORM_SIG_DATA = dataUrl;
+        sigHasInk = true;
+        const st = document.getElementById('sig-status');
+        if (st) st.textContent = '✅ Signature existante chargée (effacez pour re-signer).';
+      };
+      img.src = dataUrl;
+    }
 
     // --- INSTALLATION PWA SUR L'ÉCRAN D'ACCUEIL ---
     let deferredPrompt = null;
@@ -1185,6 +1336,7 @@
           <div><strong>Cotisation :</strong> ${escapeHTML(formaterCotisation(m.cotisation))}</div>
           ${m.autresDocs ? `<div><strong>Autres documents :</strong> ${escapeHTML(m.autresDocs)}</div>` : ''}
           <div><strong>Date d'inscription :</strong> ${escapeHTML(m.dateAjout || '—')}</div>
+          ${m.signature ? `<div style="margin-top:10px;"><strong>Signature :</strong><br><img src="${m.signature}" alt="Signature" style="width:100%;max-width:260px;height:85px;object-fit:contain;background:#0B1220;border:2px solid #facc15;border-radius:10px;margin-top:4px;" /></div>` : ''}
         </div>`;
       document.getElementById('fiche-modal').style.display = 'flex';
     }
@@ -1197,6 +1349,7 @@
       document.getElementById('f-autres-docs').value = m.autresDocs || '';
       effacerDocForm(); FORM_PHOTO_DATA = m.photo || '';
       if (FORM_PHOTO_DATA) afficherApercuPhotoForm(FORM_PHOTO_DATA); else effacerPhotoForm();
+      chargerSignatureDansCanvas(m.signature || '');
       document.getElementById('form-title').textContent = '✏️ Modifier la fiche membre';
       document.getElementById('btn-submit-form').textContent = '💾 Mettre à jour la fiche';
       document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
@@ -1204,7 +1357,7 @@
     }
     function annulerEdition() {
       EDIT_ID = null; document.getElementById('member-form').reset(); localStorage.removeItem(DRAFT_FORM_KEY);
-      effacerDocForm(); effacerPhotoForm();
+      effacerDocForm(); effacerPhotoForm(); effacerSignature();
       document.getElementById('form-title').textContent = '➕ Enregistrer un membre du bureau PACT';
       document.getElementById('btn-submit-form').textContent = '💾 Enregistrer dans la base PACT';
       document.getElementById('btn-cancel-edit').style.display = 'none';
@@ -1223,19 +1376,20 @@
       let autresDocs = document.getElementById('f-autres-docs').value.trim();
       if (DOC_FILE_NAME && !autresDocs.includes(DOC_FILE_NAME)) autresDocs = autresDocs ? `${autresDocs} (${DOC_FILE_NAME})` : DOC_FILE_NAME;
       const photo = FORM_PHOTO_DATA || '';
+      const signature = FORM_SIG_DATA || '';
       const numWa = nettoyerNumCI(tel);
       if (numWa.length < 8) return alert('Numéro invalide.');
       const doublon = MEMBRES.find(m => m.numWa === numWa && m.id !== EDIT_ID);
       if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms}.`);
       if (EDIT_ID !== null) {
         let updatedObj = null;
-        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? (updatedObj = { ...m, nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo }) : m);
+        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? (updatedObj = { ...m, nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo, signature }) : m);
         sauvegarder(); if (updatedObj) cloudUpsertMembre(updatedObj); annulerEdition();
         alert(`✅ Fiche de ${nom} ${prenoms} mise à jour !`);
       } else {
-        const nouveau = { id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo, dateAjout: new Date().toLocaleDateString('fr-FR') };
+        const nouveau = { id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, statut, zone, cotisation, autresDocs, photo, signature, dateAjout: new Date().toLocaleDateString('fr-FR') };
         MEMBRES.unshift(nouveau); sauvegarder(); cloudUpsertMembre(nouveau);
-        e.target.reset(); localStorage.removeItem(DRAFT_FORM_KEY); effacerDocForm(); effacerPhotoForm();
+        e.target.reset(); localStorage.removeItem(DRAFT_FORM_KEY); effacerDocForm(); effacerPhotoForm(); effacerSignature();
         alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
       }
       changerOnglet('membres');
@@ -1260,7 +1414,7 @@
       document.getElementById('count-filtered').textContent = `${filtered.length} affiché(s)`;
       const tbody = document.getElementById('members-list');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun membre trouvé.</td></tr>`; return;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Aucun membre trouvé.</td></tr>`; return;
       }
       tbody.innerHTML = filtered.map(m => `
         <tr>
@@ -1276,6 +1430,11 @@
             <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})">✏️</button>
             <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})">🗑️</button>
           </div></td>
+          <td>
+            ${m.signature
+              ? `<img class="sig-thumb" src="${m.signature}" alt="Signature" onclick="ouvrirFicheMembre(${m.id})" title="Voir la signature" style="cursor:pointer;" />`
+              : `<span class="sig-empty">Non signée</span>`}
+          </td>
         </tr>`).join('');
     }
     function copierListeBureau() {
@@ -1440,7 +1599,8 @@
           const data = JSON.parse(reader.result);
           const list = Array.isArray(data) ? data : data.membres;
           if (!list || !confirm(`Importer ${list.length} membre(s) ?`)) return;
-          MEMBRES = list; if (data.presences) { PRESENCES = data.presences; sauvegarderPresences(); }
+          MEMBRES = list.map(m => ({ ...m, signature: m.signature || '' }));
+          if (data.presences) { PRESENCES = data.presences; sauvegarderPresences(); }
           sauvegarder(); afficherMembres();
           if (sbClient && navigator.onLine) await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
           alert('✅ Restauration terminée !');
@@ -1461,7 +1621,7 @@
             const tel = String(r['Téléphone'] || r['tel'] || '').trim();
             const numWa = nettoyerNumCI(tel);
             if (!nom || numWa.length < 8 || MEMBRES.some(m => m.numWa === numWa)) return;
-            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms: String(r['Prénoms'] || r['prenoms'] || '').trim(), tel, numWa, email: String(r['Email'] || '').trim(), cni: String(r['CNI'] || '').trim(), role: String(r['Fonction'] || r['Poste'] || 'Membre').trim(), statut: String(r['Statut'] || 'Actif').trim(), zone: String(r['Localité'] || '').trim(), cotisation: String(r['Cotisation'] || '').trim(), autresDocs: '', photo: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
+            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms: String(r['Prénoms'] || r['prenoms'] || '').trim(), tel, numWa, email: String(r['Email'] || '').trim(), cni: String(r['CNI'] || '').trim(), role: String(r['Fonction'] || r['Poste'] || 'Membre').trim(), statut: String(r['Statut'] || 'Actif').trim(), zone: String(r['Localité'] || '').trim(), cotisation: String(r['Cotisation'] || '').trim(), autresDocs: '', photo: '', signature: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
             MEMBRES.push(obj); nouveaux.push(obj);
           });
           sauvegarder(); afficherMembres();
@@ -1473,12 +1633,12 @@
     }
     function exporterExcel() {
       if (MEMBRES.length === 0 || typeof XLSX === 'undefined') return;
-      const ws = XLSX.utils.json_to_sheet(MEMBRES.map(m => ({ 'Nom': m.nom, 'Prénoms': m.prenoms, 'Statut': m.statut || 'Actif', 'Téléphone': m.tel, 'Email': m.email, 'CNI': m.cni || '', 'Fonction': m.role, 'Localité': m.zone, 'Cotisation': m.cotisation || '' })));
+      const ws = XLSX.utils.json_to_sheet(MEMBRES.map(m => ({ 'Nom': m.nom, 'Prénoms': m.prenoms, 'Statut': m.statut || 'Actif', 'Téléphone': m.tel, 'Email': m.email, 'CNI': m.cni || '', 'Fonction': m.role, 'Localité': m.zone, 'Cotisation': m.cotisation || '', 'Signé': m.signature ? 'Oui' : 'Non' })));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Membres PACT');
       XLSX.writeFile(wb, 'Repertoire_PACT_Tchologo.xlsx');
     }
 
-    initPinCheck(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+    initPinCheck(); initSignaturePad(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
     majStats(); afficherMembres(); afficherLogs(); restaurerDepuisIDBSiBesoin();
 
     // --- ENREGISTREMENT RELATIF DU SERVICE WORKER POUR /PACT-SECRET/ ---
