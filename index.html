@@ -1125,8 +1125,30 @@
     }
     function exporterExcel() {
       if (MEMBRES.length === 0 || typeof XLSX === 'undefined') return;
-      const ws = XLSX.utils.json_to_sheet(MEMBRES.map(m => ({ 'Nom': m.nom, 'Prénoms': m.prenoms, 'Statut': m.statut || 'Actif', 'Téléphone': m.tel, 'Email': m.email, 'CNI': m.cni || '', 'Fonction': m.role, 'Localité': m.zone, 'Cotisation': m.cotisation || '', 'Signé': m.signature ? 'Oui' : 'Non' })));
-      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Membres PACT'); XLSX.writeFile(wb, 'Repertoire_PACT_Tchologo.xlsx');
+      const rows = MEMBRES.map(m => ({
+        'Nom': m.nom,
+        'Prénoms': m.prenoms,
+        'Statut': m.statut || 'Actif',
+        'Téléphone': m.tel,
+        'Email': m.email,
+        'CNI': m.cni || '',
+        'Fonction': m.role,
+        'Localité': m.zone,
+        'Cotisation': m.cotisation || '',
+        'Signé': m.signature ? 'Oui' : 'Non'
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const headers = Object.keys(rows[0]);
+      ws['!cols'] = headers.map(key => {
+        const maxLen = rows.reduce((acc, row) => {
+          const val = row[key] !== null && row[key] !== undefined ? String(row[key]) : '';
+          return Math.max(acc, val.length);
+        }, Math.max(12, key.length));
+        return { wch: Math.min(45, maxLen + 4) };
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Membres PACT');
+      XLSX.writeFile(wb, 'Repertoire_PACT_Tchologo.xlsx');
     }
 
     initPinCheck(); initSignaturePad(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
