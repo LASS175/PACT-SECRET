@@ -230,11 +230,56 @@
       border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; font-weight: 700;
       margin-bottom: 10px; line-height: 1.4; text-align: left;
     }
-    .cam-live-video {
-      width: 100%; max-width: 340px; height: 280px; border-radius: 14px;
-      background: #000; object-fit: cover; border: 3px solid var(--green-dark);
-      display: block; margin: 10px auto;
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      height: 290px;
+      margin: 10px auto;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      border: 3px solid var(--green-dark);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
     }
+    .cam-live-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+    .cam-live-video.mirror { transform: scaleX(-1); }
+    .cam-guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cam-guide-circle {
+      width: 205px;
+      height: 205px;
+      border-radius: 50%;
+      border: 2.5px dashed rgba(250, 204, 21, 0.95);
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.36);
+    }
+    .cam-hint {
+      font-size: 0.73rem;
+      color: var(--green-dark);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .cam-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    .cam-flash.on { opacity: 0.9; }
     .photo-preview-round {
       width: 160px; height: 160px; border-radius: 50%; object-fit: cover;
       border: 3px solid var(--green-dark); display: block; margin: 10px auto; background: #DCE6E1;
@@ -496,7 +541,12 @@
             <button type="button" class="btn-wa btn-sm" style="width:100%;padding:10px;" onclick="document.getElementById('f-photo-gallery').click()">🖼️ Choisir dans la galerie</button>
           </div>
           <div id="cam-live-area" style="display:none;text-align:center;">
-            <video id="cam-video" class="cam-live-video" autoplay playsinline muted></video>
+            <div class="cam-stage">
+              <video id="cam-video" class="cam-live-video" autoplay playsinline muted></video>
+              <div class="cam-guide"><div class="cam-guide-circle"></div></div>
+              <div id="cam-flash" class="cam-flash"></div>
+            </div>
+            <div class="cam-hint">Centrez le visage dans le cercle • Restez bien éclairé</div>
             <div class="row" style="justify-content:center;">
               <button type="button" class="btn-sec btn-sm" onclick="basculerCameraForm()">🔄 Avant / Arrière</button>
               <button type="button" class="btn-primary" onclick="capturerPhotoForm()">📸 Capturer</button>
@@ -848,8 +898,23 @@
     }
     async function lancerFluxVideo() {
       stopperTracksCamera();
-      try { CAM_STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM_FACING }, audio: false }); const v = document.getElementById('cam-video'); v.srcObject = CAM_STREAM; await v.play(); }
-      catch (err) { arreterCameraForm(true); afficherErreurCamera('Autorisez la caméra ou choisissez une photo dans la galerie.'); }
+      const v = document.getElementById('cam-video');
+      if (v) v.classList.toggle('mirror', CAM_FACING === 'user');
+      try {
+        try {
+          CAM_STREAM = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: CAM_FACING }, width: { ideal: 1280 }, height: { ideal: 1280 } },
+            audio: false
+          });
+        } catch (e1) {
+          CAM_STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM_FACING }, audio: false });
+        }
+        v.srcObject = CAM_STREAM;
+        await v.play();
+      } catch (err) {
+        arreterCameraForm(true);
+        afficherErreurCamera('Autorisez la caméra ou choisissez une photo dans la galerie.');
+      }
     }
     function stopperTracksCamera() { if (CAM_STREAM) { CAM_STREAM.getTracks().forEach(t => t.stop()); CAM_STREAM = null; } const v = document.getElementById('cam-video'); if (v) v.srcObject = null; }
     function arreterCameraForm(revenir) {
@@ -857,14 +922,27 @@
       if (revenir) { document.getElementById('cam-preview-area').style.display = FORM_PHOTO_DATA ? 'block' : 'none'; document.getElementById('cam-start-area').style.display = FORM_PHOTO_DATA ? 'none' : 'block'; }
     }
     async function basculerCameraForm() { CAM_FACING = CAM_FACING === 'environment' ? 'user' : 'environment'; await lancerFluxVideo(); }
-    function compresserPhotoCarree(source, width, height) {
-      const minSide = Math.min(width, height), outSize = Math.min(600, minSide), canvas = document.createElement('canvas'); canvas.width = outSize; canvas.height = outSize;
-      canvas.getContext('2d').drawImage(source, (width - minSide) / 2, (height - minSide) / 2, minSide, minSide, 0, 0, outSize, outSize);
-      let quality = 0.8, dataUrl = canvas.toDataURL('image/jpeg', quality);
+    function compresserPhotoCarree(source, width, height, mirror = false) {
+      const minSide = Math.min(width, height), outSize = Math.min(600, minSide), canvas = document.createElement('canvas');
+      canvas.width = outSize; canvas.height = outSize;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      if (mirror) { ctx.translate(outSize, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(source, (width - minSide) / 2, (height - minSide) / 2, minSide, minSide, 0, 0, outSize, outSize);
+      let quality = 0.85, dataUrl = canvas.toDataURL('image/jpeg', quality);
       while (tailleBase64Ko(dataUrl) > 300 && quality > 0.3) { quality = Number((quality - 0.1).toFixed(2)); dataUrl = canvas.toDataURL('image/jpeg', quality); }
       return dataUrl;
     }
-    function capturerPhotoForm() { const v = document.getElementById('cam-video'); if (!v || !v.videoWidth) return; FORM_PHOTO_DATA = compresserPhotoCarree(v, v.videoWidth, v.videoHeight); stopperTracksCamera(); afficherApercuPhotoForm(FORM_PHOTO_DATA); }
+    function capturerPhotoForm() {
+      const v = document.getElementById('cam-video');
+      if (!v || !v.videoWidth) return;
+      const flash = document.getElementById('cam-flash');
+      if (flash) { flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 140); }
+      FORM_PHOTO_DATA = compresserPhotoCarree(v, v.videoWidth, v.videoHeight, CAM_FACING === 'user');
+      stopperTracksCamera();
+      afficherApercuPhotoForm(FORM_PHOTO_DATA);
+    }
     function afficherApercuPhotoForm(dataUrl) {
       document.getElementById('f-photo-preview').src = dataUrl; document.getElementById('photo-size-info').textContent = `Photo prête • ${tailleBase64Ko(dataUrl)} Ko`;
       document.getElementById('cam-start-area').style.display = 'none'; document.getElementById('cam-live-area').style.display = 'none'; document.getElementById('cam-preview-area').style.display = 'block';
@@ -877,7 +955,7 @@
     }
     function traiterFichierPhoto(e) {
       const file = e.target.files && e.target.files[0]; if (!file) return; const reader = new FileReader();
-      reader.onload = (evt) => { const img = new Image(); img.onload = () => { FORM_PHOTO_DATA = compresserPhotoCarree(img, img.width, img.height); afficherApercuPhotoForm(FORM_PHOTO_DATA); }; img.src = evt.target.result; };
+      reader.onload = (evt) => { const img = new Image(); img.onload = () => { FORM_PHOTO_DATA = compresserPhotoCarree(img, img.width, img.height, false); afficherApercuPhotoForm(FORM_PHOTO_DATA); }; img.src = evt.target.result; };
       reader.readAsDataURL(file); e.target.value = '';
     }
 
