@@ -1225,8 +1225,19 @@
     }
 
     function alerterTousUnClic() {
-      const msg = document.getElementById('wa-message').value.trim(); if (!msg || MEMBRES.length === 0) return;
-      ajouterLog(`Alerte SMS groupée (${MEMBRES.length})`, msg); window.location.href = `sms:${MEMBRES.map(m => '+' + m.numWa).join(',')}?body=${encodeURIComponent(msg)}`;
+      const msg = (document.getElementById('wa-message').value || '').trim();
+      console.log('[ALERTER TOUS] Clic détecté | Membres:', MEMBRES.length, '| Message:', msg);
+      if (!msg) return alert('⚠️ Écris d’abord un message dans la zone de texte (ou clique sur un modèle ci-dessus).');
+      if (MEMBRES.length === 0) return alert('⚠️ Aucun membre inscrit dans le répertoire.');
+      const numeros = MEMBRES.map(m => '+' + m.numWa).filter(n => n.length > 8);
+      console.log('[ALERTER TOUS] Numéros valides:', numeros);
+      if (numeros.length === 0) return alert('⚠️ Aucun numéro de téléphone valide trouvé.');
+      ajouterLog(`Alerte SMS groupée (${numeros.length})`, msg);
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const sep = isIOS ? ',' : ';';
+      const urlSms = `sms:${numeros.join(sep)}?body=${encodeURIComponent(msg)}`;
+      console.log('[ALERTER TOUS] Ouverture SMS:', urlSms);
+      window.location.href = urlSms;
     }
     function genererBilanParticipationIA() {
       const lignes = MEMBRES.map(m => ({ m, s: calculerParticipationMembre(m.id) })).sort((a, b) => (b.s.pct ?? -1) - (a.s.pct ?? -1))
@@ -1281,9 +1292,48 @@
       if (navigator.canShare && navigator.canShare({ files: [SELECTED_MEDIA_FILE] })) { try { await navigator.share({ files: [SELECTED_MEDIA_FILE], title: 'PACT', text }); return; } catch (e) {} }
       if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); alert('Texte copié : ouvrez WhatsApp et partagez le média.');
     }
-    function demarrerEnvoiRapide() { if (!verifierConnexion('WhatsApp') || MEMBRES.length === 0) return; QUEUE = [...MEMBRES]; QUEUE_INDEX = 0; document.getElementById('queue-box').style.display = 'block'; majQueueStatus(); }
-    function majQueueStatus() { const box = document.getElementById('queue-status'); if (QUEUE_INDEX >= QUEUE.length) { box.innerHTML = '✅ <strong>Tous traités !</strong>'; return; } const cur = QUEUE[QUEUE_INDEX]; box.innerHTML = `Envoi <strong>${QUEUE_INDEX + 1}/${QUEUE.length}</strong> → <strong>${escapeHTML(cur.nom)} ${escapeHTML(cur.prenoms)}</strong>`; }
-    function envoyerSuivantQueue() { if (QUEUE_INDEX >= QUEUE.length) return fermerQueue(); const cur = QUEUE[QUEUE_INDEX]; window.open(`https://wa.me/${cur.numWa}?text=${encodeURIComponent(document.getElementById('wa-message').value.trim())}`, '_blank'); QUEUE_INDEX++; majQueueStatus(); }
+    function demarrerEnvoiRapide() {
+      const msg = (document.getElementById('wa-message').value || '').trim();
+      console.log('[WHATSAPP QUEUE] Clic détecté | Membres:', MEMBRES.length, '| Message:', msg);
+      if (!msg) return alert('⚠️ Écris d’abord un message dans la zone de texte (ou clique sur un modèle ci-dessus).');
+      if (MEMBRES.length === 0) return alert('⚠️ Aucun membre inscrit dans le répertoire.');
+      if (!verifierConnexion('WhatsApp')) return;
+      QUEUE = [...MEMBRES];
+      QUEUE_INDEX = 0;
+      const box = document.getElementById('queue-box');
+      if (box) {
+        box.style.display = 'block';
+        majQueueStatus();
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        console.log('[WHATSAPP QUEUE] File démarrée avec', QUEUE.length, 'membre(s)');
+      } else {
+        console.error('[WHATSAPP QUEUE] Élément #queue-box introuvable !');
+      }
+    }
+    function majQueueStatus() {
+      const box = document.getElementById('queue-status');
+      if (!box) return;
+      if (QUEUE_INDEX >= QUEUE.length) {
+        box.innerHTML = '✅ <strong>Tous les membres ont été traités !</strong>';
+        return;
+      }
+      const cur = QUEUE[QUEUE_INDEX];
+      box.innerHTML = `Envoi <strong>${QUEUE_INDEX + 1}/${QUEUE.length}</strong> → <strong>${escapeHTML(cur.nom)} ${escapeHTML(cur.prenoms)}</strong> (${escapeHTML(cur.tel)})`;
+    }
+    function envoyerSuivantQueue() {
+      console.log('[WHATSAPP SUIVANT] Index:', QUEUE_INDEX, '/', QUEUE.length);
+      if (QUEUE_INDEX >= QUEUE.length) return fermerQueue();
+      const msg = (document.getElementById('wa-message').value || '').trim();
+      if (!msg) return alert('⚠️ Le message est vide.');
+      const cur = QUEUE[QUEUE_INDEX];
+      ajouterLog(`WhatsApp (${cur.nom} ${cur.prenoms})`, msg);
+      const url = `https://wa.me/${cur.numWa}?text=${encodeURIComponent(msg)}`;
+      console.log('[WHATSAPP SUIVANT] Ouverture URL:', url);
+      const win = window.open(url, '_blank');
+      if (!win) window.location.href = url;
+      QUEUE_INDEX++;
+      majQueueStatus();
+    }
     function fermerQueue() { document.getElementById('queue-box').style.display = 'none'; QUEUE = []; QUEUE_INDEX = 0; }
 
     function sauvegarderJSON() {
