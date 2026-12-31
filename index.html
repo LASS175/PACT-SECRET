@@ -703,10 +703,57 @@
       return { id: Number(r.id), nom: r.nom, prenoms: r.prenoms, tel: r.tel, numWa: r.num_wa, email: r.email || '', cni: r.cni || '', role: r.role || 'Membre', statut: r.statut || 'Actif', zone: r.zone || '', cotisation: r.cotisation || '', autresDocs: r.autres_docs || '', photo: r.photo || '', signature: r.signature || '', dateAjout: r.date_ajout || '' };
     }
 
-    async function cloudUpsertMembre(m) { if (!sbClient || !navigator.onLine) return; try { await sbClient.from('pact_membres').upsert(membreVersDB(m), { onConflict: 'id' }); } catch (e) {} }
-    async function cloudDeleteMembre(id) { if (!sbClient || !navigator.onLine) return; try { await sbClient.from('pact_membres').delete().eq('id', id); } catch (e) {} }
-    async function cloudUpsertPresence(date) { if (!sbClient || !navigator.onLine) return; try { await sbClient.from('pact_presences').upsert({ date_reunion: date, data: PRESENCES[date] || {}, updated_at: new Date().toISOString() }, { onConflict: 'date_reunion' }); } catch (e) {} }
-    async function cloudInsertLog(entry) { if (!sbClient || !navigator.onLine) return; try { await sbClient.from('pact_logs').insert({ date_log: entry.date, canal: entry.canal, extrait: entry.extrait }); } catch (e) {} }
+    async function cloudUpsertMembre(m) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_membres')
+          .upsert(membreVersDB(m), { onConflict: 'id' });
+        if (error) {
+          console.error('Erreur Supabase upsert membre:', error);
+          alert('⚠️ Enregistrement local OK, mais erreur Cloud Supabase :\n' + error.message);
+        }
+      } catch (e) {
+        console.error('Erreur réseau Supabase:', e);
+        alert('⚠️ Erreur réseau lors de l’envoi vers Supabase. La fiche reste sauvegardée sur votre téléphone.');
+      }
+    }
+
+    async function cloudDeleteMembre(id) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_membres')
+          .delete()
+          .eq('id', id);
+        if (error) {
+          console.error('Erreur Supabase delete membre:', error);
+          alert('⚠️ Erreur lors de la suppression sur Supabase :\n' + error.message);
+        }
+      } catch (e) {
+        console.error('Erreur réseau delete Supabase:', e);
+      }
+    }
+
+    async function cloudUpsertPresence(date) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_presences')
+          .upsert({ date_reunion: date, data: PRESENCES[date] || {}, updated_at: new Date().toISOString() }, { onConflict: 'date_reunion' });
+        if (error) console.error('Erreur Supabase présence:', error);
+      } catch (e) {}
+    }
+
+    async function cloudInsertLog(entry) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_logs')
+          .insert({ date_log: entry.date, canal: entry.canal, extrait: entry.extrait });
+        if (error) console.error('Erreur Supabase log:', error);
+      } catch (e) {}
+    }
 
     async function synchroniserCloud(afficherAlerte = false) {
       if (!sbClient) { if (afficherAlerte) alert('Module Supabase non chargé.'); return; }
@@ -719,8 +766,11 @@
           sbClient.from('pact_logs').select('*').order('id', { ascending: false }).limit(50)
         ]);
 
-        // 1. Fusion intelligente des MEMBRES (ne jamais écraser une fiche hors-ligne)
-        if (!resM.error && Array.isArray(resM.data)) {
+        // 1. Fusion intelligente des MEMBRES (protège photo, signature et fiches locales)
+        if (resM.error) {
+          console.error('Erreur lecture pact_membres:', resM.error);
+          if (afficherAlerte) alert('⚠️ Erreur lecture Supabase (pact_membres) :\n' + resM.error.message);
+        } else if (Array.isArray(resM.data)) {
           const cloudMap = new Map();
           resM.data.forEach(r => cloudMap.set(Number(r.id), dbVersMembre(r)));
 
@@ -735,9 +785,17 @@
               aEnvoyerCloud.push(localM);
             } else {
               const merged = { ...cloudM };
-              if (!merged.signature && localM.signature) merged.signature = localM.signature;
-              if (!merged.photo && localM.photo) merged.photo = localM.photo;
+              let majCloudNecessaire = false;
+              if (!merged.signature && localM.signature) {
+                merged.signature = localM.signature;
+                majCloudNecessaire = true;
+              }
+              if (!merged.photo && localM.photo) {
+                merged.photo = localM.photo;
+                majCloudNecessaire = true;
+              }
               mergedMap.set(id, merged);
+              if (majCloudNecessaire) aEnvoyerCloud.push(merged);
             }
           });
 
@@ -745,7 +803,13 @@
           sauvegarder();
 
           if (aEnvoyerCloud.length > 0) {
-            await sbClient.from('pact_membres').upsert(aEnvoyerCloud.map(membreVersDB), { onConflict: 'id' });
+            const { error: upErr } = await sbClient
+              .from('pact_membres')
+              .upsert(aEnvoyerCloud.map(membreVersDB), { onConflict: 'id' });
+            if (upErr) {
+              console.error('Erreur envoi membres vers Supabase:', upErr);
+              if (afficherAlerte) alert('⚠️ Erreur envoi vers Supabase :\n' + upErr.message);
+            }
           }
         }
 
@@ -792,6 +856,7 @@
         majStats(); afficherMembres(); afficherPresences(); afficherLogs();
         if (afficherAlerte) alert('✅ Synchronisation intelligente avec Supabase terminée !');
       } catch (err) {
+        console.error('Erreur synchronisationCloud:', err);
         if (afficherAlerte) alert('⚠️ Erreur lors de la synchronisation. Vos données locales restent intactes.');
       } finally { if (btn) btn.textContent = '🔄 Sync'; }
     }
