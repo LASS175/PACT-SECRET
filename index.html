@@ -1,342 +1,1799 @@
-const EXPORT_DOC_TYPE_KEY = 'pact_secret_export_doc_type_v1';
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14532D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PACT" />
+  <title>PACT — Plate-forme d'Actions Citoyennes du Tchologo</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link id="apple-icon" rel="apple-touch-icon" href="Logo_pact.jpg" />
+  <link rel="icon" type="image/jpeg" href="Logo_pact.jpg" />
+  <style>
+    :root {
+      --bg: #D1E7DC;
+      --card: #F4F9F6;
+      --card-2: #DCEBE3;
+      --green-dark: #14532D;
+      --green-mid: #166534;
+      --green-soft: #E5F1EA;
+      --green-hover: #CEE4D7;
+      --yellow: #facc15;
+      --yellow-dark: #eab308;
+      --text: #0F172A;
+      --muted: #3F554B;
+      --border: #A8C7B6;
+      --wa: #16a34a;
+      --mail: #7e22ce;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --radius: 14px;
+    }
 
-function sauvegarderTypeDocExport(typeDoc) {
-  try { localStorage.setItem(EXPORT_DOC_TYPE_KEY, typeDoc); } catch (e) {}
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0F3D24 0%, #14532D 18%, #C6E2D3 50%, #14532D 82%, #0F3D24 100%);
+      background-attachment: fixed;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      padding-bottom: 48px;
+    }
 
-function chargerTypeDocExport() {
-  let typeDoc = 'repertoire';
-  try { typeDoc = localStorage.getItem(EXPORT_DOC_TYPE_KEY) || 'repertoire'; } catch (e) {}
-  if (!['repertoire', 'cotisations', 'facture', 'lettre'].includes(typeDoc)) typeDoc = 'repertoire';
-  const sel = document.getElementById('export-doc-type-select');
-  if (sel) sel.value = typeDoc;
-  return typeDoc;
-}
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 12px; }
 
-function obtenirTypeDocExport() {
-  const sel = document.getElementById('export-doc-type-select');
-  return sel ? sel.value : chargerTypeDocExport();
-}
+    #update-banner {
+      display: none;
+      background: linear-gradient(135deg, #14532D, #166534);
+      color: #FFFFFF;
+      border-bottom: 3px solid var(--yellow);
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 10000;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    }
 
-function calculerCotisationsDocument() {
-  const lignes = MEMBRES.map((m, i) => {
-    const due = extraireMontantBrut(m.cotisation);
-    const payeRaw = (m.cotisationPayee !== undefined && m.cotisationPayee !== null && m.cotisationPayee !== '')
-      ? extraireMontantBrut(m.cotisationPayee)
-      : (String(m.cotisation || '').toLowerCase().includes('à jour') || String(m.cotisation || '').toLowerCase().includes('a jour') ? due : 0);
-    const paye = Math.max(0, payeRaw);
-    const reste = Math.max(0, due - paye);
-    const statut = reste === 0 && due > 0 ? 'À jour' : (paye > 0 ? 'Partiel' : 'En retard');
-    const periode = m.periodeCotisation || new Date().toISOString().slice(0, 7);
-    return { index: i + 1, m, periode, due, paye, reste, statut };
-  });
-  const totalDu = lignes.reduce((acc, l) => acc + l.due, 0);
-  const totalPaye = lignes.reduce((acc, l) => acc + l.paye, 0);
-  const totalReste = lignes.reduce((acc, l) => acc + l.reste, 0);
-  const tauxRecouvrement = totalDu > 0 ? ((totalPaye / totalDu) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
-  return { lignes, totalDu, totalPaye, totalReste, tauxRecouvrement };
-}
+    #pin-overlay, .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); z-index: 9999;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .pin-card, .modal-card {
+      background: var(--card); border: 2px solid var(--green-dark); border-radius: 20px;
+      padding: 22px; max-width: 420px; width: 100%; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      color: var(--text);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .pin-card input {
+      text-align: center; font-size: 1.6rem; letter-spacing: 8px; font-weight: 900;
+      margin: 14px 0;
+    }
 
-function exporterCSV() {
-  if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-  const typeDoc = obtenirTypeDocExport();
-  const escCSV = (v) => {
-    const s = String(v ?? '').replace(/"/g, '""');
-    return (s.includes(';') || s.includes('"') || s.includes('\n')) ? `"${s}"` : s;
-  };
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: linear-gradient(135deg, #0F172A 0%, #14532D 100%);
+      border-bottom: 4px solid var(--yellow);
+      padding: 14px 0;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.35);
+    }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-box {
+      width: 60px; height: 60px; border-radius: 14px; background: #0B1220;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--yellow); box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      flex-shrink: 0; overflow: hidden; padding: 3px;
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+    .brand h1 { font-size: 1.15rem; color: #FFFFFF; }
+    .brand p { font-size: 0.76rem; color: #E2E8F0; margin-top: 2px; }
 
-  let lines = [];
-  if (typeDoc === 'cotisations') {
-    const { lignes } = calculerCotisationsDocument();
-    lines.push(['N°', 'Nom du membre', 'Période', 'Cotisation due', 'Payé', 'Reste', 'Statut'].join(';'));
-    lignes.forEach(l => {
-      lines.push([l.index, `${l.m.nom} ${l.m.prenoms}`.trim(), l.periode, l.due, l.paye, l.reste, l.statut].map(escCSV).join(';'));
-    });
-  } else if (typeDoc === 'facture') {
-    const { lignes } = calculerTotauxDocument();
-    lines.push(['N°', 'Désignation', 'Qté', 'PU', 'Total'].join(';'));
-    lignes.forEach(l => {
-      lines.push([l.index, `${l.m.nom} ${l.m.prenoms} — ${l.m.role || 'Membre'}`.trim(), l.qte, l.pu, l.total].map(escCSV).join(';'));
-    });
-  } else if (typeDoc === 'lettre') {
-    lines.push(['N°', 'Nom', 'Fonction', 'Téléphone'].join(';'));
-    MEMBRES.forEach((m, i) => lines.push([i + 1, `${m.nom} ${m.prenoms}`.trim(), m.role || '', m.tel || ''].map(escCSV).join(';')));
-  } else {
-    lines.push(['N°', 'Nom', 'Fonction', 'Profession', 'Statut', 'Téléphone'].join(';'));
-    MEMBRES.forEach((m, i) => {
-      lines.push([i + 1, `${m.nom} ${m.prenoms}`.trim(), m.role || '', m.profession || '', m.statut || 'Actif', m.tel || ''].map(escCSV).join(';'));
-    });
-  }
+    .net-badge {
+      font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .net-on { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
+    .net-off { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
 
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nomFichierExport('csv');
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 300);
-}
+    .export-bar {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      background: rgba(255,255,255,0.12); padding: 4px 8px; border-radius: 10px;
+      border: 1px solid rgba(250, 204, 21, 0.5);
+    }
+    .export-bar select {
+      width: auto; padding: 6px 8px; font-size: 0.74rem; font-weight: 800;
+      background: #FFFFFF; color: var(--green-dark); border: 1px solid var(--yellow);
+      border-radius: 8px; cursor: pointer;
+    }
 
-function exporterExcel() {
-  if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-  if (typeof XLSX === 'undefined') return alert('Module Excel non chargé (vérifiez votre connexion Internet).');
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
+    .tab-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 11px 6px; border-radius: 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1);
+    }
+    .tab-btn.active {
+      background: var(--green-dark); color: #FFFFFF; border-color: var(--yellow);
+      box-shadow: 0 4px 12px rgba(20, 83, 45, 0.35);
+    }
 
-  const typeDoc = obtenirTypeDocExport();
-  const dateJour = new Date().toLocaleDateString('fr-FR');
-  const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const wb = XLSX.utils.book_new();
-  let aoa = [];
-  let ws;
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+    }
+    .card-title {
+      font-size: 0.98rem; font-weight: 800; color: var(--green-dark);
+      margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
 
-  if (typeDoc === 'repertoire' || typeDoc === 'lettre') {
-    const titre = typeDoc === 'lettre' ? 'PACT-SECRET — PV / Document officiel' : 'PACT-SECRET — Répertoire officiel des membres';
-    aoa = [
-      [titre],
-      [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', '', `Total : ${MEMBRES.length} membres`],
-      [],
-      ['N°', 'Nom', 'Fonction', 'Profession', 'Statut', 'Téléphone']
-    ];
-    MEMBRES.forEach((m, i) => {
-      aoa.push([i + 1, `${m.nom} ${m.prenoms}`.trim(), m.role || '', m.profession || '', m.statut || 'Actif', m.tel || '']);
-    });
-    const endRow = 4 + MEMBRES.length;
-    aoa.push([], ['Total', `${MEMBRES.length} membres`, '', '', '', '']);
-    ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-    ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 24 }, { wch: 22 }, { wch: 16 }, { wch: 18 }];
-    ws['!autofilter'] = { ref: `A4:F${endRow}` };
-    ws['!freeze'] = { xSplit: 0, ySplit: 4 };
-  } else if (typeDoc === 'cotisations') {
-    const { lignes, totalDu, totalPaye, totalReste } = calculerCotisationsDocument();
-    aoa = [
-      ['PACT-SECRET — État des cotisations'],
-      [`N° : ${numDoc}`, '', '', `Date : ${dateJour}`, '', '', ''],
-      [],
-      ['N°', 'Nom du membre', 'Période', 'Cotisation due', 'Payé', 'Reste', 'Statut']
-    ];
-    const startRow = 5;
-    lignes.forEach((l, i) => {
-      const r = startRow + i;
-      aoa.push([l.index, `${l.m.nom} ${l.m.prenoms}`.trim(), l.periode, l.due, l.paye, { t: 'n', f: `D${r}-E${r}`, v: l.reste }, l.statut]);
-    });
-    const endRow = startRow + lignes.length - 1;
-    const totRow = endRow + 2;
-    aoa.push(
-      [],
-      ['', 'TOTAUX', '', { t: 'n', f: `SUM(D${startRow}:D${endRow})`, v: totalDu }, { t: 'n', f: `SUM(E${startRow}:E${endRow})`, v: totalPaye }, { t: 'n', f: `SUM(F${startRow}:F${endRow})`, v: totalReste }, ''],
-      ['', 'Taux de recouvrement', '', { t: 'n', f: `IF(D${totRow}>0,E${totRow}/D${totRow},0)`, v: totalDu > 0 ? totalPaye / totalDu : 0 }, '', '', '']
-    );
-    ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
-    ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
-    ws['!autofilter'] = { ref: `A4:G${endRow}` };
-    ws['!freeze'] = { xSplit: 0, ySplit: 4 };
-    for (let r = startRow; r <= totRow; r++) {
-      ['D', 'E', 'F'].forEach(col => {
-        const ref = `${col}${r}`;
-        if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '# ##0';
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat {
+      background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--yellow);
+      border-radius: 12px; padding: 12px; text-align: center;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+    }
+    .stat .num { font-size: 1.45rem; font-weight: 900; color: var(--green-dark); }
+    .stat .lbl { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+
+    .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid-filter { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 9px; }
+    @media (max-width: 680px) { .grid-form, .grid-filter { grid-template-columns: 1fr; } }
+
+    .form-section-box {
+      background: #E5F1EA; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-top: 10px; margin-bottom: 12px;
+    }
+    .form-section-title {
+      font-size: 0.84rem; font-weight: 800; color: var(--green-dark); margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .field-label { display: block; font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+
+    input, select, textarea {
+      width: 100%; background: #FDFEFE; color: var(--text);
+      border: 1px solid #9CBBA9; border-radius: 10px;
+      padding: 10px 12px; font-size: 0.88rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--green-dark);
+      box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.16);
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button, .btn {
+      border: none; border-radius: 10px; padding: 9px 13px;
+      font-weight: 800; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--green-dark); color: #FFFFFF; }
+    .btn-yellow { background: var(--yellow); color: var(--green-dark); }
+    .btn-wa { background: var(--wa); color: #FFFFFF; }
+    .btn-call { background: #0284c7; color: #FFFFFF; }
+    .btn-mail { background: var(--mail); color: #FFFFFF; }
+    .btn-alert { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; }
+    .btn-sec { background: #FDFEFE; color: var(--text); border: 1px solid #9CBBA9; }
+    .btn-danger { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .btn-sm { padding: 6px 10px; font-size: 0.72rem; }
+    .btn-icon { padding: 7px 9px; font-size: 0.78rem; }
+
+    .table-wrap {
+      width: 100%; overflow-x: auto; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .members-table { width: 100%; border-collapse: collapse; min-width: 900px; background: var(--card); }
+    .members-table thead th {
+      background: var(--green-dark); color: #FFFFFF; font-weight: 800;
+      text-align: left; padding: 12px 12px; font-size: 0.78rem;
+      text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+    }
+    .members-table tbody tr { background: var(--card); border-bottom: 1px solid #CFE0D6; transition: background 0.15s ease; }
+    .members-table tbody tr:nth-child(even) { background: var(--green-soft); }
+    .members-table tbody tr:hover { background: var(--green-hover); }
+    .members-table tbody td { padding: 11px 12px; font-size: 0.82rem; color: var(--text); vertical-align: middle; }
+
+    .member-left { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .member-avatar {
+      width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--green-dark); background: var(--green-dark);
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 0.88rem; font-weight: 900; color: #fff; text-transform: uppercase;
+    }
+    .member-name { font-size: 0.9rem; font-weight: 800; color: #0F172A; }
+    .member-name:hover { color: var(--green-dark); text-decoration: underline; }
+    .statut-badge { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .statut-actif { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
+    .statut-bureau { background: #FEF9C3; color: #854D0E; border: 1px solid #FDE047; }
+    .statut-suspendu { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .member-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
+    .table-actions { display: flex; flex-wrap: nowrap; gap: 5px; align-items: center; }
+
+    #sig-canvas {
+      width: 100%; height: 170px; background: #0B1220;
+      border: 2px solid var(--yellow); border-radius: 12px;
+      display: block; cursor: crosshair; touch-action: none;
+    }
+    .sig-thumb {
+      width: 110px; height: 46px; object-fit: contain; background: #0B1220;
+      border: 1px solid var(--yellow); border-radius: 8px; padding: 2px; display: block;
+    }
+    .sig-empty { font-size: 0.72rem; color: var(--muted); font-style: italic; }
+
+    .cam-error-box {
+      display: none; background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;
+      border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; font-weight: 700;
+      margin-bottom: 10px; line-height: 1.4; text-align: left;
+    }
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      height: 290px;
+      margin: 10px auto;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      border: 3px solid var(--green-dark);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    }
+    .cam-live-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+    .cam-live-video.mirror { transform: scaleX(-1); }
+    .cam-guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cam-guide-circle {
+      width: 205px;
+      height: 205px;
+      border-radius: 50%;
+      border: 2.5px dashed rgba(250, 204, 21, 0.95);
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.36);
+    }
+    .cam-hint {
+      font-size: 0.73rem;
+      color: var(--green-dark);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .cam-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    .cam-flash.on { opacity: 0.9; }
+    .photo-preview-round {
+      width: 160px; height: 160px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--green-dark); display: block; margin: 10px auto; background: #DCE6E1;
+    }
+    .photo-size-info { text-align: center; font-size: 0.72rem; color: var(--green-dark); font-weight: 700; margin-bottom: 8px; }
+
+    .fiche-header {
+      display: flex; align-items: center; gap: 14px; text-align: left;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .fiche-details { text-align: left; font-size: 0.84rem; line-height: 1.75; }
+    .fiche-details strong { color: var(--green-dark); }
+
+    .part-badge {
+      font-size: 0.7rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .part-high { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
+    .part-mid { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .part-low { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .part-none { background: #E2ECE7; color: #475569; border: 1px solid #B7C9C0; }
+
+    .pres-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--border); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+    }
+    .pres-row:nth-child(even) { background: var(--green-soft); }
+    .pres-btns { display: flex; gap: 5px; }
+    .pres-btn {
+      padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; border: 1px solid #9CBBA9;
+      background: #FDFEFE; color: var(--muted); cursor: pointer; font-weight: 700;
+    }
+    .pres-btn.active-P { background: var(--ok); color: #FFFFFF; border-color: var(--ok); }
+    .pres-btn.active-A { background: var(--danger); color: #FFFFFF; border-color: var(--danger); }
+    .pres-btn.active-E { background: var(--warn); color: #FFFFFF; border-color: var(--warn); }
+
+    .log-item {
+      background: #E5F1EA; border: 1px solid var(--border); border-left: 4px solid var(--green-dark);
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 0.76rem; line-height: 1.4;
+    }
+    .log-meta { color: var(--green-dark); font-weight: 800; font-size: 0.7rem; }
+
+    .tpl-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tpl-btn {
+      background: var(--green-soft); color: var(--green-dark); border: 1px solid #86EFAC;
+      padding: 6px 11px; font-size: 0.74rem; border-radius: 999px; cursor: pointer; font-weight: 700;
+    }
+
+    .online-note {
+      font-size: 0.76rem; color: #92400E; background: #FEF3C7; border: 1px solid #FCD34D;
+      border-radius: 10px; padding: 9px 11px; margin-bottom: 10px;
+    }
+
+    .sub-box { background: #E5F1EA; border: 1px dashed #7FA18F; border-radius: 12px; padding: 12px; margin-top: 14px; }
+    .sub-box h3 { font-size: 0.88rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    #media-preview, #doc-preview { margin-top: 8px; text-align: center; }
+    #media-preview img, #media-preview video, #doc-preview img { max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--border); }
+    .media-filename { font-size: 0.76rem; color: var(--green-dark); font-weight: 700; margin-top: 6px; word-break: break-all; }
+
+    .toolbar-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+    footer {
+      text-align: center; font-size: 0.8rem; color: #E2E8F0;
+      background: linear-gradient(135deg, #0F172A 0%, #14532D 100%);
+      border-top: 3px solid var(--yellow); border-radius: 14px;
+      padding: 16px 14px; margin-top: 24px; line-height: 1.65;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+    }
+    footer strong { color: #FFFFFF; }
+    footer .author { color: var(--yellow); font-weight: 900; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+  <div id="update-banner">
+    <span>🔄 Nouvelle version disponible ! </span>
+    <button type="button" class="btn-yellow btn-sm" style="margin-left:8px;" onclick="appliquerMiseAJour()">Actualiser</button>
+  </div>
+
+  <div id="backup-reminder-banner" style="display:none;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;padding:9px 14px;text-align:center;font-size:0.82rem;font-weight:700;">
+    <span id="backup-reminder-text">💾 Pensez à faire une sauvegarde Backup (.json) de vos données.</span>
+    <button type="button" class="btn-primary btn-sm" style="margin-left:8px;" onclick="sauvegarderJSON()">💾 Faire un Backup</button>
+    <button type="button" class="btn-sec btn-sm" style="margin-left:4px;" onclick="masquerRappelBackup()">Plus tard</button>
+  </div>
+
+  <div id="install-modal" class="modal-overlay" onclick="if(event.target===this) fermerModalInstall()">
+    <div class="modal-card">
+      <div class="logo-box" style="margin:0 auto 12px;width:72px;height:72px;background:#0B1220;">
+        <img src="Logo_pact.jpg" alt="Logo PACT" />
+      </div>
+      <h2 style="color:var(--green-dark);font-size:1.08rem;margin-bottom:8px;">📲 Installer PACT sur l'écran</h2>
+      <div id="install-guide-text" style="text-align:left;font-size:0.84rem;line-height:1.65;color:var(--text);"></div>
+      <div class="row" style="justify-content:center;margin-top:16px;">
+        <button type="button" class="btn-primary" onclick="fermerModalInstall()">Compris</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pin-overlay">
+    <div class="pin-card">
+      <div class="logo-box" style="margin:0 auto 12px;width:82px;height:82px;background:#0B1220;"><img src="Logo_pact.jpg" alt="Logo PACT" /></div>
+      <h2 style="color:var(--green-dark);font-size:1.1rem;">🔒 Accès Secrétariat</h2>
+      <p style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Entrez votre code PIN à 4 chiffres</p>
+      <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" onkeyup="if(event.key==='Enter') verifierPin()" />
+      <button class="btn-primary" style="width:100%;" onclick="verifierPin()">Déverrouiller</button>
+    </div>
+  </div>
+
+  <div id="fiche-modal" class="modal-overlay" onclick="if(event.target===this) fermerFicheMembre()">
+    <div class="modal-card">
+      <div id="fiche-content"></div>
+      <div class="row" style="justify-content:center;margin-top:14px;">
+        <button type="button" class="btn-sec" onclick="fermerFicheMembre()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="logo-box"><img src="Logo_pact.jpg" alt="Logo PACT" /></div>
+        <div>
+          <h1>PACT — Secrétariat</h1>
+          <p>Plate-forme d'Actions Citoyennes du Tchologo</p>
+        </div>
+      </div>
+      <div class="row">
+        <span id="net-status" class="net-badge net-on">● En ligne</span>
+        <button id="btn-sync" class="btn-sec btn-sm" onclick="synchroniserCloud(true)" title="Synchroniser avec Supabase">🔄 Sync</button>
+        <button id="btn-install" class="btn-yellow btn-sm" onclick="installerPACT()" title="Télécharger PACT sur l'écran d'accueil">📲 Installer</button>
+        <button class="btn-sec btn-sm" onclick="gererPin()" title="Configurer le code PIN">🔒 PIN</button>
+        <button class="btn-sec btn-sm" onclick="sauvegarderJSON()" title="Exporter une sauvegarde">💾 Backup</button>
+        <button class="btn-sec btn-sm" onclick="document.getElementById('import-json').click()" title="Restaurer une sauvegarde">📥 Restaurer</button>
+        <input type="file" id="import-json" accept="application/json,.json" style="display:none;" onchange="importerJSON(event)" />
+        <button class="btn-sec btn-sm" onclick="document.getElementById('import-xlsx').click()" title="Importer Excel ou CSV">📥 Import Excel</button>
+        <input type="file" id="import-xlsx" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importerExcelCSV(event)" />
+
+        <div class="export-bar" title="Choisir le format PDF avant export ou partage">
+          <select id="export-format-select" onchange="sauvegarderFormatExport(this.value)" aria-label="Format d'export PDF">
+            <option value="A4">PDF : A4 (210×297 mm)</option>
+            <option value="Letter">PDF : Lettre (216×279 mm)</option>
+            <option value="80mm">PDF : 80 mm (Thermique)</option>
+          </select>
+          <button type="button" class="btn-wa btn-sm" onclick="partagerPDFProfessionnel()" title="Partager le PDF au format choisi">📲 Partager PDF</button>
+          <button type="button" class="btn-yellow btn-sm" onclick="exporterPDFImpression()" title="Exporter / Imprimer PDF au format choisi">📄 Export PDF</button>
+          <button type="button" class="btn-sec btn-sm" onclick="exporterCSV()" title="Export CSV UTF-8 BOM (point-virgule)">🧾 Export CSV</button>
+          <button type="button" class="btn-sec btn-sm" onclick="exporterExcel()" title="Export Excel XLSX avec formules vivantes">📊 Export XLSX</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div class="stats">
+      <div class="stat"><div class="num" id="stat-total">0</div><div class="lbl">Membres inscrits</div></div>
+      <div class="stat"><div class="num" id="stat-bureau">0</div><div class="lbl">Bureau exécutif</div></div>
+      <div class="stat"><div class="num" id="stat-zones">0</div><div class="lbl">Localités</div></div>
+    </div>
+
+    <div class="tabs">
+      <button id="tab-btn-membres" class="tab-btn active" onclick="changerOnglet('membres')">👥 Membres</button>
+      <button id="tab-btn-ajout" class="tab-btn" onclick="changerOnglet('ajout')">➕ Inscrire</button>
+      <button id="tab-btn-presences" class="tab-btn" onclick="changerOnglet('presences')">✅ Présences</button>
+      <button id="tab-btn-wa" class="tab-btn" onclick="changerOnglet('wa')">📢 Diffusion</button>
+    </div>
+
+    <section id="tab-membres" class="card">
+      <div class="card-title">
+        <span>📋 Répertoire officiel PACT</span>
+        <span id="count-filtered" style="font-size:0.76rem;color:var(--muted);">0 affiché(s)</span>
+      </div>
+      <div class="grid-filter" style="margin-bottom:10px;">
+        <input type="text" id="search-input" placeholder="Rechercher nom, prénom, profession, numéro, CNI..." oninput="afficherMembres()" />
+        <input type="text" id="filter-role" placeholder="Filtrer par fonction (ex: Coordinateur)..." oninput="afficherMembres()" />
+        <select id="filter-statut" onchange="afficherMembres()">
+          <option value="">Tous les statuts</option>
+          <option value="Actif">Actif</option>
+          <option value="Bureau exécutif">Bureau exécutif</option>
+          <option value="Suspendu">Suspendu</option>
+        </select>
+      </div>
+      <div class="toolbar-mini">
+        <button type="button" class="btn-sec btn-sm" onclick="copierListeBureau()">📋 Copier la liste du bureau</button>
+      </div>
+      <div class="table-wrap">
+        <table class="members-table">
+          <thead>
+            <tr>
+              <th>Nom et prénoms</th>
+              <th>Statut</th>
+              <th>Téléphone</th>
+              <th>Fonction</th>
+              <th>Cotisation</th>
+              <th>Actions</th>
+              <th>Signature</th>
+            </tr>
+          </thead>
+          <tbody id="members-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-ajout" class="card" style="display:none;">
+      <div class="card-title">
+        <span id="form-title">➕ Enregistrer un membre du bureau PACT</span>
+        <button type="button" id="btn-cancel-edit" class="btn-sec btn-sm" style="display:none;" onclick="annulerEdition()">Annuler</button>
+      </div>
+
+      <form id="member-form" onsubmit="enregistrerMembre(event)">
+        <div class="grid-form" style="margin-bottom:9px;">
+          <div>
+            <label class="field-label" for="f-nom">1. Nom *</label>
+            <input type="text" id="f-nom" placeholder="Nom *" oninput="sauvegarderBrouillonForm()" required />
+          </div>
+          <div>
+            <label class="field-label" for="f-prenoms">Prénoms *</label>
+            <input type="text" id="f-prenoms" placeholder="Prénoms *" oninput="sauvegarderBrouillonForm()" required />
+          </div>
+        </div>
+
+        <div style="margin-bottom:9px;">
+          <label class="field-label" for="f-cni">2. Numéro de CNI / Pièce d'identité</label>
+          <input type="text" id="f-cni" placeholder="N° CNI / Pièce d'identité" oninput="sauvegarderBrouillonForm()" />
+        </div>
+
+        <div class="grid-form" style="margin-bottom:9px;">
+          <div>
+            <label class="field-label" for="f-tel">3. Numéro de téléphone (WhatsApp) *</label>
+            <input type="tel" id="f-tel" placeholder="Numéro WhatsApp (ex: 0102030405) *" oninput="sauvegarderBrouillonForm()" required />
+          </div>
+          <div>
+            <label class="field-label" for="f-email">Email (facultatif)</label>
+            <input type="email" id="f-email" placeholder="Email (facultatif)" oninput="sauvegarderBrouillonForm()" />
+          </div>
+          <div>
+            <label class="field-label" for="f-role">Fonction / Rôle *</label>
+            <input type="text" id="f-role" placeholder="ex: Coordinateur Général" oninput="sauvegarderBrouillonForm()" required />
+          </div>
+          <div>
+            <label class="field-label" for="f-profession">Profession (facultatif)</label>
+            <input type="text" id="f-profession" placeholder="ex: Enseignant, Commerçant, Infirmier..." oninput="sauvegarderBrouillonForm()" />
+          </div>
+          <div>
+            <label class="field-label" for="f-statut">Statut du membre</label>
+            <select id="f-statut" onchange="sauvegarderBrouillonForm()">
+              <option value="Actif">Actif</option>
+              <option value="Bureau exécutif">Bureau exécutif</option>
+              <option value="Suspendu">Suspendu</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="f-zone">Localité</label>
+            <input type="text" id="f-zone" placeholder="ex: Ferkessédougou, Kong, Ouango..." oninput="sauvegarderBrouillonForm()" />
+          </div>
+          <div>
+            <label class="field-label" for="f-cotisation">Cotisation mensuelle (FCFA / mois)</label>
+            <input type="text" id="f-cotisation" placeholder="ex: 2000 FCFA / mois ou À jour" oninput="sauvegarderBrouillonForm()" />
+          </div>
+        </div>
+
+        <div class="form-section-box">
+          <div class="form-section-title"><span>4. Autre document si nécessaire (facultatif)</span></div>
+          <input type="text" id="f-autres-docs" placeholder="Description (ex: Passeport, Attestation, Permis...)" oninput="sauvegarderBrouillonForm()" style="margin-bottom:8px;" />
+          <div id="doc-import-controls" class="row">
+            <button type="button" class="btn-sec btn-sm" style="width:100%;" onclick="document.getElementById('f-doc-img').click()">🖼️ Importer photo du document</button>
+            <input type="file" id="f-doc-img" accept="image/*" style="display:none;" onchange="previsualiserDocForm(event)" />
+          </div>
+          <div id="doc-preview"></div>
+          <div id="doc-actions-row" class="row" style="display:none;margin-top:8px;justify-content:center;">
+            <button type="button" class="btn-danger btn-sm" onclick="effacerDocForm()">🗑️ Effacer</button>
+          </div>
+        </div>
+
+        <div class="form-section-box" id="photo-section">
+          <div class="form-section-title"><span>5. Photo d'identité du membre (prise sur place)</span></div>
+          <div id="cam-error" class="cam-error-box"></div>
+          <div id="cam-start-area" style="text-align:center;">
+            <button type="button" id="btn-open-camera" class="btn-primary" style="width:100%;padding:12px;font-size:0.88rem;margin-bottom:8px;" onclick="demarrerCameraForm()">📷 Prendre la photo d'identité</button>
+            <button type="button" class="btn-wa btn-sm" style="width:100%;padding:10px;" onclick="document.getElementById('f-photo-gallery').click()">🖼️ Choisir dans la galerie</button>
+          </div>
+          <div id="cam-live-area" style="display:none;text-align:center;">
+            <div class="cam-stage">
+              <video id="cam-video" class="cam-live-video" autoplay playsinline muted></video>
+              <div class="cam-guide"><div class="cam-guide-circle"></div></div>
+              <div id="cam-flash" class="cam-flash"></div>
+            </div>
+            <div class="cam-hint">Centrez le visage dans le cercle • Restez bien éclairé</div>
+            <div class="row" style="justify-content:center;">
+              <button type="button" class="btn-sec btn-sm" onclick="basculerCameraForm()">🔄 Avant / Arrière</button>
+              <button type="button" class="btn-primary" onclick="capturerPhotoForm()">📸 Capturer</button>
+              <button type="button" class="btn-danger btn-sm" onclick="arreterCameraForm(true)">Annuler</button>
+            </div>
+          </div>
+          <div id="cam-preview-area" style="display:none;text-align:center;">
+            <img id="f-photo-preview" class="photo-preview-round" src="" alt="Aperçu photo d'identité" />
+            <div id="photo-size-info" class="photo-size-info"></div>
+            <div class="row" style="justify-content:center;">
+              <button type="button" class="btn-wa btn-sm" onclick="validerPhotoForm()">✅ Valider</button>
+              <button type="button" class="btn-primary btn-sm" onclick="reprendrePhotoForm()">🔄 Reprendre</button>
+              <button type="button" class="btn-danger btn-sm" onclick="effacerPhotoForm()">🗑️ Effacer</button>
+            </div>
+          </div>
+          <input type="file" id="f-photo-gallery" accept="image/*" style="display:none;" onchange="traiterFichierPhoto(event)" />
+        </div>
+
+        <div class="form-section-box" id="sig-section">
+          <div class="form-section-title">
+            <span>6. Signature du membre (tableau noir)</span>
+            <button type="button" class="btn-danger btn-sm" onclick="effacerSignature()">🧹 Effacer</button>
+          </div>
+          <p style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;">Signez au doigt (téléphone) ou à la souris (PC) dans le cadre noir ci-dessous. La signature apparaîtra dans la dernière colonne du tableau des membres.</p>
+          <canvas id="sig-canvas" width="600" height="220"></canvas>
+          <div id="sig-status" style="font-size:0.72rem;color:var(--green-dark);font-weight:700;margin-top:6px;"></div>
+        </div>
+
+        <button type="submit" id="btn-submit-form" class="btn-primary" style="width:100%;padding:12px;font-size:0.9rem;">💾 Enregistrer dans la base PACT</button>
+      </form>
+    </section>
+
+    <section id="tab-presences" class="card" style="display:none;">
+      <div class="card-title"><span>✅ Pointage des présences aux réunions</span></div>
+      <div class="grid-form" style="margin-bottom:10px;">
+        <input type="date" id="pres-date" onchange="afficherPresences()" />
+        <input type="text" id="pres-titre" placeholder="Objet (ex: Réunion du bureau exécutif)" oninput="sauvegarderBrouillonDiffusion()" />
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <button type="button" class="btn-primary btn-sm" onclick="marquerTous('P')">Tous Présents</button>
+        <button type="button" class="btn-danger btn-sm" onclick="marquerNonPointesAbsents()">🚫 Non-pointés = Absents</button>
+        <button type="button" class="btn-wa btn-sm" onclick="copierPVPresence()">📋 Copier le PV</button>
+        <button type="button" class="btn-alert btn-sm" onclick="alerterAbsentsDuJour()">🚨 Alerter les absents</button>
+      </div>
+      <div id="pres-summary" style="font-size:0.8rem;color:var(--green-dark);margin-bottom:8px;font-weight:800;"></div>
+      <div id="presences-list"></div>
+    </section>
+
+    <section id="tab-wa" class="card" style="display:none;">
+      <div class="card-title"><span>📢 Diffusion, Alertes &amp; Médias</span></div>
+      <div class="online-note">
+        📶 <strong>Connexion Internet requise</strong> pour WhatsApp, emails, vidéos et affiches. Les appels et l'alerte SMS groupée fonctionnent même hors-ligne.
+      </div>
+      <div class="tpl-row">
+        <button type="button" class="tpl-btn" onclick="appliquerModele('reunion')">📅 Convocation réunion</button>
+        <button type="button" class="tpl-btn" onclick="appliquerModele('rappel')">⏰ Rappel urgent</button>
+        <button type="button" class="tpl-btn" onclick="appliquerModele('cotisation')">💰 Cotisation</button>
+        <button type="button" class="tpl-btn" onclick="appliquerModele('info')">ℹ️ Information générale</button>
+      </div>
+      <textarea id="wa-message" rows="8" placeholder="Écris ton message pour la PACT ici..." oninput="sauvegarderBrouillonDiffusion()"></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-alert" onclick="alerterTousUnClic()" style="flex:1;">🚨 Alerter TOUS (1 clic SMS)</button>
+        <button class="btn-wa" onclick="demarrerEnvoiRapide()" style="flex:1;">🚀 WhatsApp un par un</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" class="btn-sec btn-sm" onclick="genererBilanParticipationIA()" style="width:100%;">✨ Générer le bilan des % de participation (pour WhatsApp)</button>
+      </div>
+      <div id="queue-box" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:#E5F1EA;border:1px solid var(--wa);">
+        <div id="queue-status" style="font-size:0.82rem;margin-bottom:8px;color:#14532D;"></div>
+        <div class="row">
+          <button class="btn-wa" onclick="envoyerSuivantQueue()" style="flex:1;">💬 Envoyer au suivant</button>
+          <button type="button" class="btn-danger" onclick="passerNumeroSansWhatsApp()">⏭️ Pas sur WA</button>
+          <button class="btn-sec" onclick="fermerQueue()">Arrêter</button>
+        </div>
+      </div>
+      <div class="sub-box">
+        <h3>✉️ Courrier électronique (Email groupé)</h3>
+        <input type="text" id="mail-subject" placeholder="Objet du mail (ex: Convocation réunion PACT)" oninput="sauvegarderBrouillonDiffusion()" style="margin-bottom:8px;" />
+        <div class="row"><button type="button" class="btn-mail" onclick="envoyerEmailGroupe()" style="width:100%;">✉️ Envoyer par Email à tous</button></div>
+      </div>
+      <div class="sub-box">
+        <h3>🎬 / 🖼️ Envoyer une vidéo ou une affiche par WhatsApp</h3>
+        <div id="media-import-controls" class="row" style="margin-bottom:8px;">
+          <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('media-file-img').click()">🖼️ Importer une photo</button>
+          <button type="button" class="btn-sec btn-sm" style="flex:1;" onclick="document.getElementById('media-file-vid').click()">🎬 Importer une vidéo</button>
+          <input type="file" id="media-file-img" accept="image/*" onchange="previsualiserMedia(event)" style="display:none;" />
+          <input type="file" id="media-file-vid" accept="video/*" onchange="previsualiserMedia(event)" style="display:none;" />
+        </div>
+        <div id="media-preview"></div>
+        <div id="media-actions-row" class="row" style="display:none;margin-top:8px;justify-content:center;">
+          <button type="button" class="btn-danger btn-sm" onclick="effacerMediaImporte()">🗑️ Effacer</button>
+        </div>
+        <button type="button" class="btn-wa" onclick="partagerMediaWhatsApp()" style="width:100%;margin-top:10px;">📲 Partager l'affiche / vidéo + texte sur WhatsApp</button>
+      </div>
+      <div class="sub-box">
+        <h3><span>📜 Historique des diffusions</span><button type="button" class="btn-danger btn-sm" onclick="effacerLogs()">Vider</button></h3>
+        <div id="logs-list"></div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>PACT</strong> — Plate-forme d'Actions Citoyennes du Tchologo • Application du Secrétariat<br />
+      <span class="author">Conçu par Lanciné Doumbia</span>
+    </footer>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://ridhjdsymnkubjsjbwfm.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_yiVXNIL-uV3AXKODbUDOdw_esPTHXkf';
+    let sbClient = null;
+    try { if (window.supabase && window.supabase.createClient) sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) {}
+
+    const STORAGE_KEY = 'pact_tchologo_membres_v1';
+    const PRES_KEY = 'pact_tchologo_presences_v1';
+    const LOGS_KEY = 'pact_tchologo_logs_v1';
+    const PIN_KEY = 'pact_tchologo_pin_v1';
+    const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
+    const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
+    const EXPORT_FORMAT_KEY = 'pact_secret_export_format_v1';
+    const LAST_BACKUP_KEY = 'pact_secret_last_backup_v1';
+
+    let waitingWorker = null;
+    function appliquerMiseAJour() { if (waitingWorker) waitingWorker.postMessage({ action: 'SKIP_WAITING' }); else window.location.reload(); }
+
+    const IDB_NAME = 'PACT_Tchologo_DB', IDB_STORE = 'state';
+    let idbInstance = null;
+    function ouvrirIDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => { const db = e.target.result; if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE); };
+        req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
+        req.onerror = () => resolve(null);
       });
     }
-    const tauxRef = `D${totRow + 1}`;
-    if (ws[tauxRef]) ws[tauxRef].z = '0.0%';
-  } else {
-    const { lignes, sousTotal, totalGeneral } = calculerTotauxDocument();
-    aoa = [
-      ['PACT-SECRET — Facture / Reçu'],
-      [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', ''],
-      [],
-      ['N°', 'Désignation', 'Qté', 'PU', 'Total']
-    ];
-    const startRow = 5;
-    lignes.forEach((l, i) => {
-      const r = startRow + i;
-      aoa.push([l.index, `${l.m.nom} ${l.m.prenoms} — ${l.m.role || 'Membre'}`.trim(), l.qte, l.pu, { t: 'n', f: `C${r}*D${r}`, v: l.total }]);
-    });
-    const endRow = startRow + lignes.length - 1;
-    aoa.push([], ['', 'TOTAL', '', '', { t: 'n', f: `SUM(E${startRow}:E${endRow})`, v: sousTotal || totalGeneral }]);
-    ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
-    ws['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 9 }, { wch: 16 }, { wch: 18 }];
-    ws['!freeze'] = { xSplit: 0, ySplit: 4 };
-  }
+    function idbSet(key, value) { if (!idbInstance) return; try { const tx = idbInstance.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(value, key); } catch (e) {} }
+    function idbGet(key) {
+      return new Promise((resolve) => {
+        if (!idbInstance) return resolve(null);
+        try { const tx = idbInstance.transaction(IDB_STORE, 'readonly'); const req = tx.objectStore(IDB_STORE).get(key); req.onsuccess = () => resolve(req.result ?? null); req.onerror = () => resolve(null); } catch (e) { resolve(null); }
+      });
+    }
+    async function activerStockagePersistant() { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} }
 
-  ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
-  ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
-  XLSX.utils.book_append_sheet(wb, ws, 'PACT-SECRET');
-  XLSX.writeFile(wb, nomFichierExport('xlsx'));
-}
+    let MEMBRES = [], PRESENCES = {}, LOGS = [];
+    try { MEMBRES = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (!Array.isArray(MEMBRES)) MEMBRES = []; } catch (e) { MEMBRES = []; }
+    try { PRESENCES = JSON.parse(localStorage.getItem(PRES_KEY) || '{}'); if (typeof PRESENCES !== 'object' || !PRESENCES) PRESENCES = {}; } catch (e) { PRESENCES = {}; }
+    try { LOGS = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]'); if (!Array.isArray(LOGS)) LOGS = []; } catch (e) { LOGS = []; }
 
-function genererHTMLDocumentPDF(format) {
-  const typeDoc = obtenirTypeDocExport();
-  const dateJour = new Date().toLocaleDateString('fr-FR');
-  const heureJour = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
+    MEMBRES = MEMBRES.map(m => ({ ...m, photo: m.photo || '', statut: m.statut || 'Actif', profession: m.profession || '', cotisation: m.cotisation || '', signature: m.signature || '' }));
 
-  const signaturesHTML = `
-    <div class="visas">
-      <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom, signature &amp; cachet</div>
-      <div class="visa-box"><strong>Le Coordinateur Général</strong><br><br><br>Nom, signature &amp; cachet</div>
-    </div>`;
-
-  if (format === '80mm') {
-    let corps80 = '';
-    if (typeDoc === 'cotisations') {
-      const { lignes, totalDu, totalPaye, totalReste, tauxRecouvrement } = calculerCotisationsDocument();
-      corps80 = lignes.map(l => `
-        <div style="margin-bottom:5px;">
-          <div style="font-weight:700;">${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)} (${escapeHTML(l.statut)})</div>
-          <div style="display:flex;justify-content:space-between;"><span>Reste :</span><span>${formaterMontantFR(l.reste)} FCFA</span></div>
-        </div>`).join('') + `
-        <div class="sep"></div>
-        <div class="row"><span>Total dû :</span><span>${formaterMontantFR(totalDu)}</span></div>
-        <div class="row"><span>Payé :</span><span>${formaterMontantFR(totalPaye)}</span></div>
-        <div class="row total"><span>Reste :</span><span>${formaterMontantFR(totalReste)}</span></div>
-        <div class="row"><span>Recouvrement :</span><span>${tauxRecouvrement}</span></div>`;
-    } else if (typeDoc === 'facture') {
-      const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
-      const hasAmount = sousTotal > 0 || remise > 0 || tva > 0 || livraison > 0 || totalGeneral > 0;
-      corps80 = lignes.map(l => `
-        <div style="margin-bottom:5px;">
-          <div style="font-weight:700;">${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</div>
-          <div style="display:flex;justify-content:space-between;"><span>${l.qte} x ${formaterMontantFR(l.pu)}</span><span>${formaterMontantFR(l.total)}</span></div>
-        </div>`).join('') + (hasAmount ? `
-        <div class="sep"></div>
-        <div class="row total"><span>TOTAL :</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>` : '');
-    } else if (typeDoc === 'lettre') {
-      corps80 = `<p>Document officiel PACT-SECRET.<br>Effectif : ${MEMBRES.length} membres.</p>`;
-    } else {
-      corps80 = MEMBRES.map((m, i) => `
-        <div style="margin-bottom:4px;">
-          <div style="font-weight:700;">${i + 1}. ${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
-          <div>${escapeHTML(m.role || 'Membre')} • ${escapeHTML(m.tel || '—')}</div>
-        </div>`).join('') + `<div class="sep"></div><div class="row total"><span>Total :</span><span>${MEMBRES.length} membres</span></div>`;
+    function membreVersDB(m) {
+      return { id: m.id, nom: m.nom, prenoms: m.prenoms, tel: m.tel, num_wa: m.numWa, email: m.email || '', cni: m.cni || '', role: m.role || 'Membre', profession: m.profession || '', statut: m.statut || 'Actif', zone: m.zone || '', cotisation: m.cotisation || '', autres_docs: m.autresDocs || '', photo: m.photo || '', signature: m.signature || '', date_ajout: m.dateAjout || '', updated_at: new Date().toISOString() };
+    }
+    function dbVersMembre(r) {
+      return { id: Number(r.id), nom: r.nom, prenoms: r.prenoms, tel: r.tel, numWa: r.num_wa, email: r.email || '', cni: r.cni || '', role: r.role || 'Membre', profession: r.profession || '', statut: r.statut || 'Actif', zone: r.zone || '', cotisation: r.cotisation || '', autresDocs: r.autres_docs || '', photo: r.photo || '', signature: r.signature || '', dateAjout: r.date_ajout || '' };
     }
 
-    return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8" /><title>${escapeHTML(nomFichierExport('pdf'))}</title>
-      <style>
-        @page { size: 80mm auto; margin: 0; }
-        * { box-sizing: border-box; font-family: "Courier New", Courier, monospace; color: #000 !important; background: #fff !important; }
-        body { width: 72mm; margin: 4mm; padding: 0; font-size: 9.5pt; line-height: 1.25; }
-        .center { text-align: center; } .sep { border-top: 1px dashed #000; margin: 6px 0; }
-        .row { display: flex; justify-content: space-between; margin: 2px 0; } .total { font-weight: 900; font-size: 11pt; margin-top: 4px; }
-        .no-print { text-align: center; margin-bottom: 8px; } @media print { .no-print { display: none; } }
-      </style></head><body>
-      <div class="no-print"><button onclick="window.print()">🖨️ Imprimer 80mm</button></div>
-      <div class="center"><div style="font-weight:900;">PACT-SECRET</div><div>N° ${numDoc} • ${dateJour} ${heureJour}</div></div>
-      <div class="sep"></div>${corps80}
-      <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };<\/script>
-    </body></html>`;
-  }
+    async function cloudUpsertMembre(m) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_membres')
+          .upsert(membreVersDB(m), { onConflict: 'id' });
+        if (error) {
+          console.error('Erreur Supabase upsert membre:', error);
+          alert('⚠️ Enregistrement local OK, mais erreur Cloud Supabase :\n' + error.message);
+        }
+      } catch (e) {
+        console.error('Erreur réseau Supabase:', e);
+        alert('⚠️ Erreur réseau lors de l’envoi vers Supabase. La fiche reste sauvegardée sur votre téléphone.');
+      }
+    }
 
-  let titreDoc = 'Répertoire officiel des membres';
-  let contenuHTML = '';
+    async function cloudDeleteMembre(id) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_membres')
+          .delete()
+          .eq('id', id);
+        if (error) {
+          console.error('Erreur Supabase delete membre:', error);
+          alert('⚠️ Erreur lors de la suppression sur Supabase :\n' + error.message);
+        }
+      } catch (e) {
+        console.error('Erreur réseau delete Supabase:', e);
+      }
+    }
 
-  if (typeDoc === 'repertoire') {
-    titreDoc = `Répertoire officiel des membres (${MEMBRES.length})`;
-    const rows = MEMBRES.map((m, i) => `
-      <tr>
-        <td style="text-align:center;">${i + 1}</td>
-        <td><strong>${escapeHTML(m.nom)}</strong> ${escapeHTML(m.prenoms)}</td>
-        <td>${escapeHTML(m.role || '—')}</td>
-        <td>${escapeHTML(m.profession || '—')}</td>
-        <td>${escapeHTML(m.statut || 'Actif')}</td>
-        <td>${escapeHTML(m.tel || '—')}</td>
-      </tr>`).join('');
-    contenuHTML = `
-      <h2>${titreDoc}</h2>
-      <table>
-        <thead><tr><th style="width:40px;text-align:center;">N°</th><th>Nom</th><th>Fonction</th><th>Profession</th><th>Statut</th><th>Téléphone</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <p style="margin-top:12px;font-weight:800;">Total : ${MEMBRES.length} membres</p>
-      ${signaturesHTML}`;
-  } else if (typeDoc === 'cotisations') {
-    titreDoc = 'État des cotisations';
-    const { lignes, totalDu, totalPaye, totalReste, tauxRecouvrement } = calculerCotisationsDocument();
-    const rows = lignes.map(l => `
-      <tr>
-        <td style="text-align:center;">${l.index}</td>
-        <td>${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</td>
-        <td>${escapeHTML(l.periode)}</td>
-        <td style="text-align:right;">${formaterMontantFR(l.due)} FCFA</td>
-        <td style="text-align:right;">${formaterMontantFR(l.paye)} FCFA</td>
-        <td style="text-align:right;">${formaterMontantFR(l.reste)} FCFA</td>
-        <td>${escapeHTML(l.statut)}</td>
-      </tr>`).join('');
-    contenuHTML = `
-      <h2>${titreDoc}</h2>
-      <table>
-        <thead><tr><th style="width:38px;text-align:center;">N°</th><th>Nom du membre</th><th>Période</th><th style="text-align:right;">Cotisation due</th><th style="text-align:right;">Payé</th><th style="text-align:right;">Reste</th><th>Statut</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div class="totals-box">
-        <div class="tot-row"><span>Total dû</span><span>${formaterMontantFR(totalDu)} FCFA</span></div>
-        <div class="tot-row"><span>Total encaissé</span><span>${formaterMontantFR(totalPaye)} FCFA</span></div>
-        <div class="tot-row tot-final"><span>Total restant</span><span>${formaterMontantFR(totalReste)} FCFA</span></div>
-        <div class="tot-row"><span>Taux de recouvrement</span><span>${tauxRecouvrement}</span></div>
-      </div>
-      ${signaturesHTML}`;
-  } else if (typeDoc === 'lettre') {
-    titreDoc = 'Document officiel — PACT-SECRET';
-    contenuHTML = `
-      <h2>${titreDoc}</h2>
-      <p>Fait au Tchologo, le ${dateJour}. Le Secrétariat Général de la Plate-forme d'Actions Citoyennes du Tchologo (PACT) atteste l'enregistrement de ${MEMBRES.length} membres actifs dans le registre officiel.</p>
-      ${signaturesHTML}`;
-  } else {
-    titreDoc = 'Facture / Reçu';
-    const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
-    const hasAmount = sousTotal > 0 || remise > 0 || tva > 0 || livraison > 0 || totalGeneral > 0;
-    const rows = lignes.map(l => `
-      <tr>
-        <td>${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)} — ${escapeHTML(l.m.role || 'Membre')}</td>
-        <td style="text-align:center;">${l.qte}</td>
-        <td style="text-align:right;">${formaterMontantFR(l.pu)} FCFA</td>
-        <td style="text-align:right;">${formaterMontantFR(l.total)} FCFA</td>
-      </tr>`).join('');
-    contenuHTML = `
-      <h2>${titreDoc}</h2>
-      <table>
-        <thead><tr><th>Désignation</th><th style="text-align:center;width:55px;">Qté</th><th style="text-align:right;">PU</th><th style="text-align:right;">Total</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      ${hasAmount ? `
-        <div class="totals-box">
-          <div class="tot-row"><span>Sous-total</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
-          <div class="tot-row"><span>- Remise</span><span>${formaterMontantFR(remise)} FCFA</span></div>
-          <div class="tot-row"><span>+ TVA</span><span>${formaterMontantFR(tva)} FCFA</span></div>
-          <div class="tot-row"><span>+ Livraison</span><span>${formaterMontantFR(livraison)} FCFA</span></div>
-          <div class="tot-row tot-final"><span>= TOTAL</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
-        </div>
-        <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(totalGeneral))} francs CFA</strong>.</div>` : ''}
-      ${signaturesHTML}`;
-  }
+    async function cloudUpsertPresence(date) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_presences')
+          .upsert({ date_reunion: date, data: PRESENCES[date] || {}, updated_at: new Date().toISOString() }, { onConflict: 'date_reunion' });
+        if (error) console.error('Erreur Supabase présence:', error);
+      } catch (e) {}
+    }
 
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8" /><title>${escapeHTML(nomFichierExport('pdf'))}</title>
-    <style>
-      @page { size: ${pageSizeCSS}; margin: 15mm; @bottom-left { content: "PACT-SECRET • Édité le ${dateJour}"; font-size: 9pt; color: #475569; } @bottom-right { content: "Page " counter(page) " sur " counter(pages); font-size: 9pt; color: #475569; } }
-      * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-      body { color: #0f172a; margin: 0; padding: 0; font-size: 11pt; line-height: 1.15; text-align: justify; }
-      .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #14532D; padding-bottom: 8px; margin-bottom: 14px; }
-      .head h1 { margin: 0; font-size: 16pt; color: #14532D; }
-      h2 { font-size: 12pt; color: #14532D; margin: 14px 0 6px; page-break-after: avoid; }
-      table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9.5pt; }
-      thead { display: table-header-group; } tr { page-break-inside: avoid; break-inside: avoid; }
-      th { background: #14532D; color: #fff; padding: 7px 6px; text-align: left; border: 1px solid #14532D; }
-      td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; }
-      tbody tr:nth-child(even) td { background: #f4f9f6; }
-      .totals-box { width: 310px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
-      .tot-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 10pt; }
-      .tot-final { border-top: 2px solid #14532D; margin-top: 5px; padding-top: 6px; font-weight: 900; font-size: 11.5pt; color: #14532D; }
-      .lettres { margin-top: 12px; font-size: 10pt; font-style: italic; page-break-inside: avoid; }
-      .visas { display: flex; justify-content: space-between; margin-top: 28px; page-break-inside: avoid; font-size: 10pt; }
-      .visa-box { width: 42%; text-align: center; border-top: 1px solid #64748b; padding-top: 6px; }
-      .no-print { text-align: right; margin-bottom: 10px; } .no-print button { background: #14532D; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
-      @media print { .no-print { display: none; } }
-    </style></head><body>
-    <div class="no-print"><button onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF (${format})</button></div>
-    <div class="head"><div><h1>PACT-SECRET</h1><p>${escapeHTML(titreDoc)}</p></div><div style="text-align:right;font-size:10pt;"><strong>N° : ${numDoc}</strong><br>Date : ${dateJour}<br>Format : ${format}</div></div>
-    ${contenuHTML}
-    <script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };<\/script>
-  </body></html>`;
-}
+    async function cloudInsertLog(entry) {
+      if (!sbClient || !navigator.onLine) return;
+      try {
+        const { error } = await sbClient
+          .from('pact_logs')
+          .insert({ date_log: entry.date, canal: entry.canal, extrait: entry.extrait });
+        if (error) console.error('Erreur Supabase log:', error);
+      } catch (e) {}
+    }
+
+    async function synchroniserCloud(afficherAlerte = false) {
+      if (!sbClient) { if (afficherAlerte) alert('Module Supabase non chargé.'); return; }
+      if (!navigator.onLine) { if (afficherAlerte) alert('Vous êtes hors-ligne.'); return; }
+      const btn = document.getElementById('btn-sync'); if (btn) btn.textContent = '⏳ Sync...';
+      try {
+        const [resM, resP, resL] = await Promise.all([
+          sbClient.from('pact_membres').select('*').order('id', { ascending: false }),
+          sbClient.from('pact_presences').select('*'),
+          sbClient.from('pact_logs').select('*').order('id', { ascending: false }).limit(50)
+        ]);
+
+        if (resM.error) {
+          console.error('Erreur lecture pact_membres:', resM.error);
+          if (afficherAlerte) alert('⚠️ Erreur lecture Supabase (pact_membres) :\n' + resM.error.message);
+        } else if (Array.isArray(resM.data)) {
+          const cloudMap = new Map();
+          resM.data.forEach(r => cloudMap.set(Number(r.id), dbVersMembre(r)));
+
+          const aEnvoyerCloud = [];
+          const mergedMap = new Map(cloudMap);
+
+          MEMBRES.forEach(localM => {
+            const id = Number(localM.id);
+            const cloudM = cloudMap.get(id);
+            if (!cloudM) {
+              mergedMap.set(id, localM);
+              aEnvoyerCloud.push(localM);
+            } else {
+              const merged = { ...cloudM };
+              let majCloudNecessaire = false;
+              if (!merged.signature && localM.signature) {
+                merged.signature = localM.signature;
+                majCloudNecessaire = true;
+              }
+              if (!merged.photo && localM.photo) {
+                merged.photo = localM.photo;
+                majCloudNecessaire = true;
+              }
+              if (!merged.profession && localM.profession) {
+                merged.profession = localM.profession;
+                majCloudNecessaire = true;
+              }
+              mergedMap.set(id, merged);
+              if (majCloudNecessaire) aEnvoyerCloud.push(merged);
+            }
+          });
+
+          MEMBRES = Array.from(mergedMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+          sauvegarder();
+
+          if (aEnvoyerCloud.length > 0) {
+            const { error: upErr } = await sbClient
+              .from('pact_membres')
+              .upsert(aEnvoyerCloud.map(membreVersDB), { onConflict: 'id' });
+            if (upErr) {
+              console.error('Erreur envoi membres vers Supabase:', upErr);
+              if (afficherAlerte) alert('⚠️ Erreur envoi vers Supabase :\n' + upErr.message);
+            }
+          }
+        }
+
+        if (!resP.error && Array.isArray(resP.data)) {
+          const cloudPres = {};
+          resP.data.forEach(row => { cloudPres[row.date_reunion] = row.data || {}; });
+
+          const toutesDates = new Set([...Object.keys(cloudPres), ...Object.keys(PRESENCES)]);
+          const mergedPres = {};
+          const presAEnvoyer = [];
+
+          toutesDates.forEach(date => {
+            const localDay = PRESENCES[date] || {};
+            const cloudDay = cloudPres[date] || {};
+            const mergedDay = { ...localDay, ...cloudDay };
+            let modifiePourCloud = false;
+            Object.keys(localDay).forEach(membreId => {
+              if (!cloudDay[membreId] && localDay[membreId]) {
+                mergedDay[membreId] = localDay[membreId];
+                modifiePourCloud = true;
+              }
+            });
+            mergedPres[date] = mergedDay;
+            if (modifiePourCloud || !cloudPres[date]) {
+              presAEnvoyer.push({ date_reunion: date, data: mergedDay, updated_at: new Date().toISOString() });
+            }
+          });
+
+          PRESENCES = mergedPres;
+          sauvegarderPresences();
+
+          if (presAEnvoyer.length > 0) {
+            await sbClient.from('pact_presences').upsert(presAEnvoyer, { onConflict: 'date_reunion' });
+          }
+        }
+
+        if (!resL.error && Array.isArray(resL.data) && resL.data.length > 0) {
+          LOGS = resL.data.map(l => ({ date: l.date_log, canal: l.canal, extrait: l.extrait }));
+          idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
+        }
+
+        majStats(); afficherMembres(); afficherPresences(); afficherLogs();
+        if (afficherAlerte) alert('✅ Synchronisation intelligente avec Supabase terminée !');
+      } catch (err) {
+        console.error('Erreur synchronisationCloud:', err);
+        if (afficherAlerte) alert('⚠️ Erreur lors de la synchronisation. Vos données locales restent intactes.');
+      } finally { if (btn) btn.textContent = '🔄 Sync'; }
+    }
+
+    async function restaurerDepuisIDBSiBesoin() {
+      await activerStockagePersistant(); await ouvrirIDB(); let restored = false;
+      if (MEMBRES.length === 0) { const idbMembres = await idbGet(STORAGE_KEY); if (Array.isArray(idbMembres) && idbMembres.length > 0) { MEMBRES = idbMembres; restored = true; } } else idbSet(STORAGE_KEY, MEMBRES);
+      if (Object.keys(PRESENCES).length === 0) { const idbPres = await idbGet(PRES_KEY); if (idbPres && typeof idbPres === 'object' && Object.keys(idbPres).length > 0) { PRESENCES = idbPres; restored = true; } } else idbSet(PRES_KEY, PRESENCES);
+      if (LOGS.length === 0) { const idbLogs = await idbGet(LOGS_KEY); if (Array.isArray(idbLogs) && idbLogs.length > 0) { LOGS = idbLogs; restored = true; } } else idbSet(LOGS_KEY, LOGS);
+      if (restored) { majStats(); afficherMembres(); afficherPresences(); afficherLogs(); }
+      if (navigator.onLine) synchroniserCloud(false);
+    }
+
+    function sauvegarderBrouillonForm() {
+      if (EDIT_ID !== null) return;
+      try {
+        localStorage.setItem(DRAFT_FORM_KEY, JSON.stringify({
+          nom: document.getElementById('f-nom').value, prenoms: document.getElementById('f-prenoms').value,
+          cni: document.getElementById('f-cni').value, tel: document.getElementById('f-tel').value,
+          email: document.getElementById('f-email').value, role: document.getElementById('f-role').value,
+          profession: document.getElementById('f-profession').value,
+          statut: document.getElementById('f-statut').value, zone: document.getElementById('f-zone').value,
+          cotisation: document.getElementById('f-cotisation').value, autresDocs: document.getElementById('f-autres-docs').value
+        }));
+      } catch (e) {}
+    }
+    function restaurerBrouillonForm() {
+      try {
+        const raw = localStorage.getItem(DRAFT_FORM_KEY); if (!raw) return; const d = JSON.parse(raw); if (!d) return;
+        ['nom','prenoms','cni','tel','email','role','profession','statut','zone','cotisation'].forEach(k => { if (d[k]) document.getElementById('f-' + k).value = d[k]; });
+        if (d.autresDocs) document.getElementById('f-autres-docs').value = d.autresDocs;
+      } catch (e) {}
+    }
+    function sauvegarderBrouillonDiffusion() {
+      try { localStorage.setItem(DRAFT_DIFF_KEY, JSON.stringify({ waMsg: document.getElementById('wa-message').value, mailSubj: document.getElementById('mail-subject').value, presTitre: document.getElementById('pres-titre').value })); } catch (e) {}
+    }
+    function restaurerBrouillonDiffusion() {
+      try {
+        const raw = localStorage.getItem(DRAFT_DIFF_KEY); if (!raw) return; const d = JSON.parse(raw); if (!d) return;
+        if (d.waMsg) document.getElementById('wa-message').value = d.waMsg;
+        if (d.mailSubj) document.getElementById('mail-subject').value = d.mailSubj;
+        if (d.presTitre) document.getElementById('pres-titre').value = d.presTitre;
+      } catch (e) {}
+    }
+
+    let EDIT_ID = null, MEDIA_PREVIEW_URL = null, SELECTED_MEDIA_FILE = null, DOC_PREVIEW_URL = null, DOC_FILE_NAME = '';
+    let QUEUE = [], QUEUE_INDEX = 0, FORM_PHOTO_DATA = '', CAM_STREAM = null, CAM_FACING = 'environment';
+
+    let sigCanvas = null, sigCtx = null, sigDrawing = false, sigHasInk = false, FORM_SIG_DATA = '';
+    function initSignaturePad() {
+      sigCanvas = document.getElementById('sig-canvas'); if (!sigCanvas) return;
+      sigCtx = sigCanvas.getContext('2d'); remplirFondNoirSignature();
+      const getPos = (e) => {
+        const rect = sigCanvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: (cx - rect.left) * (sigCanvas.width / rect.width), y: (cy - rect.top) * (sigCanvas.height / rect.height) };
+      };
+      const startDraw = (e) => { e.preventDefault(); sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
+      const moveDraw = (e) => { if (!sigDrawing) return; e.preventDefault(); const p = getPos(e); sigCtx.lineWidth = 4; sigCtx.lineCap = 'round'; sigCtx.lineJoin = 'round'; sigCtx.strokeStyle = '#FFFFFF'; sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); sigHasInk = true; };
+      const endDraw = () => { if (!sigDrawing) return; sigDrawing = false; if (sigHasInk) { FORM_SIG_DATA = sigCanvas.toDataURL('image/png'); const st = document.getElementById('sig-status'); if (st) st.textContent = '✅ Signature capturée !'; } };
+      sigCanvas.addEventListener('mousedown', startDraw); sigCanvas.addEventListener('mousemove', moveDraw); window.addEventListener('mouseup', endDraw);
+      sigCanvas.addEventListener('touchstart', startDraw, { passive: false }); sigCanvas.addEventListener('touchmove', moveDraw, { passive: false }); window.addEventListener('touchend', endDraw);
+    }
+    function remplirFondNoirSignature() { if (!sigCtx || !sigCanvas) return; sigCtx.fillStyle = '#0B1220'; sigCtx.fillRect(0, 0, sigCanvas.width, sigCanvas.height); }
+    function effacerSignature() { FORM_SIG_DATA = ''; sigHasInk = false; remplirFondNoirSignature(); const st = document.getElementById('sig-status'); if (st) st.textContent = ''; }
+    function chargerSignatureDansCanvas(dataUrl) {
+      effacerSignature(); if (!dataUrl || !sigCtx || !sigCanvas) return;
+      const img = new Image();
+      img.onload = () => { sigCtx.drawImage(img, 0, 0, sigCanvas.width, sigCanvas.height); FORM_SIG_DATA = dataUrl; sigHasInk = true; const st = document.getElementById('sig-status'); if (st) st.textContent = '✅ Signature existante chargée (effacez pour re-signer).'; };
+      img.src = dataUrl;
+    }
+
+    let deferredPrompt = null;
+    function estDejaInstalle() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
+    function majBoutonInstaller() { const btn = document.getElementById('btn-install'); if (btn) btn.style.display = estDejaInstalle() ? 'none' : 'inline-flex'; }
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; majBoutonInstaller(); });
+    async function installerPACT() {
+      if (deferredPrompt) { deferredPrompt.prompt(); const { outcome } = await deferredPrompt.userChoice; deferredPrompt = null; if (outcome === 'accepted') majBoutonInstaller(); return; }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      document.getElementById('install-guide-text').innerHTML = isIOS
+        ? '1. Appuie sur le bouton <strong>Partager</strong> en bas de Safari.<br>2. Appuie sur <strong>« Sur l’écran d’accueil »</strong>.<br>3. Appuie sur <strong>Ajouter</strong>.'
+        : '1. Ouvre le menu (<strong>⋮</strong> en haut à droite).<br>2. Appuie sur <strong>« Installer l’application »</strong> ou <strong>« Ajouter à l’écran d’accueil »</strong>.<br>3. Confirme en appuyant sur <strong>Installer</strong>.';
+      document.getElementById('install-modal').style.display = 'flex';
+    }
+    function fermerModalInstall() { document.getElementById('install-modal').style.display = 'none'; }
+    window.addEventListener('appinstalled', () => { deferredPrompt = null; majBoutonInstaller(); });
+
+    function initPinCheck() { if (localStorage.getItem(PIN_KEY)) document.getElementById('pin-overlay').style.display = 'flex'; }
+    function verifierPin() {
+      if (document.getElementById('pin-input').value.trim() === localStorage.getItem(PIN_KEY)) { document.getElementById('pin-overlay').style.display = 'none'; document.getElementById('pin-input').value = ''; }
+      else alert('❌ Code PIN incorrect.');
+    }
+    function gererPin() {
+      const saved = localStorage.getItem(PIN_KEY);
+      if (saved) { const choix = prompt('Un code PIN est actif.\nTapez le code actuel pour le désactiver :'); if (choix === saved) { localStorage.removeItem(PIN_KEY); alert('🔓 Code PIN désactivé.'); } else if (choix) alert('❌ Code incorrect.'); }
+      else { const np = prompt('Définir un nouveau code PIN à 4 chiffres :'); if (!np) return; if (!/^\d{4}$/.test(np.trim())) return alert('Veuillez saisir exactement 4 chiffres.'); localStorage.setItem(PIN_KEY, np.trim()); alert('🔒 Code PIN activé !'); }
+    }
+
+    function verifierConnexion(service = 'WhatsApp') { if (!navigator.onLine) { alert(`📡 Connexion Internet requise pour ${service}.`); return false; } return true; }
+    function majStatutReseau() { const b = document.getElementById('net-status'); if (!b) return; b.className = navigator.onLine ? 'net-badge net-on' : 'net-badge net-off'; b.textContent = navigator.onLine ? '● En ligne' : '● Hors-ligne'; }
+    window.addEventListener('online', () => { majStatutReseau(); synchroniserCloud(false); });
+    window.addEventListener('offline', majStatutReseau);
+
+    function nettoyerNumCI(raw) { let d = String(raw || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 10 && !d.startsWith('225')) d = '225' + d; return d; }
+    function escapeHTML(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function getInitiales(nom, prenoms) { return ((nom || '').trim().charAt(0) + (prenoms || '').trim().charAt(0)).toUpperCase() || '?'; }
+    function getAvatarColor(nom) { const colors = ['#14532D', '#0284c7', '#15803d', '#b45309', '#b91c1c', '#6d28d9', '#0f766e']; let sum = 0, s = String(nom || 'P'); for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i); return colors[sum % colors.length]; }
+    function avatarHTML(m, sizePx = 44) {
+      if (m.photo) return `<img class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;" src="${m.photo}" alt="Photo" />`;
+      return `<div class="member-avatar" style="width:${sizePx}px;height:${sizePx}px;background:${getAvatarColor(m.nom)};font-size:${sizePx >= 70 ? '1.6rem' : (sizePx < 42 ? '0.78rem' : '0.88rem')};">${escapeHTML(getInitiales(m.nom, m.prenoms))}</div>`;
+    }
+    function statutBadgeHTML(statut) { const st = statut || 'Actif'; return `<span class="statut-badge ${st === 'Bureau exécutif' ? 'statut-bureau' : (st === 'Suspendu' ? 'statut-suspendu' : 'statut-actif')}">${escapeHTML(st)}</span>`; }
+    function formaterCotisation(val) { const v = String(val || '').trim(); if (!v) return '— / mois'; return v.toLowerCase().includes('mois') ? v : `${v} / mois`; }
+    function sauvegarder() { idbSet(STORAGE_KEY, MEMBRES); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) {} majStats(); }
+    function sauvegarderPresences() { idbSet(PRES_KEY, PRESENCES); try { localStorage.setItem(PRES_KEY, JSON.stringify(PRESENCES)); } catch (e) {} }
+    function ajouterLog(canal, texte) { const entry = { date: new Date().toLocaleString('fr-FR'), canal, extrait: (texte || '').slice(0, 90) }; LOGS.unshift(entry); if (LOGS.length > 50) LOGS.pop(); idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {} cloudInsertLog(entry); afficherLogs(); }
+    function afficherLogs() { const box = document.getElementById('logs-list'); if (!box) return; box.innerHTML = LOGS.length === 0 ? `<p style="font-size:0.74rem;color:var(--muted);">Aucun envoi enregistré pour l'instant.</p>` : LOGS.map(l => `<div class="log-item"><div class="log-meta">${escapeHTML(l.date)} • ${escapeHTML(l.canal)}</div><div>${escapeHTML(l.extrait)}</div></div>`).join(''); }
+    function effacerLogs() { if (!confirm('Vider tout l\'historique ?')) return; LOGS = []; idbSet(LOGS_KEY, LOGS); localStorage.setItem(LOGS_KEY, '[]'); if (sbClient && navigator.onLine) sbClient.from('pact_logs').delete().neq('id', 0).catch(() => {}); afficherLogs(); }
+    function majStats() {
+      document.getElementById('stat-total').textContent = MEMBRES.length;
+      document.getElementById('stat-bureau').textContent = MEMBRES.filter(m => (m.statut || '').toLowerCase().includes('bureau') || !(m.role || '').toLowerCase().includes('membre')).length;
+      document.getElementById('stat-zones').textContent = new Set(MEMBRES.map(m => (m.zone || '').trim().toLowerCase()).filter(Boolean)).size;
+    }
+    function changerOnglet(tab) {
+      if (tab !== 'ajout') arreterCameraForm(false);
+      ['membres', 'ajout', 'presences', 'wa'].forEach(t => { document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none'; document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab); });
+      if (tab === 'membres') afficherMembres(); if (tab === 'presences') afficherPresences(); if (tab === 'wa') afficherLogs();
+    }
+
+    function calculerParticipationMembre(id) {
+      let reunions = 0, presents = 0, absents = 0, excuses = 0;
+      Object.keys(PRESENCES).forEach(d => { const map = PRESENCES[d]; if (!map || map[id] === undefined || map[id] === '') return; reunions++; if (map[id] === 'P') presents++; else if (map[id] === 'A') absents++; else if (map[id] === 'E') excuses++; });
+      return { reunions, presents, absents, excuses, pct: reunions > 0 ? Math.round((presents / reunions) * 100) : null };
+    }
+    function badgeParticipationHTML(id) {
+      const s = calculerParticipationMembre(id); if (s.pct === null) return `<span class="part-badge part-none">Aucune réunion</span>`;
+      return `<span class="part-badge ${s.pct >= 75 ? 'part-high' : (s.pct >= 50 ? 'part-mid' : 'part-low')}">${s.pct}% (${s.presents}/${s.reunions}${s.absents ? ' • ' + s.absents + ' abs.' : ''})</span>`;
+    }
+
+    function previsualiserDocForm(e) {
+      const preview = document.getElementById('doc-preview'); if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; } preview.innerHTML = '';
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      DOC_FILE_NAME = file.name; DOC_PREVIEW_URL = URL.createObjectURL(file);
+      preview.innerHTML = `<img src="${DOC_PREVIEW_URL}" alt="Document" /><div class="media-filename">📎 ${escapeHTML(file.name)}</div>`;
+      document.getElementById('doc-import-controls').style.display = 'none'; document.getElementById('doc-actions-row').style.display = 'flex'; e.target.value = '';
+    }
+    function effacerDocForm() {
+      if (DOC_PREVIEW_URL) { URL.revokeObjectURL(DOC_PREVIEW_URL); DOC_PREVIEW_URL = null; } DOC_FILE_NAME = '';
+      document.getElementById('doc-preview').innerHTML = ''; document.getElementById('f-doc-img').value = '';
+      document.getElementById('doc-actions-row').style.display = 'none'; document.getElementById('doc-import-controls').style.display = 'flex';
+    }
+
+    function afficherErreurCamera(msg) { const box = document.getElementById('cam-error'); if (box) { box.style.display = msg ? 'block' : 'none'; box.textContent = msg || ''; } }
+    function tailleBase64Ko(dataUrl) { return dataUrl ? Math.round(((dataUrl.split(',')[1] || '').length * 0.75) / 1024) : 0; }
+    async function demarrerCameraForm() {
+      afficherErreurCamera(''); if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return afficherErreurCamera('Autorisez la caméra ou choisissez une photo dans la galerie.');
+      document.getElementById('cam-start-area').style.display = 'none'; document.getElementById('cam-preview-area').style.display = 'none'; document.getElementById('cam-live-area').style.display = 'block';
+      await lancerFluxVideo();
+    }
+    async function lancerFluxVideo() {
+      stopperTracksCamera();
+      const v = document.getElementById('cam-video');
+      if (v) v.classList.toggle('mirror', CAM_FACING === 'user');
+      try {
+        try {
+          CAM_STREAM = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: CAM_FACING }, width: { ideal: 1280 }, height: { ideal: 1280 } },
+            audio: false
+          });
+        } catch (e1) {
+          CAM_STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM_FACING }, audio: false });
+        }
+        v.srcObject = CAM_STREAM;
+        await v.play();
+      } catch (err) {
+        arreterCameraForm(true);
+        afficherErreurCamera('Autorisez la caméra ou choisissez une photo dans la galerie.');
+      }
+    }
+    function stopperTracksCamera() { if (CAM_STREAM) { CAM_STREAM.getTracks().forEach(t => t.stop()); CAM_STREAM = null; } const v = document.getElementById('cam-video'); if (v) v.srcObject = null; }
+    function arreterCameraForm(revenir) {
+      stopperTracksCamera(); document.getElementById('cam-live-area').style.display = 'none';
+      if (revenir) { document.getElementById('cam-preview-area').style.display = FORM_PHOTO_DATA ? 'block' : 'none'; document.getElementById('cam-start-area').style.display = FORM_PHOTO_DATA ? 'none' : 'block'; }
+    }
+    async function basculerCameraForm() { CAM_FACING = CAM_FACING === 'environment' ? 'user' : 'environment'; await lancerFluxVideo(); }
+    function compresserPhotoCarree(source, width, height, mirror = false) {
+      const minSide = Math.min(width, height), outSize = Math.min(600, minSide), canvas = document.createElement('canvas');
+      canvas.width = outSize; canvas.height = outSize;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      if (mirror) { ctx.translate(outSize, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(source, (width - minSide) / 2, (height - minSide) / 2, minSide, minSide, 0, 0, outSize, outSize);
+      let quality = 0.85, dataUrl = canvas.toDataURL('image/jpeg', quality);
+      while (tailleBase64Ko(dataUrl) > 300 && quality > 0.3) { quality = Number((quality - 0.1).toFixed(2)); dataUrl = canvas.toDataURL('image/jpeg', quality); }
+      return dataUrl;
+    }
+    function capturerPhotoForm() {
+      const v = document.getElementById('cam-video');
+      if (!v || !v.videoWidth) return;
+      const flash = document.getElementById('cam-flash');
+      if (flash) { flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 140); }
+      FORM_PHOTO_DATA = compresserPhotoCarree(v, v.videoWidth, v.videoHeight, CAM_FACING === 'user');
+      stopperTracksCamera();
+      afficherApercuPhotoForm(FORM_PHOTO_DATA);
+    }
+    function afficherApercuPhotoForm(dataUrl) {
+      document.getElementById('f-photo-preview').src = dataUrl; document.getElementById('photo-size-info').textContent = `Photo prête • ${tailleBase64Ko(dataUrl)} Ko`;
+      document.getElementById('cam-start-area').style.display = 'none'; document.getElementById('cam-live-area').style.display = 'none'; document.getElementById('cam-preview-area').style.display = 'block';
+    }
+    function validerPhotoForm() { document.getElementById('photo-size-info').textContent = `✅ Photo validée • ${tailleBase64Ko(FORM_PHOTO_DATA)} Ko`; }
+    async function reprendrePhotoForm() { await demarrerCameraForm(); }
+    function effacerPhotoForm() {
+      stopperTracksCamera(); FORM_PHOTO_DATA = ''; document.getElementById('f-photo-preview').src = ''; document.getElementById('photo-size-info').textContent = '';
+      document.getElementById('cam-preview-area').style.display = 'none'; document.getElementById('cam-live-area').style.display = 'none'; document.getElementById('cam-start-area').style.display = 'block';
+    }
+    function traiterFichierPhoto(e) {
+      const file = e.target.files && e.target.files[0]; if (!file) return; const reader = new FileReader();
+      reader.onload = (evt) => { const img = new Image(); img.onload = () => { FORM_PHOTO_DATA = compresserPhotoCarree(img, img.width, img.height, false); afficherApercuPhotoForm(FORM_PHOTO_DATA); }; img.src = evt.target.result; };
+      reader.readAsDataURL(file); e.target.value = '';
+    }
+
+    function ouvrirFicheMembre(id) {
+      const m = MEMBRES.find(x => x.id === id); if (!m) return;
+      document.getElementById('fiche-content').innerHTML = `
+        <div class="fiche-header">${avatarHTML(m, 80)}<div>
+          <div style="font-size:1.1rem;font-weight:900;color:#0F172A;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+          <div style="margin-top:4px;">${statutBadgeHTML(m.statut)}</div>
+          <div style="margin-top:5px;">${badgeParticipationHTML(m.id)}</div>
+        </div></div>
+        <div class="fiche-details">
+          <div><strong>Fonction :</strong> ${escapeHTML(m.role || '—')}</div>
+          ${m.profession ? `<div><strong>Profession :</strong> ${escapeHTML(m.profession)}</div>` : ''}
+          <div><strong>Téléphone :</strong> ${escapeHTML(m.tel || '—')}</div>
+          ${m.email ? `<div><strong>Email :</strong> ${escapeHTML(m.email)}</div>` : ''}
+          <div><strong>N° CNI :</strong> ${escapeHTML(m.cni || 'Non renseigné')}</div>
+          <div><strong>Localité :</strong> ${escapeHTML(m.zone || 'Non renseignée')}</div>
+          <div><strong>Cotisation :</strong> ${escapeHTML(formaterCotisation(m.cotisation))}</div>
+          ${m.autresDocs ? `<div><strong>Autres documents :</strong> ${escapeHTML(m.autresDocs)}</div>` : ''}
+          <div><strong>Date d'inscription :</strong> ${escapeHTML(m.dateAjout || '—')}</div>
+          ${m.signature ? `<div style="margin-top:10px;"><strong>Signature :</strong><br><img src="${m.signature}" alt="Signature" style="width:100%;max-width:260px;height:85px;object-fit:contain;background:#0B1220;border:2px solid #facc15;border-radius:10px;margin-top:4px;" /></div>` : ''}
+        </div>`;
+      document.getElementById('fiche-modal').style.display = 'flex';
+    }
+    function fermerFicheMembre() { document.getElementById('fiche-modal').style.display = 'none'; }
+
+    function modifierMembre(id) {
+      const m = MEMBRES.find(x => x.id === id); if (!m) return; EDIT_ID = id;
+      ['nom','prenoms','cni','tel','email','role','profession','statut','zone','cotisation'].forEach(k => document.getElementById('f-' + k).value = m[k] || (k === 'statut' ? 'Actif' : ''));
+      document.getElementById('f-autres-docs').value = m.autresDocs || ''; effacerDocForm(); FORM_PHOTO_DATA = m.photo || '';
+      if (FORM_PHOTO_DATA) afficherApercuPhotoForm(FORM_PHOTO_DATA); else effacerPhotoForm();
+      chargerSignatureDansCanvas(m.signature || '');
+      document.getElementById('form-title').textContent = '✏️ Modifier la fiche membre';
+      document.getElementById('btn-submit-form').textContent = '💾 Mettre à jour la fiche';
+      document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
+      changerOnglet('ajout');
+    }
+    function annulerEdition() {
+      EDIT_ID = null; document.getElementById('member-form').reset(); localStorage.removeItem(DRAFT_FORM_KEY);
+      effacerDocForm(); effacerPhotoForm(); effacerSignature();
+      document.getElementById('form-title').textContent = '➕ Enregistrer un membre du bureau PACT';
+      document.getElementById('btn-submit-form').textContent = '💾 Enregistrer dans la base PACT';
+      document.getElementById('btn-cancel-edit').style.display = 'none';
+    }
+    function enregistrerMembre(e) {
+      e.preventDefault(); stopperTracksCamera();
+      const nom = document.getElementById('f-nom').value.trim().toUpperCase();
+      const prenoms = document.getElementById('f-prenoms').value.trim();
+      const cni = document.getElementById('f-cni').value.trim();
+      const tel = document.getElementById('f-tel').value.trim();
+      const email = document.getElementById('f-email').value.trim();
+      const role = document.getElementById('f-role').value.trim();
+      const profession = document.getElementById('f-profession').value.trim();
+      const statut = document.getElementById('f-statut').value || 'Actif';
+      const zone = document.getElementById('f-zone').value.trim();
+      const cotisation = document.getElementById('f-cotisation').value.trim();
+      let autresDocs = document.getElementById('f-autres-docs').value.trim();
+      if (DOC_FILE_NAME && !autresDocs.includes(DOC_FILE_NAME)) autresDocs = autresDocs ? `${autresDocs} (${DOC_FILE_NAME})` : DOC_FILE_NAME;
+      const photo = FORM_PHOTO_DATA || '', signature = FORM_SIG_DATA || '', numWa = nettoyerNumCI(tel);
+      if (numWa.length < 8) return alert('Numéro invalide.');
+      const doublon = MEMBRES.find(m => m.numWa === numWa && m.id !== EDIT_ID);
+      if (doublon) return alert(`⚠️ Ce numéro est déjà enregistré pour : ${doublon.nom} ${doublon.prenoms}.`);
+      if (EDIT_ID !== null) {
+        let updatedObj = null;
+        MEMBRES = MEMBRES.map(m => m.id === EDIT_ID ? (updatedObj = { ...m, nom, prenoms, tel, numWa, email, cni, role, profession, statut, zone, cotisation, autresDocs, photo, signature }) : m);
+        sauvegarder(); if (updatedObj) cloudUpsertMembre(updatedObj); annulerEdition();
+        alert(`✅ Fiche de ${nom} ${prenoms} mise à jour !`);
+      } else {
+        const nouveau = { id: Date.now(), nom, prenoms, tel, numWa, email, cni, role, profession, statut, zone, cotisation, autresDocs, photo, signature, dateAjout: new Date().toLocaleDateString('fr-FR') };
+        MEMBRES.unshift(nouveau); sauvegarder(); cloudUpsertMembre(nouveau);
+        e.target.reset(); localStorage.removeItem(DRAFT_FORM_KEY); effacerDocForm(); effacerPhotoForm(); effacerSignature();
+        alert(`✅ ${nom} ${prenoms} enregistré(e) dans le répertoire PACT !`);
+      }
+      changerOnglet('membres');
+    }
+    function supprimerMembre(id) {
+      const m = MEMBRES.find(x => x.id === id); if (!m || !confirm(`Supprimer ${m.nom} ${m.prenoms} et son historique ?`)) return;
+      MEMBRES = MEMBRES.filter(x => x.id !== id);
+      Object.keys(PRESENCES).forEach(date => { if (PRESENCES[date] && Object.prototype.hasOwnProperty.call(PRESENCES[date], id)) { delete PRESENCES[date][id]; cloudUpsertPresence(date); } });
+      sauvegarder(); sauvegarderPresences(); cloudDeleteMembre(id); afficherMembres(); afficherPresences();
+    }
+    function afficherMembres() {
+      const search = (document.getElementById('search-input').value || '').toLowerCase();
+      const roleFilter = (document.getElementById('filter-role').value || '').toLowerCase().trim();
+      const statutFilter = (document.getElementById('filter-statut').value || '').trim();
+      const filtered = MEMBRES.filter(m => {
+        const txt = `${m.nom} ${m.prenoms} ${m.profession || ''} ${m.statut || ''} ${m.tel} ${m.email} ${m.cni || ''} ${m.zone} ${m.role} ${m.cotisation || ''}`.toLowerCase();
+        return (!roleFilter || (m.role || '').toLowerCase().includes(roleFilter)) && (!statutFilter || (m.statut || 'Actif') === statutFilter) && txt.includes(search);
+      });
+      document.getElementById('count-filtered').textContent = `${filtered.length} affiché(s)`;
+      const tbody = document.getElementById('members-list');
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Aucun membre trouvé.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map(m => `
+        <tr>
+          <td><div class="member-left" onclick="ouvrirFicheMembre(${m.id})">${avatarHTML(m, 44)}<div class="member-name">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div></div></td>
+          <td>${statutBadgeHTML(m.statut)}</td>
+          <td style="font-weight:700;white-space:nowrap;">📞 ${escapeHTML(m.tel)}</td>
+          <td><div style="font-weight:700;">${escapeHTML(m.role || '—')}</div>${m.profession ? `<div class="member-sub">💼 ${escapeHTML(m.profession)}</div>` : ''}${m.zone ? `<div class="member-sub">📍 ${escapeHTML(m.zone)}</div>` : ''}</td>
+          <td style="white-space:nowrap;font-weight:700;color:var(--green-dark);">${escapeHTML(formaterCotisation(m.cotisation))}</td>
+          <td><div class="table-actions">
+            <a class="btn btn-call btn-sm" href="tel:+${escapeHTML(m.numWa)}">📞</a>
+            <button type="button" class="btn-wa btn-sm" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')">💬</button>
+            ${m.email ? `<button type="button" class="btn-mail btn-sm" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')">✉️</button>` : ''}
+            <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})">✏️</button>
+            <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})">🗑️</button>
+          </div></td>
+          <td>${m.signature ? `<img class="sig-thumb" src="${m.signature}" alt="Signature" onclick="ouvrirFicheMembre(${m.id})" style="cursor:pointer;" />` : `<span class="sig-empty">Non signée</span>`}</td>
+        </tr>`).join('');
+    }
+    function copierListeBureau() {
+      if (MEMBRES.length === 0) return alert('Aucun membre inscrit.');
+      const texte = `🟡 *RÉPERTOIRE OFFICIEL — PACT*\n\n` + MEMBRES.map((m, i) => `${i + 1}. ${m.nom} ${m.prenoms} — ${m.role}${m.profession ? ' (' + m.profession + ')' : ''} • ${m.tel}`).join('\n');
+      if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
+      alert('✅ Liste du bureau copiée !');
+    }
+
+    function getPresDate() { const inp = document.getElementById('pres-date'); if (!inp.value) inp.value = new Date().toISOString().slice(0, 10); return inp.value; }
+    function marquerPresence(id, statut) { const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {}; PRESENCES[d][id] = statut; sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences(); }
+    function marquerTous(statut) { const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {}; MEMBRES.forEach(m => { PRESENCES[d][m.id] = statut; }); sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences(); }
+    function marquerNonPointesAbsents() { const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {}; MEMBRES.forEach(m => { if (!PRESENCES[d][m.id]) PRESENCES[d][m.id] = 'A'; }); sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences(); }
+    function afficherPresences() {
+      const d = getPresDate(), map = PRESENCES[d] || {}, box = document.getElementById('presences-list'), sum = document.getElementById('pres-summary');
+      if (MEMBRES.length === 0) { sum.textContent = ''; box.innerHTML = `<p style="text-align:center;color:var(--muted);padding:14px;">Inscrivez d'abord des membres.</p>`; return; }
+      let p = 0, a = 0, e = 0; MEMBRES.forEach(m => { if (map[m.id] === 'P') p++; else if (map[m.id] === 'A') a++; else if (map[m.id] === 'E') e++; });
+      sum.textContent = `Présents : ${p} • Absents : ${a} • Excusés : ${e}`;
+      box.innerHTML = MEMBRES.map(m => {
+        const st = map[m.id] || '';
+        return `<div class="pres-row"><div class="member-left" onclick="ouvrirFicheMembre(${m.id})">${avatarHTML(m, 38)}<div>
+          <div style="font-weight:800;font-size:0.86rem;">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</div>
+          <div style="font-size:0.72rem;color:var(--muted);">${escapeHTML(m.role)}</div>
+          <div style="margin-top:3px;">${badgeParticipationHTML(m.id)}</div></div></div>
+          <div class="pres-btns">
+            <button type="button" class="pres-btn ${st === 'P' ? 'active-P' : ''}" onclick="marquerPresence(${m.id},'P')">Présent</button>
+            <button type="button" class="pres-btn ${st === 'A' ? 'active-A' : ''}" onclick="marquerPresence(${m.id},'A')">Absent</button>
+            <button type="button" class="pres-btn ${st === 'E' ? 'active-E' : ''}" onclick="marquerPresence(${m.id},'E')">Excusé</button>
+          </div></div>`;
+      }).join('');
+    }
+    function copierPVPresence() {
+      const d = getPresDate(), titre = document.getElementById('pres-titre').value.trim() || 'Réunion PACT', map = PRESENCES[d] || {}, P = [], A = [], E = [];
+      MEMBRES.forEach(m => { const l = `• ${m.nom} ${m.prenoms} (${m.role})`; if (map[m.id] === 'P') P.push(l); else if (map[m.id] === 'A') A.push(l); else if (map[m.id] === 'E') E.push(l); });
+      const pv = `🟡 *PV DE PRÉSENCE — PACT*\n📌 ${titre}\n📅 ${d}\n\n✅ *Présents (${P.length})*:\n${P.join('\n') || 'Aucun'}\n\n⚠️ *Excusés (${E.length})*:\n${E.join('\n') || 'Aucun'}\n\n❌ *Absents (${A.length})*:\n${A.join('\n') || 'Aucun'}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(pv).catch(() => {}); alert('✅ PV de présence copié !');
+    }
+    function alerterAbsentsDuJour() {
+      const d = getPresDate(), map = PRESENCES[d] || {}, absents = MEMBRES.filter(m => map[m.id] === 'A'); if (absents.length === 0) return alert('Aucun absent.');
+      const msg = `⚠️ PACT — Absence notée le ${d}. Merci de nous faire signe.`;
+      ajouterLog(`Alerte Absents (${absents.length})`, msg); window.location.href = `sms:${absents.map(m => '+' + m.numWa).join(',')}?body=${encodeURIComponent(msg)}`;
+    }
+
+    function alerterTousUnClic() {
+      const msg = (document.getElementById('wa-message').value || '').trim();
+      if (!msg) return alert('⚠️ Écris d’abord un message dans la zone de texte (ou clique sur un modèle ci-dessus).');
+      if (MEMBRES.length === 0) return alert('⚠️ Aucun membre inscrit dans le répertoire.');
+      const numeros = MEMBRES.map(m => '+' + m.numWa).filter(n => n.length > 8);
+      if (numeros.length === 0) return alert('⚠️ Aucun numéro de téléphone valide trouvé.');
+      ajouterLog(`Alerte SMS groupée (${numeros.length})`, msg);
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const sep = isIOS ? ',' : ';';
+      window.location.href = `sms:${numeros.join(sep)}?body=${encodeURIComponent(msg)}`;
+    }
+    function genererBilanParticipationIA() {
+      const lignes = MEMBRES.map(m => ({ m, s: calculerParticipationMembre(m.id) })).sort((a, b) => (b.s.pct ?? -1) - (a.s.pct ?? -1))
+        .map(({ m, s }, i) => s.pct === null ? `${i + 1}. ${m.nom} ${m.prenoms} : Non pointé` : `${i + 1}. ${m.nom} ${m.prenoms} — *${s.pct}%* (${s.presents}/${s.reunions})`);
+      const texte = `📊 *BILAN DE PARTICIPATION — PACT*\n\n${lignes.join('\n')}`;
+      document.getElementById('wa-message').value = texte; sauvegarderBrouillonDiffusion();
+      if (navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {}); alert('✅ Bilan généré et copié !');
+    }
+    function envoyerWhatsAppIndividuel(numWa) {
+      if (!verifierConnexion('WhatsApp')) return; const raw = document.getElementById('wa-message').value.trim() || 'Bonjour,';
+      ajouterLog('WhatsApp (individuel)', raw); window.open(`https://wa.me/${numWa}?text=${encodeURIComponent(raw)}`, '_blank');
+    }
+    function envoyerEmailIndividuel(email) {
+      if (!verifierConnexion('Email')) return; const subj = document.getElementById('mail-subject').value.trim() || 'Information — PACT';
+      const body = document.getElementById('wa-message').value.trim() || 'Bonjour,';
+      ajouterLog('Email (individuel)', subj); window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    }
+    function appliquerModele(type) {
+      const box = document.getElementById('wa-message'), subj = document.getElementById('mail-subject');
+      if (type === 'reunion') {
+        subj.value = 'Convocation officielle — Réunion PACT';
+        box.value = `🟡 *CONVOCATION OFFICIELLE — PACT*\nPlate-forme d'Actions Citoyennes du Tchologo\n\nChers membres du bureau,\nVous êtes conviés à une réunion importante.\n\n📅 *Date :* [À préciser]\n⏰ *Heure :* [À préciser]\n📍 *Lieu :* [À préciser]\n📌 *Ordre du jour :*\n1. Point sur les activités\n2. Organisation & cotisations\n3. Divers\n\nVotre présence ponctuelle est vivement souhaitée.\n_Le Secrétariat Général PACT_`;
+      } else if (type === 'rappel') {
+        subj.value = 'Rappel urgent — PACT';
+        box.value = `⏰ *RAPPEL URGENT — PACT*\n\nChers membres,\nNous vous rappelons notre rencontre prévue ce jour.\n\n📍 *Lieu :* [À préciser]\n⏰ *Heure exacte :* [À préciser]\n\nMerci de prendre toutes les dispositions pour être à l'heure.\n_Le Secrétariat Général PACT_`;
+      } else if (type === 'cotisation') {
+        subj.value = 'Appel à cotisation mensuelle — PACT';
+        box.value = `💰 *APPEL À COTISATION — PACT*\n\nChers membres,\nNous vous prions de bien vouloir régulariser votre cotisation mensuelle pour soutenir les actions de la plate-forme.\n\n💵 *Montant :* [Ex: 2 000 FCFA / mois]\n📅 *Échéance :* [À préciser]\n📲 *Mode de paiement :* Wave / Orange Money / Espèces au trésorier\n\nMerci pour votre engagement citoyen.\n_La Trésorerie & le Secrétariat PACT_`;
+      } else {
+        subj.value = 'Information générale — PACT';
+        box.value = `ℹ️ *INFORMATION GÉNÉRALE — PACT*\nPlate-forme d'Actions Citoyennes du Tchologo\n\nChers membres,\nNous portons à votre connaissance que :\n\n[Écris ton information ici]\n\nMerci de votre attention et de votre mobilisation.\n_Le Secrétariat Général PACT_`;
+      }
+      sauvegarderBrouillonDiffusion();
+    }
+    function envoyerEmailGroupe() {
+      if (!verifierConnexion('Email')) return; const emails = MEMBRES.map(m => (m.email || '').trim()).filter(Boolean); if (emails.length === 0) return alert('Aucun email.');
+      const subj = document.getElementById('mail-subject').value.trim() || 'Information — PACT', body = document.getElementById('wa-message').value.trim() || 'Bonjour,';
+      ajouterLog(`Email groupé (${emails.length})`, subj); window.location.href = `mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    }
+    function previsualiserMedia(e) {
+      const preview = document.getElementById('media-preview'); if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; }
+      const file = e.target.files && e.target.files[0]; if (!file) return; SELECTED_MEDIA_FILE = file; MEDIA_PREVIEW_URL = URL.createObjectURL(file);
+      preview.innerHTML = file.type.startsWith('image/') ? `<img src="${MEDIA_PREVIEW_URL}" />` : `<video src="${MEDIA_PREVIEW_URL}" controls></video>`;
+      document.getElementById('media-import-controls').style.display = 'none'; document.getElementById('media-actions-row').style.display = 'flex'; e.target.value = '';
+    }
+    function effacerMediaImporte() {
+      if (MEDIA_PREVIEW_URL) { URL.revokeObjectURL(MEDIA_PREVIEW_URL); MEDIA_PREVIEW_URL = null; } SELECTED_MEDIA_FILE = null;
+      document.getElementById('media-preview').innerHTML = ''; document.getElementById('media-actions-row').style.display = 'none'; document.getElementById('media-import-controls').style.display = 'flex';
+    }
+    async function partagerMediaWhatsApp() {
+      if (!SELECTED_MEDIA_FILE || !verifierConnexion('WhatsApp')) return; const text = document.getElementById('wa-message').value.trim();
+      if (navigator.canShare && navigator.canShare({ files: [SELECTED_MEDIA_FILE] })) { try { await navigator.share({ files: [SELECTED_MEDIA_FILE], title: 'PACT', text }); return; } catch (e) {} }
+      if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); alert('Texte copié : ouvrez WhatsApp et partagez le média.');
+    }
+    function demarrerEnvoiRapide() {
+      const msg = (document.getElementById('wa-message').value || '').trim();
+      if (!msg) return alert('⚠️ Écris d’abord un message dans la zone de texte (ou clique sur un modèle ci-dessus).');
+      if (MEMBRES.length === 0) return alert('⚠️ Aucun membre inscrit dans le répertoire.');
+      if (!verifierConnexion('WhatsApp')) return;
+      QUEUE = [...MEMBRES];
+      QUEUE_INDEX = 0;
+      const box = document.getElementById('queue-box');
+      if (box) {
+        box.style.display = 'block';
+        majQueueStatus();
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    function majQueueStatus() {
+      const box = document.getElementById('queue-status');
+      if (!box) return;
+      if (QUEUE_INDEX >= QUEUE.length) {
+        box.innerHTML = '✅ <strong>Tous les membres ont été traités !</strong>';
+        return;
+      }
+      const cur = QUEUE[QUEUE_INDEX];
+      box.innerHTML = `Envoi <strong>${QUEUE_INDEX + 1}/${QUEUE.length}</strong> → <strong>${escapeHTML(cur.nom)} ${escapeHTML(cur.prenoms)}</strong> (${escapeHTML(cur.tel)})`;
+    }
+    function envoyerSuivantQueue() {
+      if (QUEUE_INDEX >= QUEUE.length) return fermerQueue();
+      const msg = (document.getElementById('wa-message').value || '').trim();
+      if (!msg) return alert('⚠️ Le message est vide.');
+      const cur = QUEUE[QUEUE_INDEX];
+      ajouterLog(`WhatsApp (${cur.nom} ${cur.prenoms})`, msg);
+      const url = `https://wa.me/${cur.numWa}?text=${encodeURIComponent(msg)}`;
+      const win = window.open(url, '_blank');
+      if (!win) window.location.href = url;
+      QUEUE_INDEX++;
+      majQueueStatus();
+    }
+    function passerNumeroSansWhatsApp() {
+      if (QUEUE_INDEX >= QUEUE.length) return fermerQueue();
+      const cur = QUEUE[QUEUE_INDEX];
+      ajouterLog(`Ignoré (pas sur WA : ${cur.nom} ${cur.prenoms})`, cur.tel || '');
+      QUEUE_INDEX++;
+      majQueueStatus();
+    }
+    function fermerQueue() { document.getElementById('queue-box').style.display = 'none'; QUEUE = []; QUEUE_INDEX = 0; }
+
+    function sauvegarderJSON() {
+      const blob = new Blob([JSON.stringify({ membres: MEMBRES, presences: PRESENCES, logs: LOGS }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `Backup_PACT_${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 250);
+      try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
+      const b = document.getElementById('backup-reminder-banner'); if (b) b.style.display = 'none';
+    }
+
+    function verifierRappelBackup() {
+      const banner = document.getElementById('backup-reminder-banner');
+      const textEl = document.getElementById('backup-reminder-text');
+      if (!banner || !textEl || MEMBRES.length === 0) return;
+      let lastTs = 0;
+      try { lastTs = Number(localStorage.getItem(LAST_BACKUP_KEY) || '0'); } catch (e) {}
+      const trenteJoursMs = 30 * 24 * 60 * 60 * 1000;
+      if (!lastTs) {
+        textEl.textContent = '💾 Pensez à faire votre premier Backup (.json) de sécurité.';
+        banner.style.display = 'block';
+      } else if (Date.now() - lastTs >= trenteJoursMs) {
+        const jours = Math.floor((Date.now() - lastTs) / (24 * 60 * 60 * 1000));
+        textEl.textContent = `💾 Votre dernier Backup (.json) date de ${jours} jours. Pensez à sauvegarder !`;
+        banner.style.display = 'block';
+      }
+    }
+
+    function masquerRappelBackup() {
+      const banner = document.getElementById('backup-reminder-banner');
+      if (banner) banner.style.display = 'none';
+    }
+
+    function importerJSON(e) {
+      const file = e.target.files[0]; if (!file) return; const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const data = JSON.parse(reader.result), list = Array.isArray(data) ? data : data.membres;
+          if (!list || !confirm(`Importer ${list.length} membre(s) ?`)) return;
+          MEMBRES = list.map(m => ({ ...m, profession: m.profession || '', signature: m.signature || '' })); if (data.presences) { PRESENCES = data.presences; sauvegarderPresences(); }
+          sauvegarder(); afficherMembres(); if (sbClient && navigator.onLine) await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
+          alert('✅ Restauration terminée !');
+        } catch (err) { alert('❌ Fichier invalide.'); } finally { e.target.value = ''; }
+      };
+      reader.readAsText(file);
+    }
+    function importerExcelCSV(e) {
+      const file = e.target.files[0]; if (!file || typeof XLSX === 'undefined') return; const reader = new FileReader();
+      reader.onload = async (evt) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' }), nouveaux = [];
+          rows.forEach(r => {
+            const nom = String(r['Nom'] || r['nom'] || '').trim().toUpperCase(), tel = String(r['Téléphone'] || r['tel'] || '').trim(), numWa = nettoyerNumCI(tel);
+            if (!nom || numWa.length < 8 || MEMBRES.some(m => m.numWa === numWa)) return;
+            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms: String(r['Prénoms'] || r['prenoms'] || '').trim(), tel, numWa, email: String(r['Email'] || '').trim(), cni: String(r['CNI'] || r['CNI / Pièce'] || '').trim(), role: String(r['Fonction'] || r['Poste'] || 'Membre').trim(), profession: String(r['Profession'] || r['profession'] || '').trim(), statut: String(r['Statut'] || 'Actif').trim(), zone: String(r['Localité'] || '').trim(), cotisation: String(r['Cotisation'] || '').trim(), autresDocs: '', photo: '', signature: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
+            MEMBRES.push(obj); nouveaux.push(obj);
+          });
+          sauvegarder(); afficherMembres(); if (sbClient && navigator.onLine && nouveaux.length > 0) await sbClient.from('pact_membres').upsert(nouveaux.map(membreVersDB), { onConflict: 'id' });
+          alert(`✅ ${nouveaux.length} membre(s) importés !`);
+        } catch (err) { alert('❌ Erreur Excel.'); } finally { e.target.value = ''; }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function sauvegarderFormatExport(fmt) {
+      try { localStorage.setItem(EXPORT_FORMAT_KEY, fmt); } catch (e) {}
+    }
+    function chargerFormatExport() {
+      let fmt = 'A4';
+      try { fmt = localStorage.getItem(EXPORT_FORMAT_KEY) || 'A4'; } catch (e) {}
+      if (!['A4', 'Letter', '80mm'].includes(fmt)) fmt = 'A4';
+      const sel = document.getElementById('export-format-select');
+      if (sel) sel.value = fmt;
+      return fmt;
+    }
+    function obtenirFormatExport() {
+      const sel = document.getElementById('export-format-select');
+      return sel ? sel.value : chargerFormatExport();
+    }
+    function extraireMontantBrut(val) {
+      if (typeof val === 'number' && !isNaN(val)) return Math.round(val);
+      const s = String(val || '').replace(/[^\d.,]/g, '').replace(/\s+/g, '');
+      if (!s) return 0;
+      const n = parseFloat(s.replace(',', '.'));
+      return isNaN(n) ? 0 : Math.round(n);
+    }
+    function formaterMontantFR(n) {
+      return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+    }
+    function nomFichierExport(ext) {
+      const d = new Date();
+      const dateStr = d.toISOString().slice(0, 10);
+      const num = 'DOC-' + dateStr.replace(/-/g, '');
+      return `PACT-SECRET_${num}_${dateStr}.${ext}`;
+    }
+    function nombreEnLettresFR(n) {
+      n = Math.floor(Math.abs(Number(n) || 0));
+      if (n === 0) return 'zéro';
+      const unites = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+      const dizaines = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt'];
+      function convertLessThan100(x) {
+        if (x < 20) return unites[x];
+        const d = Math.floor(x / 10), u = x % 10;
+        if (d === 7 || d === 9) return dizaines[d] + (u === 1 && d === 7 ? ' et onze' : '-' + unites[10 + u]);
+        if (u === 0) return dizaines[d] + (d === 8 ? 's' : '');
+        if (u === 1 && d !== 8) return dizaines[d] + ' et un';
+        return dizaines[d] + '-' + unites[u];
+      }
+      function convertLessThan1000(x) {
+        const c = Math.floor(x / 100), r = x % 100;
+        let res = '';
+        if (c > 0) res = (c === 1 ? 'cent' : unites[c] + ' cent') + (r === 0 && c > 1 ? 's' : '');
+        if (r > 0) res += (res ? ' ' : '') + convertLessThan100(r);
+        return res;
+      }
+      const millions = Math.floor(n / 1000000);
+      const milliers = Math.floor((n % 1000000) / 1000);
+      const reste = n % 1000;
+      const parts = [];
+      if (millions > 0) parts.push(convertLessThan1000(millions) + (millions > 1 ? ' millions' : ' million'));
+      if (milliers > 0) parts.push(milliers === 1 ? 'mille' : convertLessThan1000(milliers) + ' mille');
+      if (reste > 0) parts.push(convertLessThan1000(reste));
+      return parts.join(' ');
+    }
+
+    function calculerTotauxDocument() {
+      const lignes = MEMBRES.map((m, i) => {
+        const qte = 1;
+        const pu = extraireMontantBrut(m.cotisation);
+        const total = qte * pu;
+        return { index: i + 1, m, qte, pu, total, s: calculerParticipationMembre(m.id) };
+      });
+      const sousTotal = lignes.reduce((acc, l) => acc + l.total, 0);
+      const remise = 0, tva = 0, livraison = 0;
+      const totalGeneral = sousTotal - remise + tva + livraison;
+      return { lignes, sousTotal, remise, tva, livraison, totalGeneral };
+    }
+
+    function exporterCSV() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
+      const headers = ['N°', 'Nom', 'Prénoms', 'Profession', 'Statut', 'Téléphone', 'Email', 'CNI', 'Fonction', 'Localité', 'Cotisation', 'Date inscription'];
+      const escCSV = (v) => {
+        const s = String(v ?? '').replace(/"/g, '""');
+        return (s.includes(';') || s.includes('"') || s.includes('\n')) ? `"${s}"` : s;
+      };
+      const lines = [headers.join(';')];
+      MEMBRES.forEach((m, i) => {
+        const montantBrut = extraireMontantBrut(m.cotisation);
+        lines.push([
+          i + 1, m.nom, m.prenoms, m.profession || '', m.statut || 'Actif', m.tel || '', m.email || '',
+          m.cni || '', m.role || '', m.zone || '', montantBrut, m.dateAjout || ''
+        ].map(escCSV).join(';'));
+      });
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomFichierExport('csv');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 300);
+    }
+
+    function exporterExcel() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
+      if (typeof XLSX === 'undefined') return alert('Module Excel non chargé (vérifiez votre connexion Internet).');
+
+      const dateJour = new Date().toLocaleDateString('fr-FR');
+      const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const wb = XLSX.utils.book_new();
+
+      const aoa = [
+        ['PACT-SECRET — Plate-forme d\'Actions Citoyennes du Tchologo'],
+        [`N° : ${numDoc}`, '', '', `Date : ${dateJour}`, '', '', 'Document officiel du Secrétariat'],
+        [],
+        ['N°', 'Nom', 'Prénoms', 'Profession', 'Statut', 'Téléphone', 'Fonction', 'Localité', 'Qté', 'PU (FCFA)', 'Total (FCFA)', 'Présence (%)', 'Signé']
+      ];
+
+      const startRowExcel = 5;
+      MEMBRES.forEach((m, i) => {
+        const r = startRowExcel + i;
+        const pu = extraireMontantBrut(m.cotisation);
+        const s = calculerParticipationMembre(m.id);
+        aoa.push([
+          i + 1, m.nom, m.prenoms, m.profession || '', m.statut || 'Actif', m.tel || '', m.role || '', m.zone || '',
+          1, pu, { t: 'n', f: `I${r}*J${r}`, v: pu },
+          s.pct !== null ? `${s.pct}%` : '—',
+          m.signature ? 'Oui' : 'Non'
+        ]);
+      });
+
+      const endRowExcel = startRowExcel + MEMBRES.length - 1;
+      const rSousTotal = endRowExcel + 2;
+      aoa.push([]);
+      aoa.push(['', '', '', '', '', '', '', '', '', 'Sous-total', { t: 'n', f: `SUM(K${startRowExcel}:K${endRowExcel})`, v: calculerTotauxDocument().sousTotal }, '', '']);
+      aoa.push(['', '', '', '', '', '', '', '', '', 'Remise (-)', 0, '', '']);
+      aoa.push(['', '', '', '', '', '', '', '', '', 'TVA (+)', 0, '', '']);
+      aoa.push(['', '', '', '', '', '', '', '', '', 'Total Général', { t: 'n', f: `K${rSousTotal}-K${rSousTotal + 1}+K${rSousTotal + 2}`, v: calculerTotauxDocument().totalGeneral }, '', '']);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 12 } }];
+      ws['!cols'] = [
+        { wch: 6 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 16 },
+        { wch: 22 }, { wch: 16 }, { wch: 7 }, { wch: 14 }, { wch: 15 }, { wch: 13 }, { wch: 8 }
+      ];
+      ws['!autofilter'] = { ref: `A4:M${endRowExcel}` };
+      ws['!freeze'] = { xSplit: 0, ySplit: 4 };
+      ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+      ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
+      ws['!printHeader'] = '1:4';
+
+      for (let r = startRowExcel - 1; r <= rSousTotal + 3; r++) {
+        ['J', 'K'].forEach(col => {
+          const ref = `${col}${r + 1}`;
+          if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '# ##0';
+        });
+      }
+
+      XLSX.utils.book_append_sheet(wb, ws, 'PACT-SECRET');
+      XLSX.writeFile(wb, nomFichierExport('xlsx'));
+    }
+
+    function genererHTMLDocumentPDF(format) {
+      const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
+      const dateJour = new Date().toLocaleDateString('fr-FR');
+      const heureJour = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const montantLettres = nombreEnLettresFR(totalGeneral);
+
+      if (format === '80mm') {
+        const items80 = lignes.map(l => `
+          <div style="margin-bottom:5px;">
+            <div style="font-weight:700;">${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</div>
+            <div style="display:flex;justify-content:space-between;">
+              <span>${l.qte} x ${formaterMontantFR(l.pu)}</span>
+              <span style="font-weight:700;">${formaterMontantFR(l.total)}</span>
+            </div>
+          </div>`).join('');
+        return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHTML(nomFichierExport('pdf'))}</title>
+  <style>
+    @page { size: 80mm auto; margin: 0; }
+    * { box-sizing: border-box; font-family: "Courier New", Courier, monospace; color: #000 !important; background: #fff !important; }
+    body { width: 72mm; margin: 4mm; padding: 0; font-size: 9.5pt; line-height: 1.25; }
+    .center { text-align: center; }
+    .sep { border-top: 1px dashed #000; margin: 6px 0; }
+    .row { display: flex; justify-content: space-between; margin: 2px 0; }
+    .total { font-weight: 900; font-size: 13pt; margin-top: 4px; }
+    .no-print { text-align: center; margin-bottom: 8px; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()" style="padding:6px 12px;border:1px solid #000;cursor:pointer;">🖨️ Imprimer 80mm</button></div>
+  <div class="center">
+    <div style="font-weight:900;font-size:11pt;">PACT-SECRET</div>
+    <div>Tchologo, Côte d'Ivoire</div>
+    <div style="font-weight:700;margin-top:3px;">RÉPERTOIRE &amp; COTISATIONS</div>
+    <div>N° ${numDoc}</div>
+    <div>${dateJour} ${heureJour}</div>
+  </div>
+  <div class="sep"></div>
+  ${items80}
+  <div class="sep"></div>
+  <div class="row"><span>Sous-total :</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+  <div class="row total"><span>TOTAL :</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
+  <div class="sep"></div>
+  <div class="center" style="font-size:8.5pt;">
+    Merci pour votre engagement.<br>
+    PACT-SECRET — Lanciné Doumbia
+  </div>
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };<\/script>
+</body>
+</html>`;
+      }
+
+      const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
+      const rowsHTML = lignes.map(l => `
+        <tr>
+          <td style="text-align:center;">${l.index}</td>
+          <td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}<br><small style="color:#475569;">${escapeHTML(l.m.role || 'Membre')}${l.m.profession ? ' • ' + escapeHTML(l.m.profession) : ''}</small></td>
+          <td>${escapeHTML(l.m.statut || 'Actif')}</td>
+          <td>${escapeHTML(l.m.tel || '—')}</td>
+          <td style="text-align:center;">${l.qte}</td>
+          <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.pu)} FCFA</td>
+          <td style="text-align:right;white-space:nowrap;font-weight:700;">${formaterMontantFR(l.total)} FCFA</td>
+        </tr>`).join('');
+
+      return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHTML(nomFichierExport('pdf'))}</title>
+  <style>
+    @page {
+      size: ${pageSizeCSS};
+      margin: 15mm;
+      @bottom-left { content: "PACT-SECRET • Édité le ${dateJour}"; font-size: 9pt; color: #475569; }
+      @bottom-right { content: "Page " counter(page) " sur " counter(pages); font-size: 9pt; color: #475569; }
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { color: #0f172a; margin: 0; padding: 0; font-size: 11pt; line-height: 1.15; text-align: justify; }
+    .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #14532D; padding-bottom: 8px; margin-bottom: 14px; }
+    .head h1 { margin: 0; font-size: 16pt; color: #14532D; }
+    .head p { margin: 3px 0 0; font-size: 10pt; color: #475569; }
+    h2 { font-size: 12pt; color: #14532D; margin: 14px 0 6px; page-break-after: avoid; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9.5pt; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    th { background: #14532D; color: #ffffff; padding: 7px 6px; text-align: left; border: 1px solid #14532D; }
+    td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; }
+    tbody tr:nth-child(even) td { background: #f4f9f6; }
+    .totals-box { width: 290px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
+    .tot-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 10pt; }
+    .tot-final { border-top: 2px solid #14532D; margin-top: 5px; padding-top: 6px; font-weight: 900; font-size: 11.5pt; color: #14532D; }
+    .lettres { margin-top: 12px; font-size: 10pt; font-style: italic; page-break-inside: avoid; }
+    .visas { display: flex; justify-content: space-between; margin-top: 28px; page-break-inside: avoid; font-size: 10pt; }
+    .visa-box { width: 42%; text-align: center; border-top: 1px solid #64748b; padding-top: 6px; }
+    .no-print { text-align: right; margin-bottom: 10px; }
+    .no-print button { background: #14532D; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF (${format})</button></div>
+  <div class="head">
+    <div>
+      <h1>PACT-SECRET</h1>
+      <p>Plate-forme d'Actions Citoyennes du Tchologo • État des membres &amp; cotisations</p>
+    </div>
+    <div style="text-align:right;font-size:10pt;">
+      <strong>N° : ${numDoc}</strong><br>
+      Date : ${dateJour}<br>
+      Format : ${format}
+    </div>
+  </div>
+  <h2>Répertoire officiel des membres (${lignes.length})</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:32px;text-align:center;">N°</th>
+        <th>Désignation (Membre, Fonction &amp; Profession)</th>
+        <th>Statut</th>
+        <th>Téléphone</th>
+        <th style="text-align:center;width:45px;">Qté</th>
+        <th style="text-align:right;">PU</th>
+        <th style="text-align:right;">Total</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHTML}</tbody>
+  </table>
+  <div class="totals-box">
+    <div class="tot-row"><span>Sous-total</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+    <div class="tot-row"><span>- Remise</span><span>${formaterMontantFR(remise)} FCFA</span></div>
+    <div class="tot-row"><span>+ TVA</span><span>${formaterMontantFR(tva)} FCFA</span></div>
+    <div class="tot-row"><span>+ Livraison</span><span>${formaterMontantFR(livraison)} FCFA</span></div>
+    <div class="tot-row tot-final"><span>= TOTAL</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
+  </div>
+  <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(montantLettres)} francs CFA</strong>.</div>
+  <div class="visas">
+    <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom, signature &amp; cachet</div>
+    <div class="visa-box"><strong>Le Coordinateur Général</strong><br><br><br>Nom, signature &amp; cachet</div>
+  </div>
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 350); };<\/script>
+</body>
+</html>`;
+    }
+
+    function exporterPDFImpression() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à imprimer.');
+      const format = obtenirFormatExport();
+      const printWin = window.open('', '_blank');
+      if (!printWin) return alert('Autorisez les fenêtres pop-up pour afficher le rapport PDF.');
+      printWin.document.write(genererHTMLDocumentPDF(format));
+      printWin.document.close();
+    }
+
+    async function partagerPDFProfessionnel() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à partager.');
+      const format = obtenirFormatExport();
+      const fileName = nomFichierExport('pdf').replace(/\.pdf$/i, '.html');
+      const htmlContent = genererHTMLDocumentPDF(format);
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const file = new File([blob], fileName, { type: 'text/html' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `PACT-SECRET (${format})`,
+            text: `Document PACT-SECRET au format ${format}`
+          });
+          return;
+        } catch (e) {}
+      }
+      exporterPDFImpression();
+    }
+
+    initPinCheck(); initSignaturePad(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+    chargerFormatExport();
+    verifierRappelBackup();
+    majStats(); afficherMembres(); afficherLogs(); restaurerDepuisIDBSiBesoin();
+
+    setInterval(() => { if (navigator.onLine) synchroniserCloud(false); }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) synchroniserCloud(false);
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js', { scope: './' }).then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing; if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = newWorker; const b = document.getElementById('update-banner'); if (b) b.style.display = 'block'; }
+            });
+          });
+        }).catch(() => {});
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; window.location.reload(); });
+      });
+    }
+  </script>
+</body>
+</html>
