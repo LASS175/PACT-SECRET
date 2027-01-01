@@ -111,6 +111,18 @@
     .net-on { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
     .net-off { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
 
+    /* Sélecteur de format d'export */
+    .export-bar {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      background: rgba(255,255,255,0.12); padding: 4px 8px; border-radius: 10px;
+      border: 1px solid rgba(250, 204, 21, 0.5);
+    }
+    .export-bar select {
+      width: auto; padding: 6px 8px; font-size: 0.74rem; font-weight: 800;
+      background: #FFFFFF; color: var(--green-dark); border: 1px solid var(--yellow);
+      border-radius: 8px; cursor: pointer;
+    }
+
     .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
     .tab-btn {
@@ -413,8 +425,19 @@
         <input type="file" id="import-json" accept="application/json,.json" style="display:none;" onchange="importerJSON(event)" />
         <button class="btn-sec btn-sm" onclick="document.getElementById('import-xlsx').click()" title="Importer Excel ou CSV">📥 Import Excel</button>
         <input type="file" id="import-xlsx" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importerExcelCSV(event)" />
-        <button class="btn-sec btn-sm" onclick="exporterExcel()">📊 Excel</button>
-        <button class="btn-yellow btn-sm" onclick="exporterPDFImpression()" title="Rapport PDF officiel et impression directe">📄 PDF / Imprimer</button>
+
+        <!-- Sélecteur de format avant export + boutons professionnels -->
+        <div class="export-bar" title="Choisir le format PDF avant export ou partage">
+          <select id="export-format-select" onchange="sauvegarderFormatExport(this.value)" aria-label="Format d'export PDF">
+            <option value="A4">PDF : A4 (210×297 mm)</option>
+            <option value="Letter">PDF : Lettre (216×279 mm)</option>
+            <option value="80mm">PDF : 80 mm (Thermique)</option>
+          </select>
+          <button type="button" class="btn-wa btn-sm" onclick="partagerPDFProfessionnel()" title="Partager le PDF au format choisi">📲 Partager PDF</button>
+          <button type="button" class="btn-yellow btn-sm" onclick="exporterPDFImpression()" title="Exporter / Imprimer PDF au format choisi">📄 Export PDF</button>
+          <button type="button" class="btn-sec btn-sm" onclick="exporterCSV()" title="Export CSV UTF-8 BOM (point-virgule)">🧾 Export CSV</button>
+          <button type="button" class="btn-sec btn-sm" onclick="exporterExcel()" title="Export Excel XLSX avec formules vivantes">📊 Export XLSX</button>
+        </div>
       </div>
     </div>
   </header>
@@ -668,6 +691,7 @@
     const PIN_KEY = 'pact_tchologo_pin_v1';
     const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
     const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
+    const EXPORT_FORMAT_KEY = 'pact_secret_export_format_v1';
 
     let waitingWorker = null;
     function appliquerMiseAJour() { if (waitingWorker) waitingWorker.postMessage({ action: 'SKIP_WAITING' }); else window.location.reload(); }
@@ -769,7 +793,6 @@
           sbClient.from('pact_logs').select('*').order('id', { ascending: false }).limit(50)
         ]);
 
-        // 1. Fusion intelligente des MEMBRES (protège photo, signature et fiches locales)
         if (resM.error) {
           console.error('Erreur lecture pact_membres:', resM.error);
           if (afficherAlerte) alert('⚠️ Erreur lecture Supabase (pact_membres) :\n' + resM.error.message);
@@ -816,7 +839,6 @@
           }
         }
 
-        // 2. Fusion intelligente des PRÉSENCES (par date et par membre)
         if (!resP.error && Array.isArray(resP.data)) {
           const cloudPres = {};
           resP.data.forEach(row => { cloudPres[row.date_reunion] = row.data || {}; });
@@ -850,7 +872,6 @@
           }
         }
 
-        // 3. Synchronisation des LOGS
         if (!resL.error && Array.isArray(resL.data) && resL.data.length > 0) {
           LOGS = resL.data.map(l => ({ date: l.date_log, canal: l.canal, extrait: l.extrait }));
           idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
@@ -1229,18 +1250,14 @@
 
     function alerterTousUnClic() {
       const msg = (document.getElementById('wa-message').value || '').trim();
-      console.log('[ALERTER TOUS] Clic détecté | Membres:', MEMBRES.length, '| Message:', msg);
       if (!msg) return alert('⚠️ Écris d’abord un message dans la zone de texte (ou clique sur un modèle ci-dessus).');
       if (MEMBRES.length === 0) return alert('⚠️ Aucun membre inscrit dans le répertoire.');
       const numeros = MEMBRES.map(m => '+' + m.numWa).filter(n => n.length > 8);
-      console.log('[ALERTER TOUS] Numéros valides:', numeros);
       if (numeros.length === 0) return alert('⚠️ Aucun numéro de téléphone valide trouvé.');
       ajouterLog(`Alerte SMS groupée (${numeros.length})`, msg);
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
       const sep = isIOS ? ',' : ';';
-      const urlSms = `sms:${numeros.join(sep)}?body=${encodeURIComponent(msg)}`;
-      console.log('[ALERTER TOUS] Ouverture SMS:', urlSms);
-      window.location.href = urlSms;
+      window.location.href = `sms:${numeros.join(sep)}?body=${encodeURIComponent(msg)}`;
     }
     function genererBilanParticipationIA() {
       const lignes = MEMBRES.map(m => ({ m, s: calculerParticipationMembre(m.id) })).sort((a, b) => (b.s.pct ?? -1) - (a.s.pct ?? -1))
@@ -1297,7 +1314,6 @@
     }
     function demarrerEnvoiRapide() {
       const msg = (document.getElementById('wa-message').value || '').trim();
-      console.log('[WHATSAPP QUEUE] Clic détecté | Membres:', MEMBRES.length, '| Message:', msg);
       if (!msg) return alert('⚠️ Écris d’abord un message dans la zone de texte (ou clique sur un modèle ci-dessus).');
       if (MEMBRES.length === 0) return alert('⚠️ Aucun membre inscrit dans le répertoire.');
       if (!verifierConnexion('WhatsApp')) return;
@@ -1308,9 +1324,6 @@
         box.style.display = 'block';
         majQueueStatus();
         box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        console.log('[WHATSAPP QUEUE] File démarrée avec', QUEUE.length, 'membre(s)');
-      } else {
-        console.error('[WHATSAPP QUEUE] Élément #queue-box introuvable !');
       }
     }
     function majQueueStatus() {
@@ -1324,14 +1337,12 @@
       box.innerHTML = `Envoi <strong>${QUEUE_INDEX + 1}/${QUEUE.length}</strong> → <strong>${escapeHTML(cur.nom)} ${escapeHTML(cur.prenoms)}</strong> (${escapeHTML(cur.tel)})`;
     }
     function envoyerSuivantQueue() {
-      console.log('[WHATSAPP SUIVANT] Index:', QUEUE_INDEX, '/', QUEUE.length);
       if (QUEUE_INDEX >= QUEUE.length) return fermerQueue();
       const msg = (document.getElementById('wa-message').value || '').trim();
       if (!msg) return alert('⚠️ Le message est vide.');
       const cur = QUEUE[QUEUE_INDEX];
       ajouterLog(`WhatsApp (${cur.nom} ${cur.prenoms})`, msg);
       const url = `https://wa.me/${cur.numWa}?text=${encodeURIComponent(msg)}`;
-      console.log('[WHATSAPP SUIVANT] Ouverture URL:', url);
       const win = window.open(url, '_blank');
       if (!win) window.location.href = url;
       QUEUE_INDEX++;
@@ -1364,7 +1375,7 @@
           rows.forEach(r => {
             const nom = String(r['Nom'] || r['nom'] || '').trim().toUpperCase(), tel = String(r['Téléphone'] || r['tel'] || '').trim(), numWa = nettoyerNumCI(tel);
             if (!nom || numWa.length < 8 || MEMBRES.some(m => m.numWa === numWa)) return;
-            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms: String(r['Prénoms'] || r['prenoms'] || '').trim(), tel, numWa, email: String(r['Email'] || '').trim(), cni: String(r['CNI'] || '').trim(), role: String(r['Fonction'] || r['Poste'] || 'Membre').trim(), statut: String(r['Statut'] || 'Actif').trim(), zone: String(r['Localité'] || '').trim(), cotisation: String(r['Cotisation'] || '').trim(), autresDocs: '', photo: '', signature: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
+            const obj = { id: Date.now() + Math.floor(Math.random() * 100000), nom, prenoms: String(r['Prénoms'] || r['prenoms'] || '').trim(), tel, numWa, email: String(r['Email'] || '').trim(), cni: String(r['CNI'] || r['CNI / Pièce'] || '').trim(), role: String(r['Fonction'] || r['Poste'] || 'Membre').trim(), statut: String(r['Statut'] || 'Actif').trim(), zone: String(r['Localité'] || '').trim(), cotisation: String(r['Cotisation'] || '').trim(), autresDocs: '', photo: '', signature: '', dateAjout: new Date().toLocaleDateString('fr-FR') };
             MEMBRES.push(obj); nouveaux.push(obj);
           });
           sauvegarder(); afficherMembres(); if (sbClient && navigator.onLine && nouveaux.length > 0) await sbClient.from('pact_membres').upsert(nouveaux.map(membreVersDB), { onConflict: 'id' });
@@ -1374,178 +1385,349 @@
       reader.readAsArrayBuffer(file);
     }
 
+    // =========================================================================
+    // MODULE EXPORT PROFESSIONNEL PACT-SECRET (PDF A4 / Lettre / 80mm, CSV, XLSX)
+    // =========================================================================
+    function sauvegarderFormatExport(fmt) {
+      try { localStorage.setItem(EXPORT_FORMAT_KEY, fmt); } catch (e) {}
+    }
+    function chargerFormatExport() {
+      let fmt = 'A4';
+      try { fmt = localStorage.getItem(EXPORT_FORMAT_KEY) || 'A4'; } catch (e) {}
+      if (!['A4', 'Letter', '80mm'].includes(fmt)) fmt = 'A4';
+      const sel = document.getElementById('export-format-select');
+      if (sel) sel.value = fmt;
+      return fmt;
+    }
+    function obtenirFormatExport() {
+      const sel = document.getElementById('export-format-select');
+      return sel ? sel.value : chargerFormatExport();
+    }
+    function extraireMontantBrut(val) {
+      if (typeof val === 'number' && !isNaN(val)) return Math.round(val);
+      const s = String(val || '').replace(/[^\d.,]/g, '').replace(/\s+/g, '');
+      if (!s) return 0;
+      const n = parseFloat(s.replace(',', '.'));
+      return isNaN(n) ? 0 : Math.round(n);
+    }
+    function formaterMontantFR(n) {
+      return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+    }
+    function nomFichierExport(ext) {
+      const d = new Date();
+      const dateStr = d.toISOString().slice(0, 10);
+      const num = 'DOC-' + dateStr.replace(/-/g, '');
+      return `PACT-SECRET_${num}_${dateStr}.${ext}`;
+    }
+    function nombreEnLettresFR(n) {
+      n = Math.floor(Math.abs(Number(n) || 0));
+      if (n === 0) return 'zéro';
+      const unites = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+      const dizaines = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt'];
+      function convertLessThan100(x) {
+        if (x < 20) return unites[x];
+        const d = Math.floor(x / 10), u = x % 10;
+        if (d === 7 || d === 9) return dizaines[d] + (u === 1 && d === 7 ? ' et onze' : '-' + unites[10 + u]);
+        if (u === 0) return dizaines[d] + (d === 8 ? 's' : '');
+        if (u === 1 && d !== 8) return dizaines[d] + ' et un';
+        return dizaines[d] + '-' + unites[u];
+      }
+      function convertLessThan1000(x) {
+        const c = Math.floor(x / 100), r = x % 100;
+        let res = '';
+        if (c > 0) res = (c === 1 ? 'cent' : unites[c] + ' cent') + (r === 0 && c > 1 ? 's' : '');
+        if (r > 0) res += (res ? ' ' : '') + convertLessThan100(r);
+        return res;
+      }
+      const millions = Math.floor(n / 1000000);
+      const milliers = Math.floor((n % 1000000) / 1000);
+      const reste = n % 1000;
+      const parts = [];
+      if (millions > 0) parts.push(convertLessThan1000(millions) + (millions > 1 ? ' millions' : ' million'));
+      if (milliers > 0) parts.push(milliers === 1 ? 'mille' : convertLessThan1000(milliers) + ' mille');
+      if (reste > 0) parts.push(convertLessThan1000(reste));
+      return parts.join(' ');
+    }
+
+    function calculerTotauxDocument() {
+      const lignes = MEMBRES.map((m, i) => {
+        const qte = 1;
+        const pu = extraireMontantBrut(m.cotisation);
+        const total = qte * pu;
+        return { index: i + 1, m, qte, pu, total, s: calculerParticipationMembre(m.id) };
+      });
+      const sousTotal = lignes.reduce((acc, l) => acc + l.total, 0);
+      const remise = 0, tva = 0, livraison = 0;
+      const totalGeneral = sousTotal - remise + tva + livraison;
+      return { lignes, sousTotal, remise, tva, livraison, totalGeneral };
+    }
+
+    function exporterCSV() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
+      const headers = ['N°', 'Nom', 'Prénoms', 'Statut', 'Téléphone', 'Email', 'CNI', 'Fonction', 'Localité', 'Cotisation', 'Date inscription'];
+      const escCSV = (v) => {
+        const s = String(v ?? '').replace(/"/g, '""');
+        return (s.includes(';') || s.includes('"') || s.includes('\n')) ? `"${s}"` : s;
+      };
+      const lines = [headers.join(';')];
+      MEMBRES.forEach((m, i) => {
+        const montantBrut = extraireMontantBrut(m.cotisation);
+        lines.push([
+          i + 1, m.nom, m.prenoms, m.statut || 'Actif', m.tel || '', m.email || '',
+          m.cni || '', m.role || '', m.zone || '', montantBrut, m.dateAjout || ''
+        ].map(escCSV).join(';'));
+      });
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomFichierExport('csv');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 300);
+    }
+
     function exporterExcel() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
       if (typeof XLSX === 'undefined') return alert('Module Excel non chargé (vérifiez votre connexion Internet).');
 
-      const datesReunions = Object.keys(PRESENCES).sort();
-      const rowsMembres = MEMBRES.map((m, i) => {
-        const s = calculerParticipationMembre(m.id);
-        return {
-          'N°': i + 1,
-          'Nom': m.nom,
-          'Prénoms': m.prenoms,
-          'Statut': m.statut || 'Actif',
-          'Téléphone': m.tel,
-          'Email': m.email || '',
-          'CNI / Pièce': m.cni || '',
-          'Fonction': m.role || '',
-          'Localité': m.zone || '',
-          'Cotisation': formaterCotisation(m.cotisation),
-          'Présences (%)': s.pct !== null ? `${s.pct}%` : 'Non pointé',
-          'Nb Présents': s.presents,
-          'Nb Absents': s.absents,
-          'Signé': m.signature ? 'Oui' : 'Non',
-          'Date inscription': m.dateAjout || ''
-        };
-      });
-
-      const autoCols = (rows) => {
-        if (!rows.length) return [];
-        return Object.keys(rows[0]).map(key => {
-          const maxLen = rows.reduce((acc, row) => Math.max(acc, String(row[key] ?? '').length), Math.max(12, key.length));
-          return { wch: Math.min(42, maxLen + 4) };
-        });
-      };
-
+      const dateJour = new Date().toLocaleDateString('fr-FR');
+      const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const wb = XLSX.utils.book_new();
 
-      // Feuille 1 : Répertoire complet des membres
-      const wsMembres = XLSX.utils.json_to_sheet(rowsMembres);
-      wsMembres['!cols'] = autoCols(rowsMembres);
-      XLSX.utils.book_append_sheet(wb, wsMembres, 'Membres PACT');
-
-      // Feuille 2 : Rapport & Statistiques
-      const nbBureau = MEMBRES.filter(m => (m.statut || '').toLowerCase().includes('bureau') || !(m.role || '').toLowerCase().includes('membre')).length;
-      const nbActifs = MEMBRES.filter(m => (m.statut || 'Actif') === 'Actif').length;
-      const nbSuspendus = MEMBRES.filter(m => (m.statut || '') === 'Suspendu').length;
-      const nbZones = new Set(MEMBRES.map(m => (m.zone || '').trim().toLowerCase()).filter(Boolean)).size;
-      const nbSignes = MEMBRES.filter(m => m.signature).length;
-
-      const rowsStats = [
-        { 'Indicateur': 'Rapport généré le', 'Valeur': new Date().toLocaleString('fr-FR') },
-        { 'Indicateur': 'Total membres inscrits', 'Valeur': MEMBRES.length },
-        { 'Indicateur': 'Bureau exécutif / Responsables', 'Valeur': nbBureau },
-        { 'Indicateur': 'Membres Actifs', 'Valeur': nbActifs },
-        { 'Indicateur': 'Membres Suspendus', 'Valeur': nbSuspendus },
-        { 'Indicateur': 'Localités représentées', 'Valeur': nbZones },
-        { 'Indicateur': 'Fiches signées', 'Valeur': nbSignes },
-        { 'Indicateur': 'Réunions enregistrées', 'Valeur': datesReunions.length }
+      const aoa = [
+        ['PACT-SECRET — Plate-forme d\'Actions Citoyennes du Tchologo'],
+        [`N° : ${numDoc}`, '', '', `Date : ${dateJour}`, '', '', 'Document officiel du Secrétariat'],
+        [],
+        ['N°', 'Nom', 'Prénoms', 'Statut', 'Téléphone', 'Fonction', 'Localité', 'Qté', 'PU (FCFA)', 'Total (FCFA)', 'Présence (%)', 'Signé']
       ];
-      const wsStats = XLSX.utils.json_to_sheet(rowsStats);
-      wsStats['!cols'] = [{ wch: 32 }, { wch: 24 }];
-      XLSX.utils.book_append_sheet(wb, wsStats, 'Synthese PACT');
 
-      XLSX.writeFile(wb, `Rapport_PACT_Tchologo_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const startRowExcel = 5;
+      MEMBRES.forEach((m, i) => {
+        const r = startRowExcel + i;
+        const pu = extraireMontantBrut(m.cotisation);
+        const s = calculerParticipationMembre(m.id);
+        aoa.push([
+          i + 1, m.nom, m.prenoms, m.statut || 'Actif', m.tel || '', m.role || '', m.zone || '',
+          1, pu, { t: 'n', f: `H${r}*I${r}`, v: pu },
+          s.pct !== null ? `${s.pct}%` : '—',
+          m.signature ? 'Oui' : 'Non'
+        ]);
+      });
+
+      const endRowExcel = startRowExcel + MEMBRES.length - 1;
+      const rSousTotal = endRowExcel + 2;
+      aoa.push([]);
+      aoa.push(['', '', '', '', '', '', '', '', 'Sous-total', { t: 'n', f: `SUM(J${startRowExcel}:J${endRowExcel})`, v: calculerTotauxDocument().sousTotal }, '', '']);
+      aoa.push(['', '', '', '', '', '', '', '', 'Remise (-)', 0, '', '']);
+      aoa.push(['', '', '', '', '', '', '', '', 'TVA (+)', 0, '', '']);
+      aoa.push(['', '', '', '', '', '', '', '', 'Total Général', { t: 'n', f: `J${rSousTotal}-J${rSousTotal + 1}+J${rSousTotal + 2}`, v: calculerTotauxDocument().totalGeneral }, '', '']);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 11 } }];
+      ws['!cols'] = [
+        { wch: 6 }, { wch: 18 }, { wch: 20 }, { wch: 15 }, { wch: 16 },
+        { wch: 22 }, { wch: 16 }, { wch: 7 }, { wch: 14 }, { wch: 15 }, { wch: 13 }, { wch: 8 }
+      ];
+      ws['!autofilter'] = { ref: `A4:L${endRowExcel}` };
+      ws['!freeze'] = { xSplit: 0, ySplit: 4 };
+      ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+      ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
+      ws['!printHeader'] = '1:4';
+
+      for (let r = startRowExcel - 1; r <= rSousTotal + 3; r++) {
+        ['I', 'J'].forEach(col => {
+          const ref = `${col}${r + 1}`;
+          if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '# ##0';
+        });
+      }
+
+      XLSX.utils.book_append_sheet(wb, ws, 'PACT-SECRET');
+      XLSX.writeFile(wb, nomFichierExport('xlsx'));
     }
 
-    function exporterPDFImpression() {
-      if (MEMBRES.length === 0) return alert('Aucun membre à imprimer.');
-      const dateJour = new Date().toLocaleString('fr-FR');
-      const nbBureau = MEMBRES.filter(m => (m.statut || '').toLowerCase().includes('bureau') || !(m.role || '').toLowerCase().includes('membre')).length;
-      const nbZones = new Set(MEMBRES.map(m => (m.zone || '').trim().toLowerCase()).filter(Boolean)).size;
-      const nbReunions = Object.keys(PRESENCES).length;
+    function genererHTMLDocumentPDF(format) {
+      const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
+      const dateJour = new Date().toLocaleDateString('fr-FR');
+      const heureJour = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const montantLettres = nombreEnLettresFR(totalGeneral);
 
-      const lignesHTML = MEMBRES.map((m, i) => {
-        const s = calculerParticipationMembre(m.id);
-        const pctTxt = s.pct !== null ? `${s.pct}% (${s.presents}/${s.reunions})` : '—';
-        const sigHTML = m.signature
-          ? `<img src="${m.signature}" alt="Signature" style="height:30px;max-width:90px;object-fit:contain;background:#0B1220;padding:2px;border-radius:4px;" />`
-          : `<span style="color:#64748b;font-style:italic;">Non signée</span>`;
-        return `
-          <tr>
-            <td style="text-align:center;font-weight:700;">${i + 1}</td>
-            <td><strong>${escapeHTML(m.nom)}</strong> ${escapeHTML(m.prenoms)}</td>
-            <td>${escapeHTML(m.statut || 'Actif')}</td>
-            <td style="white-space:nowrap;">${escapeHTML(m.tel || '—')}</td>
-            <td>${escapeHTML(m.role || '—')}${m.zone ? `<br><small style="color:#475569;">${escapeHTML(m.zone)}</small>` : ''}</td>
-            <td>${escapeHTML(m.cni || '—')}</td>
-            <td style="white-space:nowrap;">${escapeHTML(formaterCotisation(m.cotisation))}</td>
-            <td style="text-align:center;">${pctTxt}</td>
-            <td style="text-align:center;">${sigHTML}</td>
-          </tr>`;
-      }).join('');
-
-      const printWin = window.open('', '_blank');
-      if (!printWin) return alert('Autorisez les fenêtres pop-up pour afficher le rapport PDF.');
-
-      printWin.document.write(`<!DOCTYPE html>
+      if (format === '80mm') {
+        const items80 = lignes.map(l => `
+          <div style="margin-bottom:5px;">
+            <div style="font-weight:700;">${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</div>
+            <div style="display:flex;justify-content:space-between;">
+              <span>${l.qte} x ${formaterMontantFR(l.pu)}</span>
+              <span style="font-weight:700;">${formaterMontantFR(l.total)}</span>
+            </div>
+          </div>`).join('');
+        return `<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <title>Rapport Officiel PACT — ${new Date().toISOString().slice(0, 10)}</title>
+  <title>${escapeHTML(nomFichierExport('pdf'))}</title>
   <style>
-    @page { size: A4 landscape; margin: 12mm; }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { color: #0f172a; margin: 0; padding: 0; font-size: 11px; }
-    .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #14532D; padding-bottom: 10px; margin-bottom: 12px; }
-    .head h1 { margin: 0; font-size: 18px; color: #14532D; }
-    .head p { margin: 2px 0 0; color: #475569; font-size: 11px; }
-    .kpis { display: flex; gap: 10px; margin-bottom: 12px; }
-    .kpi { flex: 1; border: 1px solid #cbd5e1; border-top: 3px solid #facc15; border-radius: 6px; padding: 7px 10px; text-align: center; background: #f8fafc; }
-    .kpi strong { display: block; font-size: 16px; color: #14532D; }
-    .kpi span { font-size: 10px; color: #475569; text-transform: uppercase; font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-    th { background: #14532D; color: #ffffff; padding: 7px 6px; text-align: left; font-size: 10px; text-transform: uppercase; }
-    td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; font-size: 10.5px; }
-    tr:nth-child(even) td { background: #f1f5f9; }
-    .visas { display: flex; justify-content: space-between; margin-top: 26px; font-size: 11px; page-break-inside: avoid; }
-    .visa-box { width: 30%; text-align: center; border-top: 1px solid #94a3b8; padding-top: 6px; }
-    .no-print { text-align: right; margin-bottom: 10px; }
-    .no-print button { background: #14532D; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 12px; }
+    @page { size: 80mm auto; margin: 0; }
+    * { box-sizing: border-box; font-family: "Courier New", Courier, monospace; color: #000 !important; background: #fff !important; }
+    body { width: 72mm; margin: 4mm; padding: 0; font-size: 9.5pt; line-height: 1.25; }
+    .center { text-align: center; }
+    .sep { border-top: 1px dashed #000; margin: 6px 0; }
+    .row { display: flex; justify-content: space-between; margin: 2px 0; }
+    .total { font-weight: 900; font-size: 13pt; margin-top: 4px; }
+    .no-print { text-align: center; margin-bottom: 8px; }
     @media print { .no-print { display: none; } }
   </style>
 </head>
 <body>
-  <div class="no-print">
-    <button onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
+  <div class="no-print"><button onclick="window.print()" style="padding:6px 12px;border:1px solid #000;cursor:pointer;">🖨️ Imprimer 80mm</button></div>
+  <div class="center">
+    <div style="font-weight:900;font-size:11pt;">PACT-SECRET</div>
+    <div>Tchologo, Côte d'Ivoire</div>
+    <div style="font-weight:700;margin-top:3px;">RÉPERTOIRE &amp; COTISATIONS</div>
+    <div>N° ${numDoc}</div>
+    <div>${dateJour} ${heureJour}</div>
   </div>
+  <div class="sep"></div>
+  ${items80}
+  <div class="sep"></div>
+  <div class="row"><span>Sous-total :</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+  <div class="row total"><span>TOTAL :</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
+  <div class="sep"></div>
+  <div class="center" style="font-size:8.5pt;">
+    Merci pour votre engagement.<br>
+    PACT-SECRET — Lanciné Doumbia
+  </div>
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };<\/script>
+</body>
+</html>`;
+      }
+
+      const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
+      const rowsHTML = lignes.map(l => `
+        <tr>
+          <td style="text-align:center;">${l.index}</td>
+          <td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}<br><small style="color:#475569;">${escapeHTML(l.m.role || 'Membre')}</small></td>
+          <td>${escapeHTML(l.m.statut || 'Actif')}</td>
+          <td>${escapeHTML(l.m.tel || '—')}</td>
+          <td style="text-align:center;">${l.qte}</td>
+          <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.pu)} FCFA</td>
+          <td style="text-align:right;white-space:nowrap;font-weight:700;">${formaterMontantFR(l.total)} FCFA</td>
+        </tr>`).join('');
+
+      return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHTML(nomFichierExport('pdf'))}</title>
+  <style>
+    @page {
+      size: ${pageSizeCSS};
+      margin: 15mm;
+      @bottom-left { content: "PACT-SECRET • Édité le ${dateJour}"; font-size: 9pt; color: #475569; }
+      @bottom-right { content: "Page " counter(page) " sur " counter(pages); font-size: 9pt; color: #475569; }
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { color: #0f172a; margin: 0; padding: 0; font-size: 11pt; line-height: 1.15; text-align: justify; }
+    .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #14532D; padding-bottom: 8px; margin-bottom: 14px; }
+    .head h1 { margin: 0; font-size: 16pt; color: #14532D; }
+    .head p { margin: 3px 0 0; font-size: 10pt; color: #475569; }
+    h2 { font-size: 12pt; color: #14532D; margin: 14px 0 6px; page-break-after: avoid; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9.5pt; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    th { background: #14532D; color: #ffffff; padding: 7px 6px; text-align: left; border: 1px solid #14532D; }
+    td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; }
+    tbody tr:nth-child(even) td { background: #f4f9f6; }
+    .totals-box { width: 290px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
+    .tot-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 10pt; }
+    .tot-final { border-top: 2px solid #14532D; margin-top: 5px; padding-top: 6px; font-weight: 900; font-size: 11.5pt; color: #14532D; }
+    .lettres { margin-top: 12px; font-size: 10pt; font-style: italic; page-break-inside: avoid; }
+    .visas { display: flex; justify-content: space-between; margin-top: 28px; page-break-inside: avoid; font-size: 10pt; }
+    .visa-box { width: 42%; text-align: center; border-top: 1px solid #64748b; padding-top: 6px; }
+    .no-print { text-align: right; margin-bottom: 10px; }
+    .no-print button { background: #14532D; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF (${format})</button></div>
   <div class="head">
     <div>
-      <h1>PACT — Plate-forme d'Actions Citoyennes du Tchologo</h1>
-      <p>Répertoire officiel des membres &amp; rapport de participation • Édité le ${dateJour}</p>
+      <h1>PACT-SECRET</h1>
+      <p>Plate-forme d'Actions Citoyennes du Tchologo • État des membres &amp; cotisations</p>
     </div>
-    <div style="text-align:right;font-size:10px;color:#475569;">
-      Document officiel du Secrétariat<br>Conçu par Lanciné Doumbia
+    <div style="text-align:right;font-size:10pt;">
+      <strong>N° : ${numDoc}</strong><br>
+      Date : ${dateJour}<br>
+      Format : ${format}
     </div>
   </div>
-  <div class="kpis">
-    <div class="kpi"><strong>${MEMBRES.length}</strong><span>Membres inscrits</span></div>
-    <div class="kpi"><strong>${nbBureau}</strong><span>Bureau exécutif</span></div>
-    <div class="kpi"><strong>${nbZones}</strong><span>Localités</span></div>
-    <div class="kpi"><strong>${nbReunions}</strong><span>Réunions pointées</span></div>
-  </div>
+  <h2>Répertoire officiel des membres (${lignes.length})</h2>
   <table>
     <thead>
       <tr>
-        <th style="text-align:center;width:30px;">N°</th>
-        <th>Nom et prénoms</th>
+        <th style="width:32px;text-align:center;">N°</th>
+        <th>Désignation (Membre &amp; Fonction)</th>
         <th>Statut</th>
         <th>Téléphone</th>
-        <th>Fonction &amp; Localité</th>
-        <th>N° CNI</th>
-        <th>Cotisation</th>
-        <th style="text-align:center;">Présence</th>
-        <th style="text-align:center;">Signature</th>
+        <th style="text-align:center;width:45px;">Qté</th>
+        <th style="text-align:right;">PU</th>
+        <th style="text-align:right;">Total</th>
       </tr>
     </thead>
-    <tbody>${lignesHTML}</tbody>
+    <tbody>${rowsHTML}</tbody>
   </table>
+  <div class="totals-box">
+    <div class="tot-row"><span>Sous-total</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+    <div class="tot-row"><span>- Remise</span><span>${formaterMontantFR(remise)} FCFA</span></div>
+    <div class="tot-row"><span>+ TVA</span><span>${formaterMontantFR(tva)} FCFA</span></div>
+    <div class="tot-row"><span>+ Livraison</span><span>${formaterMontantFR(livraison)} FCFA</span></div>
+    <div class="tot-row tot-final"><span>= TOTAL</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
+  </div>
+  <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(montantLettres)} francs CFA</strong>.</div>
   <div class="visas">
-    <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom &amp; Signature</div>
-    <div class="visa-box"><strong>La Trésorerie</strong><br><br><br>Nom &amp; Signature</div>
-    <div class="visa-box"><strong>Le Coordinateur Général</strong><br><br><br>Nom &amp; Signature</div>
+    <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom, signature &amp; cachet</div>
+    <div class="visa-box"><strong>Le Coordinateur Général</strong><br><br><br>Nom, signature &amp; cachet</div>
   </div>
   <script>window.onload = function() { setTimeout(function() { window.print(); }, 350); };<\/script>
 </body>
-</html>`);
+</html>`;
+    }
+
+    function exporterPDFImpression() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à imprimer.');
+      const format = obtenirFormatExport();
+      const printWin = window.open('', '_blank');
+      if (!printWin) return alert('Autorisez les fenêtres pop-up pour afficher le rapport PDF.');
+      printWin.document.write(genererHTMLDocumentPDF(format));
       printWin.document.close();
     }
 
+    async function partagerPDFProfessionnel() {
+      if (MEMBRES.length === 0) return alert('Aucun membre à partager.');
+      const format = obtenirFormatExport();
+      const fileName = nomFichierExport('pdf').replace(/\.pdf$/i, '.html');
+      const htmlContent = genererHTMLDocumentPDF(format);
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const file = new File([blob], fileName, { type: 'text/html' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `PACT-SECRET (${format})`,
+            text: `Document PACT-SECRET au format ${format}`
+          });
+          return;
+        } catch (e) {}
+      }
+      exporterPDFImpression();
+    }
+
     initPinCheck(); initSignaturePad(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+    chargerFormatExport();
     majStats(); afficherMembres(); afficherLogs(); restaurerDepuisIDBSiBesoin();
 
-    // Auto-synchronisation silencieuse toutes les 30s + au retour sur l'appli
     setInterval(() => { if (navigator.onLine) synchroniserCloud(false); }, 30000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && navigator.onLine) synchroniserCloud(false);
