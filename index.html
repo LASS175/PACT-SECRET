@@ -1669,7 +1669,7 @@
         aoa.push(['', 'Total dû', { t: 'n', f: `SUM(C${startRowExcel}:C${endRowExcel})`, v: sousTotal }, '', '', '']);
         aoa.push(['', 'Total encaissé', { t: 'n', f: `SUM(D${startRowExcel}:D${endRowExcel})`, v: totalPaye }, '', '', '']);
         aoa.push(['', 'Total restant', { t: 'n', f: `SUM(E${startRowExcel}:E${endRowExcel})`, v: totalReste }, '', '', '']);
-        aoa.push(['', 'Taux de recouvrement', { t: 'n', f: `IF(C${rTotDue}>0,D${rTotDue+2}/C${rTotDue},0)`, v: tauxRecouvrement / 100 }, '', '', '']);
+        aoa.push(['', 'Taux de recouvrement', { t: 'n', f: `IF(C${rTotDue}>0,D${rTotDue+1}/C${rTotDue},0)`, v: tauxRecouvrement / 100 }, '', '', '']);
         const rSig = rTotDue + 6;
         aoa.push([]);
         aoa.push(['', 'Le Secrétaire Général', '', '', 'Le Coordinateur Général', '']);
