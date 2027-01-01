@@ -1005,6 +1005,13 @@
     window.addEventListener('offline', majStatutReseau);
 
     function nettoyerNumCI(raw) { let d = String(raw || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 10 && !d.startsWith('225')) d = '225' + d; return d; }
+    function formaterTelTexte(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const digits = s.replace(/\D/g, '');
+      if (digits.startsWith('225') && digits.length === 13) return digits.slice(3);
+      return s;
+    }
     function escapeHTML(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function getInitiales(nom, prenoms) { return ((nom || '').trim().charAt(0) + (prenoms || '').trim().charAt(0)).toUpperCase() || '?'; }
     function getAvatarColor(nom) { const colors = ['#14532D', '#0284c7', '#15803d', '#b45309', '#b91c1c', '#6d28d9', '#0f766e']; let sum = 0, s = String(nom || 'P'); for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i); return colors[sum % colors.length]; }
@@ -1578,7 +1585,7 @@
             m.role || '',
             m.profession || '',
             m.statut || 'Actif',
-            m.tel || ''
+            formaterTelTexte(m.tel)
           ].map(escCSV).join(';'));
         });
         lines.push(['', `Total : ${MEMBRES.length} membres`, '', '', '', ''].map(escCSV).join(';'));
@@ -1594,6 +1601,46 @@
       setTimeout(() => URL.revokeObjectURL(url), 300);
     }
 
+    function setCellStyleXLSX(ws, addr, opts = {}) {
+      const cell = ws[addr];
+      if (!cell) return;
+      cell.s = {
+        font: {
+          name: 'Calibri',
+          sz: opts.fontSize || 11,
+          bold: !!opts.bold,
+          italic: !!opts.italic,
+          color: { rgb: opts.color || '0F172A' }
+        },
+        fill: opts.fill ? { patternType: 'solid', fgColor: { rgb: opts.fill } } : undefined,
+        alignment: {
+          horizontal: opts.align || 'left',
+          vertical: opts.valign || 'center',
+          wrapText: opts.wrap !== undefined ? !!opts.wrap : true
+        },
+        border: opts.border === false ? undefined : {
+          top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+        },
+        numFmt: opts.numFmt
+      };
+    }
+
+    function estimerHauteurLigneXLSX(rowTexts, colWidths, minPt = 22) {
+      let maxLines = 1;
+      for (let c = 0; c < rowTexts.length; c++) {
+        const txt = String(rowTexts[c] ?? '');
+        const w = Math.max(8, (colWidths[c] || 14) - 3);
+        const parts = txt.split(/\r?\n/);
+        let lines = 0;
+        for (const p of parts) lines += Math.max(1, Math.ceil(p.length / w));
+        if (lines > maxLines) maxLines = lines;
+      }
+      return Math.max(minPt, maxLines * 15 + 6);
+    }
+
     function exporterExcel() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
       if (typeof XLSX === 'undefined') return alert('Module Excel non chargé (vérifiez votre connexion Internet).');
@@ -1607,9 +1654,9 @@
       if (typeDoc === 'cotisations') {
         const { lignes, sousTotal, totalPaye, totalReste, tauxRecouvrement } = calculerTotauxDocument();
         const aoa = [
-          ['PACT-SECRET — État des cotisations'],
-          [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', '', ''],
-          [],
+          ['État des cotisations', '', '', '', '', ''],
+          [`N° : ${numDoc}`, '', '', '', '', `Date : ${dateJour}`],
+          ['', '', '', '', '', ''],
           ['N°', 'Nom', 'Due', 'Payé', 'Reste', 'Statut']
         ];
         lignes.forEach((l, i) => {
@@ -1622,17 +1669,58 @@
         aoa.push(['', 'Total dû', { t: 'n', f: `SUM(C${startRowExcel}:C${endRowExcel})`, v: sousTotal }, '', '', '']);
         aoa.push(['', 'Total encaissé', { t: 'n', f: `SUM(D${startRowExcel}:D${endRowExcel})`, v: totalPaye }, '', '', '']);
         aoa.push(['', 'Total restant', { t: 'n', f: `SUM(E${startRowExcel}:E${endRowExcel})`, v: totalReste }, '', '', '']);
-        aoa.push(['', 'Taux de recouvrement', { t: 'n', f: `IF(C${rTotDue}>0,D${rTotDue+1}/C${rTotDue},0)`, v: tauxRecouvrement / 100 }, '', '', '']);
+        aoa.push(['', 'Taux de recouvrement', { t: 'n', f: `IF(C${rTotDue}>0,D${rTotDue+2}/C${rTotDue},0)`, v: tauxRecouvrement / 100 }, '', '', '']);
+        const rSig = rTotDue + 6;
+        aoa.push([]);
+        aoa.push(['', 'Le Secrétaire Général', '', '', 'Le Coordinateur Général', '']);
+        aoa.push(['', '____________________', '', '', '____________________', '']);
+
         const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-        ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+        const colWidths = [8, 28, 16, 16, 16, 16];
+        ws['!cols'] = colWidths.map(w => ({ wch: w }));
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 2 } },
+          { s: { r: 1, c: 3 }, e: { r: 1, c: 5 } }
+        ];
+        for (let c = 0; c < 6; c++) {
+          setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 0, c }), { bold: true, fontSize: 14, color: '14532D', align: 'center', border: false });
+          setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 3, c }), { bold: true, color: 'FFFFFF', fill: '14532D', align: 'center' });
+        }
+        setCellStyleXLSX(ws, 'A2', { bold: true, align: 'left', border: false });
+        setCellStyleXLSX(ws, 'D2', { bold: true, align: 'right', border: false });
+        for (let i = 0; i < lignes.length; i++) {
+          const r = startRowExcel - 1 + i;
+          const bg = i % 2 === 1 ? 'F4F9F6' : 'FFFFFF';
+          setCellStyleXLSX(ws, `A${r+1}`, { align: 'center', fill: bg });
+          setCellStyleXLSX(ws, `B${r+1}`, { align: 'left', fill: bg });
+          setCellStyleXLSX(ws, `C${r+1}`, { align: 'right', fill: bg, numFmt: '# ##0' });
+          setCellStyleXLSX(ws, `D${r+1}`, { align: 'right', fill: bg, numFmt: '# ##0' });
+          setCellStyleXLSX(ws, `E${r+1}`, { align: 'right', fill: bg, numFmt: '# ##0' });
+          setCellStyleXLSX(ws, `F${r+1}`, { align: 'center', fill: bg });
+        }
+        for (let k = 0; k < 4; k++) {
+          const rr = rTotDue + k;
+          setCellStyleXLSX(ws, `B${rr}`, { bold: k === 3, align: 'left' });
+          setCellStyleXLSX(ws, `C${rr}`, { bold: k === 3, align: 'right', numFmt: k === 3 ? '0%' : '# ##0' });
+        }
+        setCellStyleXLSX(ws, `B${rSig}`, { bold: true, align: 'center', border: false });
+        setCellStyleXLSX(ws, `E${rSig}`, { bold: true, align: 'center', border: false });
+        setCellStyleXLSX(ws, `B${rSig+1}`, { align: 'center', border: false });
+        setCellStyleXLSX(ws, `E${rSig+1}`, { align: 'center', border: false });
+
+        ws['!autofilter'] = { ref: `A4:F${endRowExcel}` };
+        ws['!views'] = [{ state: 'frozen', ySplit: 4 }];
+        ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+        ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
+        ws['!printHeader'] = '1:4';
         XLSX.utils.book_append_sheet(wb, ws, 'Cotisations');
       } else if (typeDoc === 'facture' && calculerTotauxDocument().totalGeneral > 0) {
         const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
         const aoa = [
-          ['PACT-SECRET — Facture / Devis / Reçu'],
-          [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', ''],
-          [],
+          ['Facture / Devis / Reçu', '', '', '', ''],
+          [`N° : ${numDoc}`, '', '', '', `Date : ${dateJour}`],
+          ['', '', '', '', ''],
           ['N°', 'Désignation', 'Qté', 'PU', 'Total']
         ];
         lignes.forEach((l, i) => {
@@ -1647,42 +1735,160 @@
         aoa.push(['', 'TVA', '', '', tva]);
         aoa.push(['', 'Livraison', '', '', livraison]);
         aoa.push(['', 'TOTAL', '', '', { t: 'n', f: `E${rSous}-E${rSous+1}+E${rSous+2}+E${rSous+3}`, v: totalGeneral }]);
-        const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
-        ws['!cols'] = [{ wch: 6 }, { wch: 32 }, { wch: 8 }, { wch: 14 }, { wch: 16 }];
-        XLSX.utils.book_append_sheet(wb, ws, 'Facture');
-      } else {
-        const aoa = [
-          ['PACT-SECRET — Plate-forme d\'Actions Citoyennes du Tchologo'],
-          [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', '', 'Document officiel du Secrétariat'],
-          [],
-          ['N°', 'Nom', 'Fonction', 'Profession', 'Statut', 'Téléphone']
-        ];
-        MEMBRES.forEach((m, i) => {
-          aoa.push([
-            i + 1,
-            `${m.nom} ${m.prenoms}`.trim(),
-            m.role || '',
-            m.profession || '',
-            m.statut || 'Actif',
-            m.tel || ''
-          ]);
-        });
-        const endRowExcel = startRowExcel + MEMBRES.length - 1;
+        const rSig = rSous + 7;
         aoa.push([]);
-        aoa.push([`Total : ${MEMBRES.length} membres`, '', '', '', '', '']);
+        aoa.push(['', 'Le Secrétaire Général', '', 'Le Coordinateur Général', '']);
+        aoa.push(['', '____________________', '', '____________________', '']);
+
         const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-        ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 24 }, { wch: 20 }, { wch: 16 }, { wch: 18 }];
-        ws['!autofilter'] = { ref: `A4:F${endRowExcel}` };
-        ws['!freeze'] = { xSplit: 0, ySplit: 4 };
+        const colWidths = [8, 32, 10, 16, 18];
+        ws['!cols'] = colWidths.map(w => ({ wch: w }));
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 2 } },
+          { s: { r: 1, c: 3 }, e: { r: 1, c: 4 } }
+        ];
+        for (let c = 0; c < 5; c++) {
+          setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 0, c }), { bold: true, fontSize: 14, color: '14532D', align: 'center', border: false });
+          setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 3, c }), { bold: true, color: 'FFFFFF', fill: '14532D', align: 'center' });
+        }
+        setCellStyleXLSX(ws, 'A2', { bold: true, align: 'left', border: false });
+        setCellStyleXLSX(ws, 'D2', { bold: true, align: 'right', border: false });
+        for (let i = 0; i < lignes.length; i++) {
+          const r = startRowExcel - 1 + i;
+          const bg = i % 2 === 1 ? 'F4F9F6' : 'FFFFFF';
+          setCellStyleXLSX(ws, `A${r+1}`, { align: 'center', fill: bg });
+          setCellStyleXLSX(ws, `B${r+1}`, { align: 'left', fill: bg });
+          setCellStyleXLSX(ws, `C${r+1}`, { align: 'right', fill: bg, numFmt: '# ##0' });
+          setCellStyleXLSX(ws, `D${r+1}`, { align: 'right', fill: bg, numFmt: '# ##0' });
+          setCellStyleXLSX(ws, `E${r+1}`, { align: 'right', fill: bg, numFmt: '# ##0', bold: true });
+        }
+        for (let k = 0; k < 5; k++) {
+          const rr = rSous + k;
+          setCellStyleXLSX(ws, `B${rr}`, { bold: k === 4, align: 'left' });
+          setCellStyleXLSX(ws, `E${rr}`, { bold: k === 4, align: 'right', numFmt: '# ##0' });
+        }
+        setCellStyleXLSX(ws, `B${rSig}`, { bold: true, align: 'center', border: false });
+        setCellStyleXLSX(ws, `D${rSig}`, { bold: true, align: 'center', border: false });
+        setCellStyleXLSX(ws, `B${rSig+1}`, { align: 'center', border: false });
+        setCellStyleXLSX(ws, `D${rSig+1}`, { align: 'center', border: false });
+
+        ws['!autofilter'] = { ref: `A4:E${endRowExcel}` };
+        ws['!views'] = [{ state: 'frozen', ySplit: 4 }];
         ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
         ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
         ws['!printHeader'] = '1:4';
+        XLSX.utils.book_append_sheet(wb, ws, 'Facture');
+      } else {
+        const titreRepertoire = `Répertoire officiel des membres (${MEMBRES.length})`;
+        const aoa = [
+          [titreRepertoire, '', '', '', '', ''],
+          [`N° : ${numDoc}`, '', '', '', '', `Date : ${dateJour}`],
+          ['', '', '', '', '', ''],
+          ['N°', 'Nom', 'Fonction', 'Profession', 'Statut', 'Téléphone']
+        ];
+
+        const rowsData = MEMBRES.map((m, i) => [
+          i + 1,
+          `${m.nom} ${m.prenoms}`.trim(),
+          m.role || '—',
+          m.profession || '—',
+          m.statut || 'Actif',
+          formaterTelTexte(m.tel)
+        ]);
+        rowsData.forEach(rd => aoa.push(rd));
+
+        const endRowExcel = startRowExcel + MEMBRES.length - 1;
+        const rTotal = endRowExcel + 2;
+        const rSigLabel = rTotal + 2;
+        const rSigLine = rTotal + 3;
+        aoa.push([]);
+        aoa.push([`Total : ${MEMBRES.length} membres`, '', '', '', '', '']);
+        aoa.push([]);
+        aoa.push(['', 'Le Secrétaire Général', '', 'Le Coordinateur Général', '', '']);
+        aoa.push(['', '____________________________', '', '____________________________', '', '']);
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+        const minWidths = [6, 24, 24, 24, 16, 18];
+        const colWidths = minWidths.map((minW, c) => {
+          let maxLen = String(aoa[3][c] || '').length;
+          for (let i = 0; i < rowsData.length; i++) {
+            const val = String(rowsData[i][c] ?? '');
+            const longestPart = val.split(/\r?\n/).reduce((mx, p) => Math.max(mx, p.length), 0);
+            if (longestPart + 3 > maxLen) maxLen = longestPart + 3;
+          }
+          return Math.max(minW, Math.min(46, maxLen));
+        });
+        ws['!cols'] = colWidths.map(w => ({ wch: w }));
+
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 2 } },
+          { s: { r: 1, c: 3 }, e: { r: 1, c: 5 } },
+          { s: { r: rTotal - 1, c: 0 }, e: { r: rTotal - 1, c: 5 } },
+          { s: { r: rSigLabel - 1, c: 1 }, e: { r: rSigLabel - 1, c: 2 } },
+          { s: { r: rSigLabel - 1, c: 3 }, e: { r: rSigLabel - 1, c: 5 } },
+          { s: { r: rSigLine - 1, c: 1 }, e: { r: rSigLine - 1, c: 2 } },
+          { s: { r: rSigLine - 1, c: 3 }, e: { r: rSigLine - 1, c: 5 } }
+        ];
+
+        for (let c = 0; c < 6; c++) {
+          setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 0, c }), { bold: true, fontSize: 14, color: '14532D', align: 'center', border: false });
+          setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 3, c }), { bold: true, fontSize: 11, color: 'FFFFFF', fill: '14532D', align: 'center', wrap: true });
+        }
+        setCellStyleXLSX(ws, 'A2', { bold: true, fontSize: 10, align: 'left', border: false });
+        setCellStyleXLSX(ws, 'D2', { bold: true, fontSize: 10, align: 'right', border: false });
+
+        const rowHeights = [
+          { hpt: 28 },
+          { hpt: 20 },
+          { hpt: 10 },
+          { hpt: 26 }
+        ];
+
+        for (let i = 0; i < rowsData.length; i++) {
+          const rIdx = startRowExcel - 1 + i;
+          const rNum = rIdx + 1;
+          const bg = i % 2 === 1 ? 'F4F9F6' : 'FFFFFF';
+          const rd = rowsData[i];
+
+          setCellStyleXLSX(ws, `A${rNum}`, { align: 'center', fill: bg, wrap: false });
+          setCellStyleXLSX(ws, `B${rNum}`, { align: 'left', fill: bg, bold: true, wrap: true });
+          setCellStyleXLSX(ws, `C${rNum}`, { align: 'left', fill: bg, wrap: true });
+          setCellStyleXLSX(ws, `D${rNum}`, { align: 'left', fill: bg, wrap: true });
+          setCellStyleXLSX(ws, `E${rNum}`, { align: 'center', fill: bg, wrap: false });
+
+          const telAddr = `F${rNum}`;
+          ws[telAddr] = { t: 's', v: String(rd[5] ?? ''), z: '@' };
+          setCellStyleXLSX(ws, telAddr, { align: 'center', fill: bg, wrap: false, numFmt: '@' });
+
+          rowHeights[rIdx] = { hpt: estimerHauteurLigneXLSX(rd, colWidths, 22) };
+        }
+
+        for (let c = 0; c < 6; c++) {
+          setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: rTotal - 1, c }), { bold: true, fontSize: 11, color: '14532D', fill: 'E5F1EA', align: 'left' });
+        }
+        rowHeights[rTotal - 1] = { hpt: 24 };
+
+        setCellStyleXLSX(ws, `B${rSigLabel}`, { bold: true, fontSize: 10, align: 'center', border: false });
+        setCellStyleXLSX(ws, `D${rSigLabel}`, { bold: true, fontSize: 10, align: 'center', border: false });
+        setCellStyleXLSX(ws, `B${rSigLine}`, { fontSize: 10, align: 'center', border: false });
+        setCellStyleXLSX(ws, `D${rSigLine}`, { fontSize: 10, align: 'center', border: false });
+        rowHeights[rSigLabel - 1] = { hpt: 22 };
+        rowHeights[rSigLine - 1] = { hpt: 28 };
+
+        ws['!rows'] = rowHeights;
+        ws['!autofilter'] = { ref: `A4:F${endRowExcel}` };
+        ws['!views'] = [{ state: 'frozen', ySplit: 4 }];
+        ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+        ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
+        ws['!printHeader'] = '1:4';
+
         XLSX.utils.book_append_sheet(wb, ws, 'Répertoire');
       }
 
-      XLSX.writeFile(wb, nomFichierExport('xlsx'));
+      XLSX.writeFile(wb, nomFichierExport('xlsx'), { cellStyles: true });
     }
 
     function genererHTMLDocumentPDF(format) {
@@ -1720,7 +1926,7 @@
             <div style="margin-bottom:5px;">
               <div style="font-weight:700;">${l.index}. ${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</div>
               <div>${escapeHTML(l.m.role || 'Membre')}${l.m.profession ? ' • ' + escapeHTML(l.m.profession) : ''}</div>
-              <div>${escapeHTML(l.m.statut || 'Actif')} • ${escapeHTML(l.m.tel || '—')}</div>
+              <div>${escapeHTML(l.m.statut || 'Actif')} • ${escapeHTML(formaterTelTexte(l.m.tel) || '—')}</div>
             </div>`).join('') + `
             <div class="sep"></div>
             <div class="row total"><span>Total :</span><span>${lignes.length} membres</span></div>`;
@@ -1838,7 +2044,7 @@
             <td>${escapeHTML(l.m.role || '—')}</td>
             <td>${escapeHTML(l.m.profession || '—')}</td>
             <td>${escapeHTML(l.m.statut || 'Actif')}</td>
-            <td style="white-space:nowrap;">${escapeHTML(l.m.tel || '—')}</td>
+            <td style="white-space:nowrap;">${escapeHTML(formaterTelTexte(l.m.tel) || '—')}</td>
           </tr>`).join('');
         bottomBlockHTML = `<div class="total-membres">Total : ${lignes.length} membres</div>`;
       }
