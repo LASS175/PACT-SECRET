@@ -431,7 +431,12 @@
         <button class="btn-sec btn-sm" onclick="document.getElementById('import-xlsx').click()" title="Importer Excel ou CSV">📥 Import Excel</button>
         <input type="file" id="import-xlsx" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importerExcelCSV(event)" />
 
-        <div class="export-bar" title="Choisir le format PDF avant export ou partage">
+        <div class="export-bar" title="Choisir le type de document et le format PDF avant export ou partage">
+          <select id="export-type-select" onchange="sauvegarderTypeExport(this.value)" aria-label="Type de document">
+            <option value="repertoire">Type : Répertoire membres</option>
+            <option value="cotisations">Type : Cotisations</option>
+            <option value="facture">Type : Facture / Devis / Reçu</option>
+          </select>
           <select id="export-format-select" onchange="sauvegarderFormatExport(this.value)" aria-label="Format d'export PDF">
             <option value="A4">PDF : A4 (210×297 mm)</option>
             <option value="Letter">PDF : Lettre (216×279 mm)</option>
@@ -701,6 +706,7 @@
     const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
     const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
     const EXPORT_FORMAT_KEY = 'pact_secret_export_format_v1';
+    const EXPORT_TYPE_KEY = 'pact_secret_export_type_v1';
     const LAST_BACKUP_KEY = 'pact_secret_last_backup_v1';
 
     let waitingWorker = null;
@@ -1434,6 +1440,22 @@
       reader.readAsArrayBuffer(file);
     }
 
+    function sauvegarderTypeExport(typeDoc) {
+      try { localStorage.setItem(EXPORT_TYPE_KEY, typeDoc); } catch (e) {}
+    }
+    function chargerTypeExport() {
+      let t = 'repertoire';
+      try { t = localStorage.getItem(EXPORT_TYPE_KEY) || 'repertoire'; } catch (e) {}
+      if (!['repertoire', 'cotisations', 'facture'].includes(t)) t = 'repertoire';
+      const sel = document.getElementById('export-type-select');
+      if (sel) sel.value = t;
+      return t;
+    }
+    function obtenirTypeExport() {
+      const sel = document.getElementById('export-type-select');
+      return sel ? sel.value : chargerTypeExport();
+    }
+
     function sauvegarderFormatExport(fmt) {
       try { localStorage.setItem(EXPORT_FORMAT_KEY, fmt); } catch (e) {}
     }
@@ -1463,7 +1485,9 @@
       const d = new Date();
       const dateStr = d.toISOString().slice(0, 10);
       const num = 'DOC-' + dateStr.replace(/-/g, '');
-      return `PACT-SECRET_${num}_${dateStr}.${ext}`;
+      const typeDoc = obtenirTypeExport();
+      const prefix = typeDoc === 'cotisations' ? 'PACT-COTISATIONS' : (typeDoc === 'facture' ? 'PACT-FACTURE' : 'PACT-REPERTOIRE');
+      return `${prefix}_${num}_${dateStr}.${ext}`;
     }
     function nombreEnLettresFR(n) {
       n = Math.floor(Math.abs(Number(n) || 0));
@@ -1500,29 +1524,66 @@
         const qte = 1;
         const pu = extraireMontantBrut(m.cotisation);
         const total = qte * pu;
-        return { index: i + 1, m, qte, pu, total, s: calculerParticipationMembre(m.id) };
+        const rawCot = String(m.cotisation || '').toLowerCase();
+        const paye = rawCot.includes('à jour') || rawCot.includes('a jour') || rawCot.includes('payé') || rawCot.includes('paye') ? pu : 0;
+        const reste = Math.max(0, pu - paye);
+        const statutCot = pu === 0 ? 'Exempté' : (reste === 0 ? 'À jour' : (paye > 0 ? 'Partiel' : 'Impayé'));
+        return { index: i + 1, m, qte, pu, total, paye, reste, statutCot, s: calculerParticipationMembre(m.id) };
       });
       const sousTotal = lignes.reduce((acc, l) => acc + l.total, 0);
+      const totalPaye = lignes.reduce((acc, l) => acc + l.paye, 0);
+      const totalReste = lignes.reduce((acc, l) => acc + l.reste, 0);
+      const tauxRecouvrement = sousTotal > 0 ? Math.round((totalPaye / sousTotal) * 100) : 0;
       const remise = 0, tva = 0, livraison = 0;
       const totalGeneral = sousTotal - remise + tva + livraison;
-      return { lignes, sousTotal, remise, tva, livraison, totalGeneral };
+      return { lignes, sousTotal, totalPaye, totalReste, tauxRecouvrement, remise, tva, livraison, totalGeneral };
     }
 
     function exporterCSV() {
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
-      const headers = ['N°', 'Nom', 'Prénoms', 'Profession', 'Statut', 'Téléphone', 'Email', 'CNI', 'Fonction', 'Localité', 'Cotisation', 'Date inscription'];
+      const typeDoc = obtenirTypeExport();
       const escCSV = (v) => {
         const s = String(v ?? '').replace(/"/g, '""');
         return (s.includes(';') || s.includes('"') || s.includes('\n')) ? `"${s}"` : s;
       };
-      const lines = [headers.join(';')];
-      MEMBRES.forEach((m, i) => {
-        const montantBrut = extraireMontantBrut(m.cotisation);
-        lines.push([
-          i + 1, m.nom, m.prenoms, m.profession || '', m.statut || 'Actif', m.tel || '', m.email || '',
-          m.cni || '', m.role || '', m.zone || '', montantBrut, m.dateAjout || ''
-        ].map(escCSV).join(';'));
-      });
+      const lines = [];
+
+      if (typeDoc === 'cotisations') {
+        const { lignes, sousTotal, totalPaye, totalReste, tauxRecouvrement } = calculerTotauxDocument();
+        lines.push(['N°', 'Nom', 'Due', 'Payé', 'Reste', 'Statut'].map(escCSV).join(';'));
+        lignes.forEach(l => {
+          lines.push([l.index, `${l.m.nom} ${l.m.prenoms}`.trim(), l.pu, l.paye, l.reste, l.statutCot].map(escCSV).join(';'));
+        });
+        lines.push(['', 'Total dû', sousTotal, '', '', ''].map(escCSV).join(';'));
+        lines.push(['', 'Total encaissé', totalPaye, '', '', ''].map(escCSV).join(';'));
+        lines.push(['', 'Total restant', totalReste, '', '', ''].map(escCSV).join(';'));
+        lines.push(['', 'Taux de recouvrement', `${tauxRecouvrement}%`, '', '', ''].map(escCSV).join(';'));
+      } else if (typeDoc === 'facture' && calculerTotauxDocument().totalGeneral > 0) {
+        const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
+        lines.push(['N°', 'Désignation', 'Qté', 'PU', 'Total'].map(escCSV).join(';'));
+        lignes.forEach(l => {
+          lines.push([l.index, `${l.m.nom} ${l.m.prenoms}`.trim(), l.qte, l.pu, l.total].map(escCSV).join(';'));
+        });
+        lines.push(['', 'Sous-total', '', '', sousTotal].map(escCSV).join(';'));
+        lines.push(['', 'Remise', '', '', remise].map(escCSV).join(';'));
+        lines.push(['', 'TVA', '', '', tva].map(escCSV).join(';'));
+        lines.push(['', 'Livraison', '', '', livraison].map(escCSV).join(';'));
+        lines.push(['', 'TOTAL', '', '', totalGeneral].map(escCSV).join(';'));
+      } else {
+        lines.push(['N°', 'Nom', 'Fonction', 'Profession', 'Statut', 'Téléphone'].map(escCSV).join(';'));
+        MEMBRES.forEach((m, i) => {
+          lines.push([
+            i + 1,
+            `${m.nom} ${m.prenoms}`.trim(),
+            m.role || '',
+            m.profession || '',
+            m.statut || 'Actif',
+            m.tel || ''
+          ].map(escCSV).join(';'));
+        });
+        lines.push(['', `Total : ${MEMBRES.length} membres`, '', '', '', ''].map(escCSV).join(';'));
+      }
+
       const csvContent = '\uFEFF' + lines.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1537,77 +1598,133 @@
       if (MEMBRES.length === 0) return alert('Aucun membre à exporter.');
       if (typeof XLSX === 'undefined') return alert('Module Excel non chargé (vérifiez votre connexion Internet).');
 
+      const typeDoc = obtenirTypeExport();
       const dateJour = new Date().toLocaleDateString('fr-FR');
       const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const wb = XLSX.utils.book_new();
-
-      const aoa = [
-        ['PACT-SECRET — Plate-forme d\'Actions Citoyennes du Tchologo'],
-        [`N° : ${numDoc}`, '', '', `Date : ${dateJour}`, '', '', 'Document officiel du Secrétariat'],
-        [],
-        ['N°', 'Nom', 'Prénoms', 'Profession', 'Statut', 'Téléphone', 'Fonction', 'Localité', 'Qté', 'PU (FCFA)', 'Total (FCFA)', 'Présence (%)', 'Signé']
-      ];
-
       const startRowExcel = 5;
-      MEMBRES.forEach((m, i) => {
-        const r = startRowExcel + i;
-        const pu = extraireMontantBrut(m.cotisation);
-        const s = calculerParticipationMembre(m.id);
-        aoa.push([
-          i + 1, m.nom, m.prenoms, m.profession || '', m.statut || 'Actif', m.tel || '', m.role || '', m.zone || '',
-          1, pu, { t: 'n', f: `I${r}*J${r}`, v: pu },
-          s.pct !== null ? `${s.pct}%` : '—',
-          m.signature ? 'Oui' : 'Non'
-        ]);
-      });
 
-      const endRowExcel = startRowExcel + MEMBRES.length - 1;
-      const rSousTotal = endRowExcel + 2;
-      aoa.push([]);
-      aoa.push(['', '', '', '', '', '', '', '', '', 'Sous-total', { t: 'n', f: `SUM(K${startRowExcel}:K${endRowExcel})`, v: calculerTotauxDocument().sousTotal }, '', '']);
-      aoa.push(['', '', '', '', '', '', '', '', '', 'Remise (-)', 0, '', '']);
-      aoa.push(['', '', '', '', '', '', '', '', '', 'TVA (+)', 0, '', '']);
-      aoa.push(['', '', '', '', '', '', '', '', '', 'Total Général', { t: 'n', f: `K${rSousTotal}-K${rSousTotal + 1}+K${rSousTotal + 2}`, v: calculerTotauxDocument().totalGeneral }, '', '']);
-
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 12 } }];
-      ws['!cols'] = [
-        { wch: 6 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 16 },
-        { wch: 22 }, { wch: 16 }, { wch: 7 }, { wch: 14 }, { wch: 15 }, { wch: 13 }, { wch: 8 }
-      ];
-      ws['!autofilter'] = { ref: `A4:M${endRowExcel}` };
-      ws['!freeze'] = { xSplit: 0, ySplit: 4 };
-      ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
-      ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
-      ws['!printHeader'] = '1:4';
-
-      for (let r = startRowExcel - 1; r <= rSousTotal + 3; r++) {
-        ['J', 'K'].forEach(col => {
-          const ref = `${col}${r + 1}`;
-          if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '# ##0';
+      if (typeDoc === 'cotisations') {
+        const { lignes, sousTotal, totalPaye, totalReste, tauxRecouvrement } = calculerTotauxDocument();
+        const aoa = [
+          ['PACT-SECRET — État des cotisations'],
+          [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', '', ''],
+          [],
+          ['N°', 'Nom', 'Due', 'Payé', 'Reste', 'Statut']
+        ];
+        lignes.forEach((l, i) => {
+          const r = startRowExcel + i;
+          aoa.push([l.index, `${l.m.nom} ${l.m.prenoms}`.trim(), l.pu, l.paye, { t: 'n', f: `C${r}-D${r}`, v: l.reste }, l.statutCot]);
         });
+        const endRowExcel = startRowExcel + lignes.length - 1;
+        const rTotDue = endRowExcel + 2;
+        aoa.push([]);
+        aoa.push(['', 'Total dû', { t: 'n', f: `SUM(C${startRowExcel}:C${endRowExcel})`, v: sousTotal }, '', '', '']);
+        aoa.push(['', 'Total encaissé', { t: 'n', f: `SUM(D${startRowExcel}:D${endRowExcel})`, v: totalPaye }, '', '', '']);
+        aoa.push(['', 'Total restant', { t: 'n', f: `SUM(E${startRowExcel}:E${endRowExcel})`, v: totalReste }, '', '', '']);
+        aoa.push(['', 'Taux de recouvrement', { t: 'n', f: `IF(C${rTotDue}>0,D${rTotDue+1}/C${rTotDue},0)`, v: tauxRecouvrement / 100 }, '', '', '']);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+        ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Cotisations');
+      } else if (typeDoc === 'facture' && calculerTotauxDocument().totalGeneral > 0) {
+        const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
+        const aoa = [
+          ['PACT-SECRET — Facture / Devis / Reçu'],
+          [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', ''],
+          [],
+          ['N°', 'Désignation', 'Qté', 'PU', 'Total']
+        ];
+        lignes.forEach((l, i) => {
+          const r = startRowExcel + i;
+          aoa.push([l.index, `${l.m.nom} ${l.m.prenoms}`.trim(), l.qte, l.pu, { t: 'n', f: `C${r}*D${r}`, v: l.total }]);
+        });
+        const endRowExcel = startRowExcel + lignes.length - 1;
+        const rSous = endRowExcel + 2;
+        aoa.push([]);
+        aoa.push(['', 'Sous-total', '', '', { t: 'n', f: `SUM(E${startRowExcel}:E${endRowExcel})`, v: sousTotal }]);
+        aoa.push(['', 'Remise', '', '', remise]);
+        aoa.push(['', 'TVA', '', '', tva]);
+        aoa.push(['', 'Livraison', '', '', livraison]);
+        aoa.push(['', 'TOTAL', '', '', { t: 'n', f: `E${rSous}-E${rSous+1}+E${rSous+2}+E${rSous+3}`, v: totalGeneral }]);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+        ws['!cols'] = [{ wch: 6 }, { wch: 32 }, { wch: 8 }, { wch: 14 }, { wch: 16 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Facture');
+      } else {
+        const aoa = [
+          ['PACT-SECRET — Plate-forme d\'Actions Citoyennes du Tchologo'],
+          [`N° : ${numDoc}`, '', `Date : ${dateJour}`, '', '', 'Document officiel du Secrétariat'],
+          [],
+          ['N°', 'Nom', 'Fonction', 'Profession', 'Statut', 'Téléphone']
+        ];
+        MEMBRES.forEach((m, i) => {
+          aoa.push([
+            i + 1,
+            `${m.nom} ${m.prenoms}`.trim(),
+            m.role || '',
+            m.profession || '',
+            m.statut || 'Actif',
+            m.tel || ''
+          ]);
+        });
+        const endRowExcel = startRowExcel + MEMBRES.length - 1;
+        aoa.push([]);
+        aoa.push([`Total : ${MEMBRES.length} membres`, '', '', '', '', '']);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+        ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 24 }, { wch: 20 }, { wch: 16 }, { wch: 18 }];
+        ws['!autofilter'] = { ref: `A4:F${endRowExcel}` };
+        ws['!freeze'] = { xSplit: 0, ySplit: 4 };
+        ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
+        ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
+        ws['!printHeader'] = '1:4';
+        XLSX.utils.book_append_sheet(wb, ws, 'Répertoire');
       }
 
-      XLSX.utils.book_append_sheet(wb, ws, 'PACT-SECRET');
       XLSX.writeFile(wb, nomFichierExport('xlsx'));
     }
 
     function genererHTMLDocumentPDF(format) {
-      const { lignes, sousTotal, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
+      const typeDoc = obtenirTypeExport();
+      const { lignes, sousTotal, totalPaye, totalReste, tauxRecouvrement, remise, tva, livraison, totalGeneral } = calculerTotauxDocument();
       const dateJour = new Date().toLocaleDateString('fr-FR');
       const heureJour = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const montantLettres = nombreEnLettresFR(totalGeneral);
 
       if (format === '80mm') {
-        const items80 = lignes.map(l => `
-          <div style="margin-bottom:5px;">
-            <div style="font-weight:700;">${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</div>
-            <div style="display:flex;justify-content:space-between;">
-              <span>${l.qte} x ${formaterMontantFR(l.pu)}</span>
-              <span style="font-weight:700;">${formaterMontantFR(l.total)}</span>
-            </div>
-          </div>`).join('');
+        let body80 = '';
+        if (typeDoc === 'cotisations') {
+          body80 = lignes.map(l => `
+            <div style="margin-bottom:5px;">
+              <div style="font-weight:700;">${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)} (${escapeHTML(l.statutCot)})</div>
+              <div style="display:flex;justify-content:space-between;"><span>Due ${formaterMontantFR(l.pu)} / Payé ${formaterMontantFR(l.paye)}</span><span>Reste ${formaterMontantFR(l.reste)}</span></div>
+            </div>`).join('') + `
+            <div class="sep"></div>
+            <div class="row"><span>Total dû :</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+            <div class="row"><span>Total encaissé :</span><span>${formaterMontantFR(totalPaye)} FCFA</span></div>
+            <div class="row"><span>Total restant :</span><span>${formaterMontantFR(totalReste)} FCFA</span></div>
+            <div class="row total"><span>Recouvrement :</span><span>${tauxRecouvrement}%</span></div>`;
+        } else if (typeDoc === 'facture' && totalGeneral > 0) {
+          body80 = lignes.map(l => `
+            <div style="margin-bottom:5px;">
+              <div style="font-weight:700;">${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</div>
+              <div style="display:flex;justify-content:space-between;"><span>${l.qte} x ${formaterMontantFR(l.pu)}</span><span style="font-weight:700;">${formaterMontantFR(l.total)}</span></div>
+            </div>`).join('') + `
+            <div class="sep"></div>
+            <div class="row"><span>Sous-total :</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+            <div class="row total"><span>TOTAL :</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>`;
+        } else {
+          body80 = lignes.map(l => `
+            <div style="margin-bottom:5px;">
+              <div style="font-weight:700;">${l.index}. ${escapeHTML(l.m.nom)} ${escapeHTML(l.m.prenoms)}</div>
+              <div>${escapeHTML(l.m.role || 'Membre')}${l.m.profession ? ' • ' + escapeHTML(l.m.profession) : ''}</div>
+              <div>${escapeHTML(l.m.statut || 'Actif')} • ${escapeHTML(l.m.tel || '—')}</div>
+            </div>`).join('') + `
+            <div class="sep"></div>
+            <div class="row total"><span>Total :</span><span>${lignes.length} membres</span></div>`;
+        }
         return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -1620,7 +1737,7 @@
     .center { text-align: center; }
     .sep { border-top: 1px dashed #000; margin: 6px 0; }
     .row { display: flex; justify-content: space-between; margin: 2px 0; }
-    .total { font-weight: 900; font-size: 13pt; margin-top: 4px; }
+    .total { font-weight: 900; font-size: 11pt; margin-top: 4px; }
     .no-print { text-align: center; margin-bottom: 8px; }
     @media print { .no-print { display: none; } }
   </style>
@@ -1630,36 +1747,101 @@
   <div class="center">
     <div style="font-weight:900;font-size:11pt;">PACT-SECRET</div>
     <div>Tchologo, Côte d'Ivoire</div>
-    <div style="font-weight:700;margin-top:3px;">RÉPERTOIRE &amp; COTISATIONS</div>
+    <div style="font-weight:700;margin-top:3px;">${typeDoc === 'cotisations' ? 'COTISATIONS' : (typeDoc === 'facture' && totalGeneral > 0 ? 'FACTURE / REÇU' : 'RÉPERTOIRE OFFICIEL')}</div>
     <div>N° ${numDoc}</div>
     <div>${dateJour} ${heureJour}</div>
   </div>
   <div class="sep"></div>
-  ${items80}
+  ${body80}
   <div class="sep"></div>
-  <div class="row"><span>Sous-total :</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
-  <div class="row total"><span>TOTAL :</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
-  <div class="sep"></div>
-  <div class="center" style="font-size:8.5pt;">
-    Merci pour votre engagement.<br>
-    PACT-SECRET — Lanciné Doumbia
-  </div>
+  <div class="center" style="font-size:8.5pt;">PACT-SECRET — Lanciné Doumbia</div>
   <script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };<\/script>
 </body>
 </html>`;
       }
 
       const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
-      const rowsHTML = lignes.map(l => `
-        <tr>
-          <td style="text-align:center;">${l.index}</td>
-          <td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}<br><small style="color:#475569;">${escapeHTML(l.m.role || 'Membre')}${l.m.profession ? ' • ' + escapeHTML(l.m.profession) : ''}</small></td>
-          <td>${escapeHTML(l.m.statut || 'Actif')}</td>
-          <td>${escapeHTML(l.m.tel || '—')}</td>
-          <td style="text-align:center;">${l.qte}</td>
-          <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.pu)} FCFA</td>
-          <td style="text-align:right;white-space:nowrap;font-weight:700;">${formaterMontantFR(l.total)} FCFA</td>
-        </tr>`).join('');
+      let titreDoc = 'Répertoire officiel des membres';
+      let theadHTML = '';
+      let rowsHTML = '';
+      let bottomBlockHTML = '';
+
+      if (typeDoc === 'cotisations') {
+        titreDoc = 'État des cotisations';
+        theadHTML = `
+          <tr>
+            <th style="width:36px;text-align:center;">N°</th>
+            <th>Nom</th>
+            <th style="text-align:right;">Due</th>
+            <th style="text-align:right;">Payé</th>
+            <th style="text-align:right;">Reste</th>
+            <th>Statut</th>
+          </tr>`;
+        rowsHTML = lignes.map(l => `
+          <tr>
+            <td style="text-align:center;">${l.index}</td>
+            <td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}</td>
+            <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.pu)} FCFA</td>
+            <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.paye)} FCFA</td>
+            <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.reste)} FCFA</td>
+            <td>${escapeHTML(l.statutCot)}</td>
+          </tr>`).join('');
+        bottomBlockHTML = `
+          <div class="totals-box">
+            <div class="tot-row"><span>Total dû</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+            <div class="tot-row"><span>Total encaissé</span><span>${formaterMontantFR(totalPaye)} FCFA</span></div>
+            <div class="tot-row"><span>Total restant</span><span>${formaterMontantFR(totalReste)} FCFA</span></div>
+            <div class="tot-row tot-final"><span>Taux de recouvrement</span><span>${tauxRecouvrement}%</span></div>
+          </div>`;
+      } else if (typeDoc === 'facture' && totalGeneral > 0) {
+        titreDoc = 'Facture / Devis / Reçu';
+        theadHTML = `
+          <tr>
+            <th style="width:36px;text-align:center;">N°</th>
+            <th>Désignation</th>
+            <th style="text-align:center;width:55px;">Qté</th>
+            <th style="text-align:right;">PU</th>
+            <th style="text-align:right;">Total</th>
+          </tr>`;
+        rowsHTML = lignes.map(l => `
+          <tr>
+            <td style="text-align:center;">${l.index}</td>
+            <td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}</td>
+            <td style="text-align:center;">${l.qte}</td>
+            <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.pu)} FCFA</td>
+            <td style="text-align:right;white-space:nowrap;font-weight:700;">${formaterMontantFR(l.total)} FCFA</td>
+          </tr>`).join('');
+        bottomBlockHTML = `
+          <div class="totals-box">
+            <div class="tot-row"><span>Sous-total</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
+            <div class="tot-row"><span>Remise</span><span>${formaterMontantFR(remise)} FCFA</span></div>
+            <div class="tot-row"><span>TVA</span><span>${formaterMontantFR(tva)} FCFA</span></div>
+            <div class="tot-row"><span>Livraison</span><span>${formaterMontantFR(livraison)} FCFA</span></div>
+            <div class="tot-row tot-final"><span>TOTAL</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
+          </div>
+          <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(montantLettres)} francs CFA</strong>.</div>`;
+      } else {
+        titreDoc = 'Répertoire officiel des membres';
+        theadHTML = `
+          <tr>
+            <th style="width:36px;text-align:center;">N°</th>
+            <th>Nom</th>
+            <th>Fonction</th>
+            <th>Profession</th>
+            <th>Statut</th>
+            <th>Téléphone</th>
+          </tr>`;
+        rowsHTML = lignes.map(l => `
+          <tr>
+            <td style="text-align:center;">${l.index}</td>
+            <td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}</td>
+            <td>${escapeHTML(l.m.role || '—')}</td>
+            <td>${escapeHTML(l.m.profession || '—')}</td>
+            <td>${escapeHTML(l.m.statut || 'Actif')}</td>
+            <td style="white-space:nowrap;">${escapeHTML(l.m.tel || '—')}</td>
+          </tr>`).join('');
+        bottomBlockHTML = `<div class="total-membres">Total : ${lignes.length} membres</div>`;
+      }
 
       return `<!DOCTYPE html>
 <html lang="fr">
@@ -1685,6 +1867,7 @@
     th { background: #14532D; color: #ffffff; padding: 7px 6px; text-align: left; border: 1px solid #14532D; }
     td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; }
     tbody tr:nth-child(even) td { background: #f4f9f6; }
+    .total-membres { margin-top: 12px; font-weight: 800; font-size: 11pt; color: #14532D; page-break-inside: avoid; }
     .totals-box { width: 290px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
     .tot-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 10pt; }
     .tot-final { border-top: 2px solid #14532D; margin-top: 5px; padding-top: 6px; font-weight: 900; font-size: 11.5pt; color: #14532D; }
@@ -1701,7 +1884,7 @@
   <div class="head">
     <div>
       <h1>PACT-SECRET</h1>
-      <p>Plate-forme d'Actions Citoyennes du Tchologo • État des membres &amp; cotisations</p>
+      <p>Plate-forme d'Actions Citoyennes du Tchologo • ${escapeHTML(titreDoc)}</p>
     </div>
     <div style="text-align:right;font-size:10pt;">
       <strong>N° : ${numDoc}</strong><br>
@@ -1709,29 +1892,12 @@
       Format : ${format}
     </div>
   </div>
-  <h2>Répertoire officiel des membres (${lignes.length})</h2>
+  <h2>${escapeHTML(titreDoc)} (${lignes.length})</h2>
   <table>
-    <thead>
-      <tr>
-        <th style="width:32px;text-align:center;">N°</th>
-        <th>Désignation (Membre, Fonction &amp; Profession)</th>
-        <th>Statut</th>
-        <th>Téléphone</th>
-        <th style="text-align:center;width:45px;">Qté</th>
-        <th style="text-align:right;">PU</th>
-        <th style="text-align:right;">Total</th>
-      </tr>
-    </thead>
+    <thead>${theadHTML}</thead>
     <tbody>${rowsHTML}</tbody>
   </table>
-  <div class="totals-box">
-    <div class="tot-row"><span>Sous-total</span><span>${formaterMontantFR(sousTotal)} FCFA</span></div>
-    <div class="tot-row"><span>- Remise</span><span>${formaterMontantFR(remise)} FCFA</span></div>
-    <div class="tot-row"><span>+ TVA</span><span>${formaterMontantFR(tva)} FCFA</span></div>
-    <div class="tot-row"><span>+ Livraison</span><span>${formaterMontantFR(livraison)} FCFA</span></div>
-    <div class="tot-row tot-final"><span>= TOTAL</span><span>${formaterMontantFR(totalGeneral)} FCFA</span></div>
-  </div>
-  <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(montantLettres)} francs CFA</strong>.</div>
+  ${bottomBlockHTML}
   <div class="visas">
     <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom, signature &amp; cachet</div>
     <div class="visa-box"><strong>Le Coordinateur Général</strong><br><br><br>Nom, signature &amp; cachet</div>
@@ -1771,6 +1937,7 @@
     }
 
     initPinCheck(); initSignaturePad(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+    chargerTypeExport();
     chargerFormatExport();
     verifierRappelBackup();
     majStats(); afficherMembres(); afficherLogs(); restaurerDepuisIDBSiBesoin();
