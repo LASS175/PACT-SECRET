@@ -374,6 +374,12 @@
     <button type="button" class="btn-yellow btn-sm" style="margin-left:8px;" onclick="appliquerMiseAJour()">Actualiser</button>
   </div>
 
+  <div id="backup-reminder-banner" style="display:none;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;padding:9px 14px;text-align:center;font-size:0.82rem;font-weight:700;">
+    <span id="backup-reminder-text">💾 Pensez à faire une sauvegarde Backup (.json) de vos données.</span>
+    <button type="button" class="btn-primary btn-sm" style="margin-left:8px;" onclick="sauvegarderJSON()">💾 Faire un Backup</button>
+    <button type="button" class="btn-sec btn-sm" style="margin-left:4px;" onclick="masquerRappelBackup()">Plus tard</button>
+  </div>
+
   <div id="install-modal" class="modal-overlay" onclick="if(event.target===this) fermerModalInstall()">
     <div class="modal-card">
       <div class="logo-box" style="margin:0 auto 12px;width:72px;height:72px;background:#0B1220;">
@@ -692,6 +698,7 @@
     const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
     const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
     const EXPORT_FORMAT_KEY = 'pact_secret_export_format_v1';
+    const LAST_BACKUP_KEY = 'pact_secret_last_backup_v1';
 
     let waitingWorker = null;
     function appliquerMiseAJour() { if (waitingWorker) waitingWorker.postMessage({ action: 'SKIP_WAITING' }); else window.location.reload(); }
@@ -1353,7 +1360,32 @@
     function sauvegarderJSON() {
       const blob = new Blob([JSON.stringify({ membres: MEMBRES, presences: PRESENCES, logs: LOGS }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `Backup_PACT_${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 250);
+      try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
+      const b = document.getElementById('backup-reminder-banner'); if (b) b.style.display = 'none';
     }
+
+    function verifierRappelBackup() {
+      const banner = document.getElementById('backup-reminder-banner');
+      const textEl = document.getElementById('backup-reminder-text');
+      if (!banner || !textEl || MEMBRES.length === 0) return;
+      let lastTs = 0;
+      try { lastTs = Number(localStorage.getItem(LAST_BACKUP_KEY) || '0'); } catch (e) {}
+      const trenteJoursMs = 30 * 24 * 60 * 60 * 1000;
+      if (!lastTs) {
+        textEl.textContent = '💾 Pensez à faire votre premier Backup (.json) de sécurité.';
+        banner.style.display = 'block';
+      } else if (Date.now() - lastTs >= trenteJoursMs) {
+        const jours = Math.floor((Date.now() - lastTs) / (24 * 60 * 60 * 1000));
+        textEl.textContent = `💾 Votre dernier Backup (.json) date de ${jours} jours. Pensez à sauvegarder !`;
+        banner.style.display = 'block';
+      }
+    }
+
+    function masquerRappelBackup() {
+      const banner = document.getElementById('backup-reminder-banner');
+      if (banner) banner.style.display = 'none';
+    }
+
     function importerJSON(e) {
       const file = e.target.files[0]; if (!file) return; const reader = new FileReader();
       reader.onload = async () => {
@@ -1726,6 +1758,7 @@
 
     initPinCheck(); initSignaturePad(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
     chargerFormatExport();
+    verifierRappelBackup();
     majStats(); afficherMembres(); afficherLogs(); restaurerDepuisIDBSiBesoin();
 
     setInterval(() => { if (navigator.onLine) synchroniserCloud(false); }, 30000);
