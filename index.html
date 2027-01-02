@@ -3094,264 +3094,281 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
       };
     }
     function composerMessageRapport(r) {
-      const lignes = [`*PACT — ${r.type.toUpperCase()}*`, `📌 *Titre :* ${r.titre || 'Sans titre'}`, `📅 *Date :* ${formaterDateFR(r.date) || '—'}`];
-      if (r.lieu) lignes.push(`📍 *Lieu :* ${r.lieu}`); if (r.auteurNom) lignes.push(`✍️ *Rédigé par :* ${r.auteurNom}`);
+      const dateFR = formaterDateFR(r.date), actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), presents = actifs.filter(m => setP.has(Number(m.id)));
+      const nomsPresents = presents.map(m => `${nomCompletMembre(m)} (${m.role || 'Membre'})`), totalEffectif = r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number' ? r.totalActifsSnapshot : actifs.length;
+      const lines = [`📌 *${r.titre || r.type}*`, `🗂️ Type : ${r.type}`, `📅 Date : ${dateFR || '—'}`];
+      if (r.lieu) lines.push(`📍 Lieu : ${r.lieu}`); if (r.auteurNom) lines.push(`✍️ Rédigé par : ${r.auteurNom}`); lines.push(`📋 Statut : ${r.statut || 'Brouillon'}`);
       if (r.type === 'Rapport de réunion') {
-        if (r.heureDebut || r.heureFin) lignes.push(`⏰ *Horaire :* ${r.heureDebut || '?'} - ${r.heureFin || '?'}`);
-        if (r.presidentSeance) lignes.push(`🎙️ *Président de séance :* ${r.presidentSeance}`);
-        if (r.rapporteur) lignes.push(`📝 *Rapporteur :* ${r.rapporteur}`);
-        if (r.odj) lignes.push(`📋 *Ordre du jour :*\n${r.odj}`);
-        const actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), presents = actifs.filter(m => setP.has(Number(m.id)));
-        lignes.push(`✅ *Présents (${presents.length}/${actifs.length}) :* ${presents.map(nomCompletMembre).join(', ') || 'Aucun'}`);
-        if (r.absentsExcuses) lignes.push(`⚠️ *Absents excusés :* ${r.absentsExcuses}`);
-        if (r.pointsDiscutes) lignes.push(`💬 *Points discutés :*\n${r.pointsDiscutes}`);
-        if (r.decisions) lignes.push(`⚖️ *Décisions prises :*\n${r.decisions}`);
-        if (r.actions) lignes.push(`📌 *Actions à faire :*\n${r.actions}`);
+        if (r.heureDebut || r.heureFin) lines.push(`⏰ Horaire : ${r.heureDebut || '?'} - ${r.heureFin || '?'}`);
+        if (r.presidentSeance) lines.push(`🎙️ Président de séance : ${r.presidentSeance}`);
+        if (r.rapporteur) lines.push(`📝 Rapporteur : ${r.rapporteur}`);
+        if (r.odj) lines.push(`\n*Ordre du jour :*\n${r.odj}`);
+        lines.push(`\n*Présents (${presents.length}/${totalEffectif}) :*\n${nomsPresents.join('\n') || 'Aucun'}`);
+        if (r.absentsExcuses) lines.push(`*Absents excusés :* ${r.absentsExcuses}`);
+        if (r.pointsDiscutes) lines.push(`\n*Points discutés :*\n${r.pointsDiscutes}`);
+        if (r.decisions) lines.push(`\n*Décisions prises :*\n${r.decisions}`);
+        if (r.actions) lines.push(`\n*Actions à faire :*\n${r.actions}`);
       } else if (r.type === "Rapport d'activité") {
-        if (r.objectif) lignes.push(`🎯 *Objectif :* ${r.objectif}`); if (r.deroulement) lignes.push(`📖 *Déroulement :*\n${r.deroulement}`);
-        if (r.participantsAct) lignes.push(`👥 *Participants :* ${r.participantsAct}`); if (r.budgetDepense) lignes.push(`💵 *Budget dépensé :* ${r.budgetDepense}`);
-        if (r.resultats) lignes.push(`🏆 *Résultats :*\n${r.resultats}`); if (r.difficultes) lignes.push(`⚠️ *Difficultés :*\n${r.difficultes}`);
+        if (r.objectif) lines.push(`\n*Objectif :*\n${r.objectif}`); if (r.deroulement) lines.push(`\n*Déroulement :*\n${r.deroulement}`);
+        if (r.participantsAct) lines.push(`*Participants :* ${r.participantsAct}`); if (r.budgetDepense) lines.push(`*Budget dépensé :* ${r.budgetDepense}`);
+        if (r.resultats) lines.push(`\n*Résultats :*\n${r.resultats}`); if (r.difficultes) lines.push(`\n*Difficultés :*\n${r.difficultes}`);
       } else if (r.type === 'Rapport de visite / mission') {
-        if (r.lieuVisite) lignes.push(`🧭 *Lieu visité :* ${r.lieuVisite}`); if (r.personnesRencontrees) lignes.push(`🤝 *Personnes rencontrées :* ${r.personnesRencontrees}`);
-        if (r.constats) lignes.push(`🔍 *Constats :*\n${r.constats}`); if (r.recommandations) lignes.push(`💡 *Recommandations :*\n${r.recommandations}`);
+        if (r.lieuVisite) lines.push(`*Lieu visité :* ${r.lieuVisite}`); if (r.personnesRencontrees) lines.push(`*Personnes rencontrées :* ${r.personnesRencontrees}`);
+        if (r.constats) lines.push(`\n*Constats :*\n${r.constats}`); if (r.recommandations) lines.push(`\n*Recommandations :*\n${r.recommandations}`);
       } else if (r.type === 'Rapport financier') {
-        const fin = r.financeSnapshot || calculerTotauxDocument();
-        if (r.periode) lignes.push(`🗓️ *Période :* ${r.periode}`);
-        lignes.push(`💰 *Synthèse cotisations :*\n• Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA\n• Total encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA\n• Total restant : ${formaterMontantFR(fin.totalReste)} FCFA\n• Taux de recouvrement : ${fin.tauxRecouvrement}%`);
-        if (r.commentaireFin) lignes.push(`📝 *Commentaire :*\n${r.commentaireFin}`);
+        const snap = r.statut === 'Validé' && r.financeSnapshot ? r.financeSnapshot : calculerTotauxDocument();
+        if (r.periode) lines.push(`*Période :* ${r.periode}`);
+        lines.push(`\n*Synthèse financière :*\n• Total dû : ${formaterMontantFR(snap.sousTotal)} FCFA\n• Total encaissé : ${formaterMontantFR(snap.totalPaye)} FCFA\n• Total restant : ${formaterMontantFR(snap.totalReste)} FCFA\n• Taux de recouvrement : ${snap.tauxRecouvrement}%`);
+        if (r.commentaireFin) lines.push(`\n*Commentaire :*\n${r.commentaireFin}`);
       } else if (r.type === 'Communiqué / Annonce aux membres') {
-        if (r.dateEffet) lignes.push(`📆 *Date d'effet :* ${formaterDateFR(r.dateEffet)}`);
-        if (r.messageComm) lignes.push(`\n${r.messageComm}`);
-      } else if (r.contenuLibre) lignes.push(`\n${r.contenuLibre}`);
-      lignes.push(`\n_Le Secrétariat Général PACT_`); return lignes.join('\n');
+        if (r.dateEffet) lines.push(`*Date d'effet :* ${formaterDateFR(r.dateEffet)}`);
+        if (r.messageComm) lines.push(`\n${r.messageComm}`);
+      } else if (r.contenuLibre) lines.push(`\n${r.contenuLibre}`);
+      lines.push(`\n_PACT — Secrétariat Général_`); return lines.join('\n');
     }
-    function genererMessageRapportForm() { const r = construireObjetRapportDepuisForm(); document.getElementById('r-message-auto').value = composerMessageRapport(r); }
-    function copierMessageRapportForm() { const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez ou saisissez d\'abord un message.'); if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {}); alert('✅ Message copié !'); }
-    function partagerWhatsAppMessageRapportForm() { if (!verifierConnexion('WhatsApp')) return; const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez ou saisissez d\'abord un message.'); ajouterLog('WhatsApp (Rapport)', txt); window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank'); }
+    function genererMessageRapportForm() { const r = construireObjetRapportDepuisForm(); const msg = composerMessageRapport(r); document.getElementById('r-message-auto').value = msg; return msg; }
+    function copierMessageRapportForm() { const msg = document.getElementById('r-message-auto').value.trim() || genererMessageRapportForm(); if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {}); alert('✅ Message copié !'); }
+    function partagerWhatsAppMessageRapportForm() { if (!verifierConnexion('WhatsApp')) return; const msg = document.getElementById('r-message-auto').value.trim() || genererMessageRapportForm(); ajouterLog('WhatsApp (Rapport)', msg); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank'); }
     function enregistrerRapportForm() {
-      const titre = document.getElementById('r-titre').value.trim(); if (!titre) return alert('Veuillez saisir le titre du rapport.');
-      const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null, obj = construireObjetRapportDepuisForm(existant);
-      if (!obj.messageAuto) obj.messageAuto = composerMessageRapport(obj);
+      const titre = document.getElementById('r-titre').value.trim(); if (!titre) return alert('⚠️ Veuillez saisir un titre pour le rapport.');
+      const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null;
+      const obj = construireObjetRapportDepuisForm(existant); if (!obj.messageAuto) obj.messageAuto = composerMessageRapport(obj);
       if (existant) RAPPORTS = RAPPORTS.map(x => x.id === existant.id ? obj : x); else RAPPORTS.unshift(obj);
       sauvegarderRapports(); fermerFormulaireRapport(); afficherRapports(); alert('✅ Rapport enregistré !');
     }
     function afficherRapports() {
       const tbody = document.getElementById('rapports-list'); if (!tbody) return;
       if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré pour l'instant.</td></tr>`; return; }
-      tbody.innerHTML = RAPPORTS.map(r => {
-        const badgeClass = r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon';
-        return `<tr>
-          <td style="font-weight:800;">${escapeHTML(r.titre)}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date) || '—')}</td>
-          <td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${badgeClass}">${escapeHTML(r.statut || 'Brouillon')}</span></td>
-          <td><div class="table-actions">
-            <button type="button" class="btn-sec btn-sm" onclick="voirRapport(${r.id})">👁️ Voir</button>
-            <button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️ Modifier</button>
-            <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button>
-            <button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button>
-          </div></td></tr>`;
-      }).join('');
+      tbody.innerHTML = RAPPORTS.map(r => `<tr>
+        <td style="font-weight:800;">${escapeHTML(r.titre || 'Sans titre')}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date) || '—')}</td>
+        <td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></td>
+        <td><div class="table-actions">
+          <button type="button" class="btn-sec btn-sm" onclick="ouvrirRapportModal(${r.id})">👁️ Voir</button>
+          <button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️</button>
+          <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button>
+          <button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬</button>
+          <button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button>
+        </div></td></tr>`).join('');
     }
-    function supprimerRapport(id) { const r = RAPPORTS.find(x => x.id === id); if (!r || !confirm(`Supprimer le rapport "${r.titre}" ?`)) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
-    function voirRapport(id) {
+    function supprimerRapport(id) { if (!confirm('Supprimer ce rapport ?')) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
+    function ouvrirRapportModal(id) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
       const actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), presents = actifs.filter(m => setP.has(Number(m.id)));
-      const fin = r.financeSnapshot || calculerTotauxDocument();
-      let detailsHTML = `<div class="rapport-view-section"><strong>Informations générales</strong>Type : ${escapeHTML(r.type)} • Date : ${escapeHTML(formaterDateFR(r.date) || '—')} • Lieu : ${escapeHTML(r.lieu || '—')} • Statut : ${escapeHTML(r.statut || 'Brouillon')}<br>Rédigé par : ${escapeHTML(r.auteurNom || '—')}</div>`;
+      const snap = r.statut === 'Validé' && r.financeSnapshot ? r.financeSnapshot : calculerTotauxDocument();
+      const totalEffectif = r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number' ? r.totalActifsSnapshot : actifs.length;
+      const photosHTML = Array.isArray(r.photos) && r.photos.length > 0 ? `<div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div>` : '';
+      let detailsHTML = '';
       if (r.type === 'Rapport de réunion') {
-        detailsHTML += `<div class="rapport-view-section"><strong>Séance</strong>Horaire : ${escapeHTML(r.heureDebut || '?')} - ${escapeHTML(r.heureFin || '?')} • Président : ${escapeHTML(r.presidentSeance || '—')} • Rapporteur : ${escapeHTML(r.rapporteur || '—')}</div>`;
-        if (r.odj) detailsHTML += `<div class="rapport-view-section"><strong>Ordre du jour</strong>${escapeHTML(r.odj).replace(/\n/g, '<br>')}</div>`;
-        detailsHTML += `<div class="rapport-view-section"><strong>Présents (${presents.length}/${actifs.length})</strong>${escapeHTML(presents.map(nomCompletMembre).join(', ') || 'Aucun')}</div>`;
-        if (r.absentsExcuses) detailsHTML += `<div class="rapport-view-section"><strong>Absents excusés</strong>${escapeHTML(r.absentsExcuses)}</div>`;
-        if (r.pointsDiscutes) detailsHTML += `<div class="rapport-view-section"><strong>Points discutés</strong>${escapeHTML(r.pointsDiscutes).replace(/\n/g, '<br>')}</div>`;
-        if (r.decisions) detailsHTML += `<div class="rapport-view-section"><strong>Décisions prises</strong>${escapeHTML(r.decisions).replace(/\n/g, '<br>')}</div>`;
-        if (r.actions) detailsHTML += `<div class="rapport-view-section"><strong>Actions à faire</strong>${escapeHTML(r.actions).replace(/\n/g, '<br>')}</div>`;
+        detailsHTML = `
+          ${(r.heureDebut || r.heureFin || r.presidentSeance || r.rapporteur) ? `<div class="rapport-view-section"><strong>Séance</strong>${(r.heureDebut || r.heureFin) ? `Horaire : ${escapeHTML(r.heureDebut || '?')} - ${escapeHTML(r.heureFin || '?')}<br>` : ''}${r.presidentSeance ? `Président de séance : ${escapeHTML(r.presidentSeance)}<br>` : ''}${r.rapporteur ? `Rapporteur : ${escapeHTML(r.rapporteur)}` : ''}</div>` : ''}
+          ${r.odj ? `<div class="rapport-view-section"><strong>Ordre du jour</strong>${escapeHTML(r.odj).replace(/\n/g, '<br>')}</div>` : ''}
+          <div class="rapport-view-section"><strong>Présents (${presents.length}/${totalEffectif})</strong>${presents.map(m => `${escapeHTML(nomCompletMembre(m))} — ${escapeHTML(m.role || 'Membre')}`).join('<br>') || 'Aucun'}</div>
+          ${r.absentsExcuses ? `<div class="rapport-view-section"><strong>Absents excusés</strong>${escapeHTML(r.absentsExcuses)}</div>` : ''}
+          ${r.pointsDiscutes ? `<div class="rapport-view-section"><strong>Points discutés</strong>${escapeHTML(r.pointsDiscutes).replace(/\n/g, '<br>')}</div>` : ''}
+          ${r.decisions ? `<div class="rapport-view-section"><strong>Décisions prises</strong>${escapeHTML(r.decisions).replace(/\n/g, '<br>')}</div>` : ''}
+          ${r.actions ? `<div class="rapport-view-section"><strong>Actions à faire</strong>${escapeHTML(r.actions).replace(/\n/g, '<br>')}</div>` : ''}`;
       } else if (r.type === "Rapport d'activité") {
-        if (r.objectif) detailsHTML += `<div class="rapport-view-section"><strong>Objectif</strong>${escapeHTML(r.objectif)}</div>`;
-        if (r.deroulement) detailsHTML += `<div class="rapport-view-section"><strong>Déroulement</strong>${escapeHTML(r.deroulement).replace(/\n/g, '<br>')}</div>`;
-        if (r.participantsAct || r.budgetDepense) detailsHTML += `<div class="rapport-view-section"><strong>Participants &amp; budget</strong>${escapeHTML(r.participantsAct || '—')} • Budget : ${escapeHTML(r.budgetDepense || '—')}</div>`;
-        if (r.resultats) detailsHTML += `<div class="rapport-view-section"><strong>Résultats</strong>${escapeHTML(r.resultats).replace(/\n/g, '<br>')}</div>`;
-        if (r.difficultes) detailsHTML += `<div class="rapport-view-section"><strong>Difficultés</strong>${escapeHTML(r.difficultes).replace(/\n/g, '<br>')}</div>`;
-        if (r.photos && r.photos.length > 0) detailsHTML += `<div class="rapport-view-section"><strong>Photos jointes</strong><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
+        detailsHTML = `${r.objectif ? `<div class="rapport-view-section"><strong>Objectif</strong>${escapeHTML(r.objectif)}</div>` : ''}${r.deroulement ? `<div class="rapport-view-section"><strong>Déroulement</strong>${escapeHTML(r.deroulement).replace(/\n/g, '<br>')}</div>` : ''}${r.participantsAct ? `<div class="rapport-view-section"><strong>Participants</strong>${escapeHTML(r.participantsAct)}</div>` : ''}${r.budgetDepense ? `<div class="rapport-view-section"><strong>Budget dépensé</strong>${escapeHTML(r.budgetDepense)}</div>` : ''}${r.resultats ? `<div class="rapport-view-section"><strong>Résultats obtenus</strong>${escapeHTML(r.resultats).replace(/\n/g, '<br>')}</div>` : ''}${r.difficultes ? `<div class="rapport-view-section"><strong>Difficultés</strong>${escapeHTML(r.difficultes).replace(/\n/g, '<br>')}</div>` : ''}${photosHTML ? `<div class="rapport-view-section"><strong>Photos jointes</strong>${photosHTML}</div>` : ''}`;
       } else if (r.type === 'Rapport de visite / mission') {
-        if (r.lieuVisite || r.personnesRencontrees) detailsHTML += `<div class="rapport-view-section"><strong>Lieu &amp; contacts</strong>${escapeHTML(r.lieuVisite || '—')} • ${escapeHTML(r.personnesRencontrees || '—')}</div>`;
-        if (r.constats) detailsHTML += `<div class="rapport-view-section"><strong>Constats</strong>${escapeHTML(r.constats).replace(/\n/g, '<br>')}</div>`;
-        if (r.recommandations) detailsHTML += `<div class="rapport-view-section"><strong>Recommandations</strong>${escapeHTML(r.recommandations).replace(/\n/g, '<br>')}</div>`;
+        detailsHTML = `${r.lieuVisite ? `<div class="rapport-view-section"><strong>Lieu visité</strong>${escapeHTML(r.lieuVisite)}</div>` : ''}${r.personnesRencontrees ? `<div class="rapport-view-section"><strong>Personnes rencontrées</strong>${escapeHTML(r.personnesRencontrees)}</div>` : ''}${r.constats ? `<div class="rapport-view-section"><strong>Constats</strong>${escapeHTML(r.constats).replace(/\n/g, '<br>')}</div>` : ''}${r.recommandations ? `<div class="rapport-view-section"><strong>Recommandations</strong>${escapeHTML(r.recommandations).replace(/\n/g, '<br>')}</div>` : ''}`;
       } else if (r.type === 'Rapport financier') {
-        detailsHTML += `<div class="rapport-view-section"><strong>Synthèse financière (${escapeHTML(r.periode || '—')})</strong>Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA • Encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA • Restant : ${formaterMontantFR(fin.totalReste)} FCFA • Taux : ${fin.tauxRecouvrement}%</div>`;
-        if (r.commentaireFin) detailsHTML += `<div class="rapport-view-section"><strong>Commentaire</strong>${escapeHTML(r.commentaireFin).replace(/\n/g, '<br>')}</div>`;
+        detailsHTML = `${r.periode ? `<div class="rapport-view-section"><strong>Période</strong>${escapeHTML(r.periode)}</div>` : ''}<div class="fin-kpi-grid"><div class="fin-kpi"><div class="lbl">Total dû</div><div class="val">${formaterMontantFR(snap.sousTotal)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Total encaissé</div><div class="val">${formaterMontantFR(snap.totalPaye)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Total restant</div><div class="val">${formaterMontantFR(snap.totalReste)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Taux de recouvrement</div><div class="val">${snap.tauxRecouvrement}%</div></div></div>${r.commentaireFin ? `<div class="rapport-view-section"><strong>Commentaire</strong>${escapeHTML(r.commentaireFin).replace(/\n/g, '<br>')}</div>` : ''}`;
       } else if (r.type === 'Communiqué / Annonce aux membres') {
-        if (r.dateEffet) detailsHTML += `<div class="rapport-view-section"><strong>Date d'effet</strong>${escapeHTML(formaterDateFR(r.dateEffet))}</div>`;
-        if (r.messageComm) detailsHTML += `<div class="rapport-view-section"><strong>Message</strong>${escapeHTML(r.messageComm).replace(/\n/g, '<br>')}</div>`;
-      } else if (r.contenuLibre) detailsHTML += `<div class="rapport-view-section"><strong>Contenu</strong>${escapeHTML(r.contenuLibre).replace(/\n/g, '<br>')}</div>`;
-      const msgAuto = r.messageAuto || composerMessageRapport(r);
-      detailsHTML += `<div class="rapport-view-section"><strong>Message automatisé</strong><div style="white-space:pre-line;font-size:0.8rem;">${escapeHTML(msgAuto)}</div></div>`;
-      document.getElementById('rapport-modal-content').innerHTML = `<h2 style="color:var(--green-dark);font-size:1.12rem;margin-bottom:10px;">${escapeHTML(r.titre)}</h2>${detailsHTML}<div class="row" style="margin-top:10px;"><button type="button" class="btn-sec btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(msgAuto)}); alert('✅ Copié !');">📋 Copier le message</button><button type="button" class="btn-wa btn-sm" onclick="if(verifierConnexion('WhatsApp')) window.open('https://wa.me/?text=' + encodeURIComponent(${JSON.stringify(msgAuto)}), '_blank');">💬 Partager WhatsApp</button><button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 Exporter PDF</button></div>`;
+        detailsHTML = `${r.dateEffet ? `<div class="rapport-view-section"><strong>Date d'effet</strong>${escapeHTML(formaterDateFR(r.dateEffet))}</div>` : ''}${r.messageComm ? `<div class="rapport-view-section"><strong>Message</strong>${escapeHTML(r.messageComm).replace(/\n/g, '<br>')}</div>` : ''}`;
+      } else if (r.contenuLibre) detailsHTML = `<div class="rapport-view-section"><strong>Contenu</strong>${escapeHTML(r.contenuLibre).replace(/\n/g, '<br>')}</div>`;
+      document.getElementById('rapport-modal-content').innerHTML = `
+        <h2 style="color:var(--green-dark);font-size:1.15rem;margin-bottom:4px;">${escapeHTML(r.titre)}</h2>
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;">${escapeHTML(r.type)} • ${escapeHTML(formaterDateFR(r.date) || '—')} • ${escapeHTML(r.lieu || 'Lieu non précisé')} • Rédigé par : ${escapeHTML(r.auteurNom || '—')} • <span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></div>
+        ${detailsHTML}
+        <div class="rapport-view-section"><strong>Message automatisé</strong><div style="white-space:pre-line;font-size:0.82rem;">${escapeHTML(r.messageAuto || composerMessageRapport(r))}</div></div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 Export PDF</button>
+          <button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬 Partager WhatsApp</button>
+        </div>`;
       document.getElementById('rapport-modal').style.display = 'flex';
     }
     function fermerModalRapport() { document.getElementById('rapport-modal').style.display = 'none'; }
+    function partagerRapportWhatsApp(id) { if (!verifierConnexion('WhatsApp')) return; const r = RAPPORTS.find(x => x.id === id); if (!r) return; const msg = r.messageAuto || composerMessageRapport(r); ajouterLog('WhatsApp (Rapport)', msg); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank'); }
 
-    function parseLignesNonVides(raw) {
-      return String(raw || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    function parserListeLignes(rawText) {
+      return String(rawText || '')
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim())
+        .filter(Boolean);
     }
 
-    function parseTableauActionsReunion(raw) {
-      const lignes = parseLignesNonVides(raw);
-      return lignes.map(l => {
-        const parts = l.split('|').map(s => s.trim());
-        if (parts.length >= 3) return { action: parts[0], responsable: parts[1], delai: parts[2] };
-        if (parts.length === 2) return { action: parts[0], responsable: parts[1], delai: '—' };
-        return { action: l, responsable: '—', delai: '—' };
+    function parserActionsTableau(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      return lines.map(line => {
+        const parts = line.split('|').map(p => p.trim());
+        if (parts.length >= 3) {
+          return { action: parts[0] || '—', responsable: parts[1] || '—', delai: parts.slice(2).join(' | ') || '—' };
+        }
+        if (parts.length === 2) {
+          return { action: parts[0] || '—', responsable: parts[1] || '—', delai: '—' };
+        }
+        return { action: line, responsable: '—', delai: '—' };
       });
+    }
+
+    function construireTableauMembres2Col(membresList) {
+      if (!Array.isArray(membresList) || membresList.length === 0) {
+        return `<p class="sec-body" style="margin:4px 0 10px;">Aucun</p>`;
+      }
+      const rows = membresList.map(m =>
+        `<tr><td>${escapeHTML(m.nomComplet)}</td><td>${escapeHTML(m.role || 'Membre')}</td></tr>`
+      ).join('');
+      return `<table><thead><tr><th>Nom complet</th><th>Fonction</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     function exporterRapportPDF(id) {
-      const r = RAPPORTS.find(x => x.id === id);
-      if (!r) return;
-      const format = obtenirFormatExport();
-      const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
-      const dateJour = new Date().toLocaleDateString('fr-FR');
-      const docCode = r.codeDoc || ('DOC-' + String(r.date || new Date().toISOString().slice(0, 10)).replace(/-/g, '') + '-' + String(r.id).slice(-4));
-      const statutDoc = r.statut || 'Brouillon';
-      const dateSeanceFR = formaterDateFR(r.date) || dateJour;
+      const r = RAPPORTS.find(x => x.id === id); if (!r) return;
+      const format = obtenirFormatExport(), pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
+      const dateJour = new Date().toLocaleDateString('fr-FR'), dateFR = formaterDateFR(r.date) || dateJour;
+      const docCode = r.codeDoc || ('DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(r.id).slice(-4));
+      const actifs = getMembresActifs();
+      const setP = new Set((r.presentsIds || []).map(Number));
+
       let bodyHTML = '';
-
       if (r.type === 'Rapport de réunion') {
-        const actifs = getMembresActifs();
-        const effectifTotal = actifs.length;
-        const setP = new Set((r.presentsIds || []).map(Number));
-        const presentsList = actifs.filter(m => setP.has(Number(m.id)));
+        const presentsList = actifs
+          .filter(m => setP.has(Number(m.id)))
+          .map(m => ({ nomComplet: nomCompletMembre(m), role: m.role || 'Membre' }));
 
-        const excusesRaw = String(r.absentsExcuses || '').trim();
-        const excusesTokens = excusesRaw
-          ? excusesRaw.split(/[\n;]+/).map(s => s.trim()).filter(Boolean)
-          : [];
+        const excusesTokens = String(r.absentsExcuses || '')
+          .split(/\r?\n|,|;/)
+          .map(s => s.trim())
+          .filter(Boolean)
+          .filter(s => s.toLowerCase() !== 'aucun');
 
         const excusesList = [];
+        const excusesUnmatched = [];
         excusesTokens.forEach(tok => {
           const low = tok.toLowerCase();
-          const matchActif = actifs.find(m => !setP.has(Number(m.id)) && nomCompletMembre(m).toLowerCase() === low);
-          if (matchActif) {
-            excusesList.push({ nom: nomCompletMembre(matchActif), fonction: matchActif.role || 'Membre', _id: matchActif.id });
-          } else {
-            excusesList.push({ nom: tok, fonction: 'Excusé', _id: null });
+          const match = actifs.find(m => {
+            const full = nomCompletMembre(m).toLowerCase();
+            return full === low || full.includes(low) || low.includes((m.nom || '').toLowerCase());
+          });
+          if (match && !setP.has(Number(match.id))) {
+            excusesList.push({ nomComplet: nomCompletMembre(match), role: match.role || 'Membre' });
+          } else if (!match) {
+            excusesUnmatched.push({ nomComplet: tok, role: 'Excusé' });
           }
         });
 
-        const excusesIds = new Set(excusesList.map(x => x._id).filter(Boolean));
-        const nonExcusesList = actifs.filter(m => !setP.has(Number(m.id)) && !excusesIds.has(Number(m.id)));
+        const excuseIds = new Set(
+          actifs
+            .filter(m => excusesTokens.some(tok => {
+              const low = tok.toLowerCase();
+              const full = nomCompletMembre(m).toLowerCase();
+              return full === low || full.includes(low) || (m.nom && low.includes(m.nom.toLowerCase()));
+            }))
+            .map(m => Number(m.id))
+        );
 
-        const nbP = presentsList.length;
-        const nbE = excusesList.length;
-        const nbA = nonExcusesList.length;
+        const absentsNonExcusesList = actifs
+          .filter(m => !setP.has(Number(m.id)) && !excuseIds.has(Number(m.id)))
+          .map(m => ({ nomComplet: nomCompletMembre(m), role: m.role || 'Membre' }));
 
-        if (nbP + nbE + nbA !== effectifTotal) {
-          alert(`❌ Génération PDF bloquée : incohérence des présences.\nPrésents (${nbP}) + Absents excusés (${nbE}) + Absents non excusés (${nbA}) = ${nbP + nbE + nbA} ≠ Effectif actif (${effectifTotal}).`);
+        const totalActifs = (r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number')
+          ? r.totalActifsSnapshot
+          : actifs.length;
+
+        const totalExcuses = excusesList.length + excusesUnmatched.length;
+        const sommeCompteurs = presentsList.length + totalExcuses + absentsNonExcusesList.length;
+
+        if (sommeCompteurs !== totalActifs) {
+          alert(`❌ Génération PDF bloquée : incohérence des présences.\nPrésents (${presentsList.length}) + Absents excusés (${totalExcuses}) + Absents non excusés (${absentsNonExcusesList.length}) = ${sommeCompteurs} ≠ Effectif actif (${totalActifs}).`);
           return;
         }
 
-        const renderTable2Col = (items) => {
-          if (!items || items.length === 0) {
-            return `<table><thead><tr><th>Nom complet</th><th>Fonction</th></tr></thead><tbody><tr><td colspan="2">Aucun</td></tr></tbody></table>`;
-          }
-          return `<table><thead><tr><th>Nom complet</th><th>Fonction</th></tr></thead><tbody>` +
-            items.map(it => `<tr><td>${escapeHTML(it.nom)}</td><td>${escapeHTML(it.fonction || '—')}</td></tr>`).join('') +
-            `</tbody></table>`;
-        };
+        const excusesTableRows = [...excusesList, ...excusesUnmatched];
+        const horaireText = (r.heureDebut || r.heureFin) ? `${r.heureDebut || '—'} - ${r.heureFin || '—'}` : '—';
 
-        const horaire = (r.heureDebut || r.heureFin) ? `${r.heureDebut || '—'} - ${r.heureFin || '—'}` : '—';
-        bodyHTML += `
+        bodyHTML = `
           <h3>Informations de séance</h3>
           <table>
-            <thead><tr><th>Date</th><th>Lieu</th><th>Horaire début-fin</th><th>Président de séance</th><th>Rapporteur</th><th>Statut</th></tr></thead>
-            <tbody><tr>
-              <td>${escapeHTML(dateSeanceFR)}</td>
-              <td>${escapeHTML(r.lieu || '—')}</td>
-              <td>${escapeHTML(horaire)}</td>
-              <td>${escapeHTML(r.presidentSeance || '—')}</td>
-              <td>${escapeHTML(r.rapporteur || '—')}</td>
-              <td>${escapeHTML(statutDoc)}</td>
-            </tr></tbody>
-          </table>`;
+            <tbody>
+              <tr><th style="width:32%;">Date</th><td>${escapeHTML(dateFR)}</td></tr>
+              <tr><th>Lieu</th><td>${escapeHTML(r.lieu || '—')}</td></tr>
+              <tr><th>Horaire début-fin</th><td>${escapeHTML(horaireText)}</td></tr>
+              <tr><th>Président de séance</th><td>${escapeHTML(r.presidentSeance || '—')}</td></tr>
+              <tr><th>Rapporteur</th><td>${escapeHTML(r.rapporteur || r.auteurNom || '—')}</td></tr>
+              <tr><th>Statut</th><td>${escapeHTML(r.statut || 'Brouillon')}</td></tr>
+            </tbody>
+          </table>
 
-        if (r.odj) {
-          bodyHTML += `<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>`;
-        }
+          <h3>Présences (Effectif actif : ${totalActifs})</h3>
+          <h4>Présents (${presentsList.length})</h4>
+          ${construireTableauMembres2Col(presentsList)}
 
-        bodyHTML += `<h3>Présents (${nbP})</h3>` + renderTable2Col(presentsList.map(m => ({ nom: nomCompletMembre(m), fonction: m.role || 'Membre' })));
-        bodyHTML += `<h3>Absents excusés (${nbE})</h3>` + renderTable2Col(excusesList);
-        bodyHTML += `<h3>Absents non excusés (${nbA})</h3>` + renderTable2Col(nonExcusesList.map(m => ({ nom: nomCompletMembre(m), fonction: m.role || 'Membre' })));
+          <h4>Absents excusés (${totalExcuses})</h4>
+          ${construireTableauMembres2Col(excusesTableRows)}
 
-        const pointsLignes = parseLignesNonVides(r.pointsDiscutes);
-        bodyHTML += `<h3>Points discutés</h3>` + (pointsLignes.length
-          ? `<ol class="pdf-list">${pointsLignes.map(p => `<li>${escapeHTML(p)}</li>`).join('')}</ol>`
-          : `<div class="sec-box"><div class="sec-body">Aucun</div></div>`);
+          <h4>Absents non excusés (${absentsNonExcusesList.length})</h4>
+          ${construireTableauMembres2Col(absentsNonExcusesList)}
 
-        const decisionsLignes = parseLignesNonVides(r.decisions);
-        bodyHTML += `<h3>Décisions prises</h3>` + (decisionsLignes.length
-          ? `<ol class="pdf-list">${decisionsLignes.map(d => `<li>${escapeHTML(d)}</li>`).join('')}</ol>`
-          : `<div class="sec-box"><div class="sec-body">Aucune</div></div>`);
+          ${r.odj ? `<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>` : ''}
 
-        const actionsRows = parseTableauActionsReunion(r.actions);
-        bodyHTML += `<h3>Actions à faire</h3><table><thead><tr><th>Action</th><th>Responsable</th><th>Délai</th></tr></thead><tbody>` +
-          (actionsRows.length
-            ? actionsRows.map(a => `<tr><td>${escapeHTML(a.action)}</td><td>${escapeHTML(a.responsable)}</td><td>${escapeHTML(a.delai)}</td></tr>`).join('')
-            : `<tr><td colspan="3">Aucune action</td></tr>`) +
-          `</tbody></table>`;
-      } else {
-        bodyHTML += `<div class="sec-box"><div class="sec-title">Informations générales</div><div class="sec-body">Type : ${escapeHTML(r.type)} • Date : ${escapeHTML(dateSeanceFR)} • Lieu : ${escapeHTML(r.lieu || '—')} • Statut : ${escapeHTML(statutDoc)}\nRédigé par : ${escapeHTML(r.auteurNom || '—')}</div></div>`;
-        if (r.type === "Rapport d'activité") {
-          if (r.objectif) bodyHTML += `<div class="sec-box"><div class="sec-title">Objectif</div><div class="sec-body">${escapeHTML(r.objectif)}</div></div>`;
-          if (r.deroulement) bodyHTML += `<div class="sec-box"><div class="sec-title">Déroulement</div><div class="sec-body">${escapeHTML(r.deroulement)}</div></div>`;
-          if (r.participantsAct || r.budgetDepense) bodyHTML += `<div class="sec-box"><div class="sec-title">Participants &amp; budget</div><div class="sec-body">${escapeHTML(r.participantsAct || '—')} • Budget : ${escapeHTML(r.budgetDepense || '—')}</div></div>`;
-          if (r.resultats) bodyHTML += `<div class="sec-box"><div class="sec-title">Résultats</div><div class="sec-body">${escapeHTML(r.resultats)}</div></div>`;
-          if (r.difficultes) bodyHTML += `<div class="sec-box"><div class="sec-title">Difficultés</div><div class="sec-body">${escapeHTML(r.difficultes)}</div></div>`;
-          if (r.photos && r.photos.length > 0) bodyHTML += `<div class="sec-box"><div class="sec-title">Photos jointes</div><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
-        } else if (r.type === 'Rapport de visite / mission') {
-          if (r.lieuVisite || r.personnesRencontrees) bodyHTML += `<div class="sec-box"><div class="sec-title">Lieu &amp; contacts</div><div class="sec-body">${escapeHTML(r.lieuVisite || '—')} • ${escapeHTML(r.personnesRencontrees || '—')}</div></div>`;
-          if (r.constats) bodyHTML += `<div class="sec-box"><div class="sec-title">Constats</div><div class="sec-body">${escapeHTML(r.constats)}</div></div>`;
-          if (r.recommandations) bodyHTML += `<div class="sec-box"><div class="sec-title">Recommandations</div><div class="sec-body">${escapeHTML(r.recommandations)}</div></div>`;
-        } else if (r.type === 'Rapport financier') {
-          const fin = r.financeSnapshot || calculerTotauxDocument();
-          bodyHTML += `<div class="sec-box"><div class="sec-title">Synthèse financière (${escapeHTML(r.periode || '—')})</div><div class="sec-body">Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA • Encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA • Restant : ${formaterMontantFR(fin.totalReste)} FCFA • Taux : ${fin.tauxRecouvrement}%</div></div>`;
-          if (r.commentaireFin) bodyHTML += `<div class="sec-box"><div class="sec-title">Commentaire</div><div class="sec-body">${escapeHTML(r.commentaireFin)}</div></div>`;
-        } else if (r.type === 'Communiqué / Annonce aux membres') {
-          if (r.dateEffet) bodyHTML += `<div class="sec-box"><div class="sec-title">Date d'effet</div><div class="sec-body">${escapeHTML(formaterDateFR(r.dateEffet))}</div></div>`;
-          if (r.messageComm) bodyHTML += `<div class="sec-box"><div class="sec-title">Message</div><div class="sec-body">${escapeHTML(r.messageComm)}</div></div>`;
-        } else if (r.contenuLibre) bodyHTML += `<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(r.contenuLibre)}</div></div>`;
-      }
+          <h3>Points discutés</h3>
+          ${(() => {
+            const pts = parserListeLignes(r.pointsDiscutes);
+            return pts.length ? `<ol class="pdf-list">${pts.map(p => `<li>${escapeHTML(p)}</li>`).join('')}</ol>` : `<p class="sec-body" style="margin:4px 0 10px;">Aucun</p>`;
+          })()}
 
-      const html = construirePagePDFCommune({
-        title: `${r.titre || 'Rapport'}.pdf`,
-        pageSizeCSS,
-        dateJour,
-        docCode,
-        metaRight: `<strong>N° : ${escapeHTML(docCode)}</strong><br>Date : ${escapeHTML(dateSeanceFR)}<br>Statut : ${escapeHTML(statutDoc)}`,
-        subtitle: `Plate-forme d'Actions Citoyennes du Tchologo • ${r.type}`,
-        heading: r.titre || 'Rapport officiel',
-        bodyHTML,
-        footerLeft: `PACT-SECRET • ${docCode} • Imprimé le ${dateJour}`,
-        footerRight: `"Page " counter(page) " sur " counter(pages)`
-      });
+          <h3>Décisions prises</h3>
+          ${(() => {
+            const decs = parserListeLignes(r.decisions);
+            return decs.length ? `<ol class="pdf-list">${decs.map(d => `<li>${escapeHTML(d)}</li>`).join('')}</ol>` : `<p class="sec-body" style="margin:4px 0 10px;">Aucune</p>`;
+          })()}
+
+          <h3>Actions à faire</h3>
+          ${(() => {
+            const acts = parserActionsTableau(r.actions);
+            if (!acts.length) return `<p class="sec-body" style="margin:4px 0 10px;">Aucune</p>`;
+            return `<table><thead><tr><th>Action</th><th>Responsable</th><th>Délai</th></tr></thead><tbody>${acts.map(a => `<tr><td>${escapeHTML(a.action)}</td><td>${escapeHTML(a.responsable)}</td><td>${escapeHTML(a.delai)}</td></tr>`).join('')}</tbody></table>`;
+          })()}`;
+      } else if (r.type === "Rapport d'activité") {
+        const photosHTML = Array.isArray(r.photos) && r.photos.length > 0 ? `<div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div>` : '';
+        bodyHTML = `${r.objectif ? `<div class="sec-box"><div class="sec-title">Objectif</div><div class="sec-body">${escapeHTML(r.objectif)}</div></div>` : ''}${r.deroulement ? `<div class="sec-box"><div class="sec-title">Déroulement</div><div class="sec-body">${escapeHTML(r.deroulement)}</div></div>` : ''}${r.participantsAct ? `<div class="sec-box"><div class="sec-title">Participants</div><div class="sec-body">${escapeHTML(r.participantsAct)}</div></div>` : ''}${r.budgetDepense ? `<div class="sec-box"><div class="sec-title">Budget dépensé</div><div class="sec-body">${escapeHTML(r.budgetDepense)}</div></div>` : ''}${r.resultats ? `<div class="sec-box"><div class="sec-title">Résultats obtenus</div><div class="sec-body">${escapeHTML(r.resultats)}</div></div>` : ''}${r.difficultes ? `<div class="sec-box"><div class="sec-title">Difficultés</div><div class="sec-body">${escapeHTML(r.difficultes)}</div></div>` : ''}${photosHTML ? `<div class="sec-box"><div class="sec-title">Photos jointes</div>${photosHTML}</div>` : ''}`;
+      } else if (r.type === 'Rapport de visite / mission') {
+        bodyHTML = `${r.lieuVisite ? `<div class="sec-box"><div class="sec-title">Lieu visité</div><div class="sec-body">${escapeHTML(r.lieuVisite)}</div></div>` : ''}${r.personnesRencontrees ? `<div class="sec-box"><div class="sec-title">Personnes rencontrées</div><div class="sec-body">${escapeHTML(r.personnesRencontrees)}</div></div>` : ''}${r.constats ? `<div class="sec-box"><div class="sec-title">Constats</div><div class="sec-body">${escapeHTML(r.constats)}</div></div>` : ''}${r.recommandations ? `<div class="sec-box"><div class="sec-title">Recommandations</div><div class="sec-body">${escapeHTML(r.recommandations)}</div></div>` : ''}`;
+      } else if (r.type === 'Rapport financier') {
+        const snap = r.statut === 'Validé' && r.financeSnapshot ? r.financeSnapshot : calculerTotauxDocument();
+        bodyHTML = `${r.periode ? `<div class="sec-box"><div class="sec-title">Période</div><div class="sec-body">${escapeHTML(r.periode)}</div></div>` : ''}<div class="totals-box" style="margin-left:0;width:100%;"><div class="tot-row"><span>Total dû</span><span>${formaterMontantFR(snap.sousTotal)} FCFA</span></div><div class="tot-row"><span>Total encaissé</span><span>${formaterMontantFR(snap.totalPaye)} FCFA</span></div><div class="tot-row"><span>Total restant</span><span>${formaterMontantFR(snap.totalReste)} FCFA</span></div><div class="tot-row tot-final"><span>Taux de recouvrement</span><span>${snap.tauxRecouvrement}%</span></div></div>${r.commentaireFin ? `<div class="sec-box" style="margin-top:10px;"><div class="sec-title">Commentaire</div><div class="sec-body">${escapeHTML(r.commentaireFin)}</div></div>` : ''}`;
+      } else if (r.type === 'Communiqué / Annonce aux membres') {
+        bodyHTML = `${r.dateEffet ? `<div class="sec-box"><div class="sec-title">Date d'effet</div><div class="sec-body">${escapeHTML(formaterDateFR(r.dateEffet))}</div></div>` : ''}${r.messageComm ? `<div class="sec-box"><div class="sec-title">Communiqué</div><div class="sec-body">${escapeHTML(r.messageComm)}</div></div>` : ''}`;
+      } else if (r.contenuLibre) bodyHTML = `<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(r.contenuLibre)}</div></div>`;
+
       const win = window.open('', '_blank');
-      if (!win) return alert('Autorisez les fenêtres pop-up.');
-      win.document.write(html);
+      if (!win) return alert('Autorisez les fenêtres pop-up pour exporter le rapport PDF.');
+      win.document.write(construirePagePDFCommune({
+        title: `${(r.titre || 'rapport').replace(/[^\w\-]+/g, '_')}_${docCode}.pdf`, pageSizeCSS, dateJour, docCode,
+        metaRight: `<strong>N° : ${escapeHTML(docCode)}</strong><br>Date : ${escapeHTML(dateFR)}<br>Statut : ${escapeHTML(r.statut || 'Brouillon')}`,
+        subtitle: `${r.type} • ${r.lieu || 'PACT-SECRET'} • Rédigé par : ${r.auteurNom || '—'}`,
+        heading: r.titre || r.type, bodyHTML,
+        footerLeft: `PACT-SECRET • ${docCode} • Imprimé le ${dateJour}`
+      }));
       win.document.close();
     }
 
     (function init() {
-      majStatutReseau(); majBoutonInstaller(); initPinCheck(); initSignaturePad();
-      chargerTypeExport(); chargerFormatExport();
+      majStatutReseau(); majBoutonInstaller(); initPinCheck(); chargerTypeExport(); chargerFormatExport();
       document.getElementById('pres-date').value = new Date().toISOString().slice(0, 10);
-      restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+      restaurerBrouillonForm(); restaurerBrouillonDiffusion(); initSignaturePad();
       assurerPeriodeCotisationParDefaut();
       majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
       verifierRappelBackup();
       restaurerDepuisIDBSiBesoin();
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').then((reg) => {
+        navigator.serviceWorker.register('./sw.js').then(reg => {
           if (reg.waiting) { waitingWorker = reg.waiting; document.getElementById('update-banner').style.display = 'block'; }
-          reg.addEventListener('updatefound', () => { const nw = reg.installing; if (!nw) return; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = nw; document.getElementById('update-banner').style.display = 'block'; } }); });
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = nw; document.getElementById('update-banner').style.display = 'block'; } });
+          });
         }).catch(() => {});
+        navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
       }
     })();
   </script>
