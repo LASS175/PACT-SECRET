@@ -757,19 +757,20 @@
           <span>4. REGISTRE DU SECRÉTARIAT — REÇUS &amp; BILAN GLOBAL MENSUEL</span>
           <div class="row">
             <input type="month" id="s4-bilan-mois" style="width:auto;padding:6px 8px;font-size:0.78rem;" onchange="renderSec4Registry()" />
-            <button type="button" class="btn-yellow btn-sm" onclick="exporterBilanMensuelPDF()">📄 Bilan mensuel PDF (avec photos)</button>
-            <button type="button" class="btn-primary btn-sm" onclick="exporterBilanMensuelExcel()">📊 Bilan mensuel Excel (avec photos)</button>
+            <button type="button" class="btn-yellow btn-sm" onclick="exporterBilanMensuelPDF()">📄 Bilan mensuel PDF</button>
+            <button type="button" class="btn-primary btn-sm" onclick="exporterBilanMensuelExcel()">📊 Bilan mensuel Excel</button>
           </div>
         </div>
         <p style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;">
-          Le Secrétariat enregistre les paiements, consigne la confirmation du Trésorier, émet les reçus PDF et exporte le bilan global du mois complet (aucune exclusion) avec tous les détails et la photo d'identité du membre si disponible.
+          Le Secrétariat enregistre les paiements, consigne la confirmation du Trésorier, émet les reçus PDF et exporte le bilan global du mois (total officiel = paiements confirmés uniquement).
         </p>
 
-        <div class="cot-stats" id="s4-bilan-kpis">
-          <div class="cot-stat"><div class="lbl">Paiements du mois</div><div class="val" id="s4-kpi-count">0</div></div>
-          <div class="cot-stat"><div class="lbl">Total encaissé (mois)</div><div class="val" id="s4-kpi-total">0 FCFA</div></div>
+        <div class="cot-stats" id="s4-bilan-kpis" style="grid-template-columns:repeat(5,1fr);">
+          <div class="cot-stat"><div class="lbl">Nombre de paiements</div><div class="val" id="s4-kpi-count">0</div></div>
           <div class="cot-stat"><div class="lbl">Confirmés Trésorier</div><div class="val" id="s4-kpi-conf">0</div></div>
-          <div class="cot-stat"><div class="lbl">À confirmer / Notés</div><div class="val" id="s4-kpi-pending">0</div></div>
+          <div class="cot-stat"><div class="lbl">En attente de confirmation</div><div class="val" id="s4-kpi-pending">0</div></div>
+          <div class="cot-stat"><div class="lbl">Total confirmé du mois</div><div class="val" id="s4-kpi-total">0 FCFA</div></div>
+          <div class="cot-stat"><div class="lbl">Total en attente</div><div class="val" id="s4-kpi-pending-amt">0 FCFA</div></div>
         </div>
 
         <form id="sec4-payment-form" onsubmit="enregistrerPaiementSecretariat(event)">
@@ -829,6 +830,7 @@
                 <label class="field-label" for="s4-mode-conf">Mode de confirmation *</label>
                 <select id="s4-mode-conf">
                   <option value="WhatsApp">WhatsApp</option>
+                  <option value="Réunion">Réunion</option>
                   <option value="Présentiel en réunion">Présentiel en réunion</option>
                   <option value="Appel">Appel</option>
                 </select>
@@ -872,7 +874,7 @@
         </div>
 
         <div style="margin-top:12px;">
-          <div class="form-section-title"><span>📋 Registre mensuel des paiements (tous inclus, avec photos &amp; reçus)</span></div>
+          <div class="form-section-title"><span>📋 Registre mensuel des paiements &amp; reçus</span></div>
           <div class="table-wrap">
             <table class="members-table" style="min-width:920px;">
               <thead>
@@ -2024,9 +2026,10 @@
     tbody tr:nth-child(even) td { background: #f4f9f6; }
     .pdf-photo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 1.5px solid #14532D; display: block; }
     .total-membres { margin-top: 12px; font-weight: 800; font-size: 11pt; color: #14532D; page-break-inside: avoid; }
-    .totals-box { width: 320px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
+    .totals-box { width: 340px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
     .tot-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 10pt; }
     .tot-final { border-top: 2px solid #14532D; margin-top: 5px; padding-top: 6px; font-weight: 900; font-size: 11.5pt; color: #14532D; }
+    .tot-pending { border-top: 1px dashed #d97706; margin-top: 5px; padding-top: 5px; font-weight: 700; font-size: 9.8pt; color: #92400E; }
     .lettres { margin-top: 12px; font-size: 10pt; font-style: italic; page-break-inside: avoid; text-align: left; }
     .sec-box { border: 1px solid #cbd5e1; border-left: 4px solid #14532D; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; page-break-inside: avoid; text-align: left; }
     .sec-title { font-weight: 800; color: #14532D; font-size: 10.5pt; margin-bottom: 4px; }
@@ -2100,6 +2103,24 @@
     /* =========================================================================
        SECTION 4 — REGISTRE DU SECRÉTARIAT + REÇUS + BILAN GLOBAL MENSUEL
        ========================================================================= */
+    function formaterMoisLettresFR(ym) {
+      const parts = String(ym || '').split('-');
+      if (parts.length !== 2) return String(ym || '');
+      const y = Number(parts[0]), m = Number(parts[1]);
+      if (!y || !m) return String(ym || '');
+      const d = new Date(y, m - 1, 1);
+      const label = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    }
+
+    function formaterConfirmationBilan(x) {
+      if (!x || !x.confirme) return 'En attente';
+      const modeRaw = String(x.modeConf || '').trim();
+      const mode = modeRaw === 'Présentiel en réunion' ? 'Réunion' : (modeRaw || 'Confirmé');
+      const dt = formaterDateFR(x.dateConf);
+      return dt ? `${mode}, ${dt}` : mode;
+    }
+
     function initSec4RegistryUI() {
       const sel = document.getElementById('s4-membre');
       const batchBox = document.getElementById('s4-batch-membres');
@@ -2244,13 +2265,13 @@
           preuveNom: '',
           secretaire,
           confirme: true,
-          modeConf: 'Présentiel en réunion',
+          modeConf: 'Réunion',
           dateConf: dateCommune,
           tresorier,
           recu
         };
         SEC4_DATA.payments.unshift(entry);
-        appendSec4Audit('LOT_REUNION_CONFIRME', `${entry.membreNom} (${formaterMontantFR(montant)} FCFA) — Présentiel en réunion le ${formaterDateFR(dateCommune)} — trésorier=${tresorier}`);
+        appendSec4Audit('LOT_REUNION_CONFIRME', `${entry.membreNom} (${formaterMontantFR(montant)} FCFA) — Réunion le ${formaterDateFR(dateCommune)} — trésorier=${tresorier}`);
         if (!Array.isArray(p.paiements)) p.paiements = [];
         p.paiements.push({ recu, membreId, date: dateCommune, montant, moyen: 'Espèces', recuPar: tresorier });
       });
@@ -2291,8 +2312,8 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
           <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(entry.montant))} francs CFA</strong>.</div>`,
         signaturesHTML: `
           <div class="visas">
-            <div class="visa-box"><strong>Le Trésorier (confirmation)</strong><br><br><br>${escapeHTML(entry.tresorier || 'Signature & cachet')}</div>
-            <div class="visa-box"><strong>Le Secrétariat (reçu)</strong><br><br><br>${escapeHTML(entry.secretaire || 'Signature & cachet')}</div>
+            <div class="visa-box"><strong>Le Trésorier</strong><br><br><br>Nom, signature &amp; cachet</div>
+            <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom, signature &amp; cachet</div>
           </div>`
       });
       const win = window.open('', '_blank');
@@ -2302,55 +2323,67 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
     function exporterBilanMensuelPDF() {
       const ym = getMoisSelectionneSec4();
       const rows = getPaiementsMoisSec4(ym);
-      const total = rows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
-      const nbConf = rows.filter(x => x.confirme).length;
+      const confirmedRows = rows.filter(x => !!x.confirme);
+      const pendingRows = rows.filter(x => !x.confirme);
+      const totalConfirme = confirmedRows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const totalEnAttente = pendingRows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const nbConf = confirmedRows.length;
+      const nbPend = pendingRows.length;
+
+      const moisLettres = formaterMoisLettresFR(ym);
+      const codeDoc = `BIL-${ym}`;
       const format = obtenirFormatExport();
       const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
       const dateJour = new Date().toLocaleDateString('fr-FR');
+
       const theadHTML = `
         <tr>
           <th style="width:34px;text-align:center;">N°</th>
-          <th>Photo</th>
           <th>Date</th>
           <th>Membre</th>
           <th>Cotisation</th>
           <th style="text-align:right;">Montant</th>
           <th>Moyen / Réf.</th>
           <th>Confirmation Trésorier</th>
-          <th>Reçu</th>
+          <th>N° Reçu</th>
         </tr>`;
+
       const rowsHTML = rows.length === 0
-        ? `<tr><td colspan="9" style="text-align:center;padding:14px;">Aucun paiement enregistré pour ${escapeHTML(ym)}.</td></tr>`
-        : rows.map((x, i) => {
-            const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
-            const photo = m && m.photo ? m.photo : '';
-            return `<tr>
+        ? `<tr><td colspan="8" style="text-align:center;padding:14px;">Aucun paiement enregistré</td></tr>`
+        : rows.map((x, i) => `
+            <tr>
               <td style="text-align:center;">${i + 1}</td>
-              <td>${photo ? `<img class="pdf-photo" src="${photo}" alt="Photo" />` : '—'}</td>
               <td style="white-space:nowrap;">${escapeHTML(formaterDateFR(x.datePaiement))}</td>
-              <td><strong>${escapeHTML(x.membreNom)}</strong>${m && m.role ? `<br><span style="font-size:8pt;color:#475569;">${escapeHTML(m.role)}</span>` : ''}</td>
+              <td><strong>${escapeHTML(x.membreNom)}</strong></td>
               <td>${escapeHTML(x.cotisation)}</td>
               <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(x.montant)}</td>
               <td>${escapeHTML(x.moyen)}${x.refTx ? `<br><span style="font-size:8pt;">${escapeHTML(x.refTx)}</span>` : ''}</td>
-              <td>${x.confirme ? `Oui • ${escapeHTML(x.tresorier)} (${escapeHTML(x.modeConf)}, ${escapeHTML(formaterDateFR(x.dateConf))})` : 'En attente'}</td>
+              <td>${escapeHTML(formaterConfirmationBilan(x))}</td>
               <td style="white-space:nowrap;">${escapeHTML(x.recu || '—')}</td>
-            </tr>`;
-          }).join('');
+            </tr>`).join('');
+
       const html = construirePagePDFCommune({
         title: `PACT-BILAN-MENSUEL_${ym}.pdf`,
         pageSizeCSS,
         dateJour,
-        metaRight: `<strong>Mois : ${escapeHTML(ym)}</strong><br>Total lignes : ${rows.length}<br>Confirmés : ${nbConf}`,
-        subtitle: "Bilan global mensuel des paiements • Tous les paiements inclus",
-        heading: `Bilan global des paiements — ${ym}`,
+        metaRight: `<strong>N° ${escapeHTML(codeDoc)}</strong><br>Date d'édition : ${escapeHTML(dateJour)}`,
+        subtitle: `Mois : ${moisLettres}`,
+        heading: `Bilan global mensuel des paiements — ${moisLettres}`,
         bodyHTML: `
           <table><thead>${theadHTML}</thead><tbody>${rowsHTML}</tbody></table>
           <div class="totals-box">
             <div class="tot-row"><span>Nombre de paiements</span><span>${rows.length}</span></div>
             <div class="tot-row"><span>Confirmés Trésorier</span><span>${nbConf}</span></div>
-            <div class="tot-row tot-final"><span>Total global du mois</span><span>${formaterMontantFR(total)} FCFA</span></div>
+            <div class="tot-row"><span>En attente de confirmation</span><span>${nbPend}</span></div>
+            <div class="tot-row tot-final"><span>Total confirmé du mois</span><span>${formaterMontantFR(totalConfirme)} FCFA</span></div>
+            <div class="tot-row tot-pending"><span>Total en attente</span><span>${formaterMontantFR(totalEnAttente)} FCFA</span></div>
           </div>
-          <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(total))} francs CFA</strong>.</div>`
+          <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(totalConfirme))} francs CFA</strong>.</div>`,
+        signaturesHTML: `
+          <div class="visas">
+            <div class="visa-box"><strong>Le Trésorier</strong><br><br><br>Nom, signature &amp; cachet</div>
+            <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom, signature &amp; cachet</div>
+          </div>`
       });
       const win = window.open('', '_blank');
       if (win) { win.document.write(html); win.document.close(); }
@@ -2360,49 +2393,48 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
       if (typeof XLSX === 'undefined') return alert('Module Excel non chargé.');
       const ym = getMoisSelectionneSec4();
       const rows = getPaiementsMoisSec4(ym);
-      const total = rows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const confirmedRows = rows.filter(x => !!x.confirme);
+      const pendingRows = rows.filter(x => !x.confirme);
+      const totalConfirme = confirmedRows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const totalEnAttente = pendingRows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const moisLettres = formaterMoisLettresFR(ym);
+      const codeDoc = `BIL-${ym}`;
+      const dateJour = new Date().toLocaleDateString('fr-FR');
+
       const wb = XLSX.utils.book_new();
       const startRow = 5;
       const aoa = [
-        [`Bilan global des paiements — ${ym}`, '', '', '', '', '', '', '', '', ''],
-        [`Édité le : ${new Date().toLocaleDateString('fr-FR')}`, '', '', '', '', '', '', '', '', `Total lignes : ${rows.length}`],
-        ['', '', '', '', '', '', '', '', '', ''],
-        ['N°', 'Photo (fichier/base64)', 'Date', 'Membre', 'Fonction', 'Cotisation', 'Montant (FCFA)', 'Moyen / Réf.', 'Confirmation Trésorier', 'N° Reçu']
+        [`Bilan global mensuel des paiements — ${moisLettres}`, '', '', '', '', '', '', ''],
+        [`N° ${codeDoc}`, '', '', '', '', '', '', `Date d'édition : ${dateJour}`],
+        ['', '', '', '', '', '', '', ''],
+        ['N°', 'Date', 'Membre', 'Cotisation', 'Montant', 'Moyen / Réf.', 'Confirmation Trésorier', 'N° Reçu']
       ];
       rows.forEach((x, i) => {
-        const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
-        const hasPhoto = !!(m && m.photo);
         aoa.push([
           i + 1,
-          hasPhoto ? 'Photo jointe (voir onglet Photos_Bilan)' : 'Aucune photo',
           formaterDateFR(x.datePaiement),
           x.membreNom,
-          m ? (m.role || '—') : '—',
           x.cotisation,
           Number(x.montant) || 0,
           x.moyen + (x.refTx ? ' / ' + x.refTx : ''),
-          x.confirme ? `Oui - ${x.tresorier} (${x.modeConf}, ${formaterDateFR(x.dateConf)})` : 'En attente',
+          formaterConfirmationBilan(x),
           x.recu || '—'
         ]);
       });
       const endRow = startRow + Math.max(0, rows.length - 1);
-      const rTot = rows.length > 0 ? endRow + 2 : 6;
+      const rBase = rows.length > 0 ? endRow + 2 : 6;
       aoa.push([]);
-      aoa.push(['', 'Total global du mois', '', '', '', '', rows.length > 0 ? { t: 'n', f: `SUM(G${startRow}:G${endRow})`, v: total } : 0, '', '', '']);
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [6, 26, 13, 24, 18, 20, 15, 22, 30, 18].map(w => ({ wch: w }));
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }];
-      configurerPageA4PortraitXLSX(ws, '1:4', `A1:J${rTot}`);
-      XLSX.utils.book_append_sheet(wb, ws, 'Bilan_Mensuel');
+      aoa.push(['', 'Nombre de paiements', '', '', rows.length, '', '', '']);
+      aoa.push(['', 'Confirmés Trésorier', '', '', confirmedRows.length, '', '', '']);
+      aoa.push(['', 'En attente de confirmation', '', '', pendingRows.length, '', '', '']);
+      aoa.push(['', 'Total confirmé du mois', '', '', totalConfirme, '', '', '']);
+      aoa.push(['', 'Total en attente', '', '', totalEnAttente, '', '', '']);
 
-      const photosAoa = [['N°', 'Membre', 'N° Reçu', 'Photo (Data URL base64)']];
-      rows.forEach((x, i) => {
-        const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
-        if (m && m.photo) photosAoa.push([i + 1, x.membreNom, x.recu || '—', m.photo]);
-      });
-      const wsPhotos = XLSX.utils.aoa_to_sheet(photosAoa);
-      wsPhotos['!cols'] = [6, 26, 18, 80].map(w => ({ wch: w }));
-      XLSX.utils.book_append_sheet(wb, wsPhotos, 'Photos_Bilan');
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [6, 13, 24, 20, 15, 22, 26, 18].map(w => ({ wch: w }));
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+      configurerPageA4PortraitXLSX(ws, '1:4', `A1:H${rBase + 4}`);
+      XLSX.utils.book_append_sheet(wb, ws, 'Bilan_Mensuel');
 
       XLSX.writeFile(wb, `PACT-BILAN-MENSUEL_${ym}.xlsx`, { cellStyles: true });
     }
@@ -2414,21 +2446,24 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
 
       const ym = getMoisSelectionneSec4();
       const rows = getPaiementsMoisSec4(ym);
-      const total = rows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
-      const nbConf = rows.filter(x => x.confirme).length;
-      const nbPend = rows.length - nbConf;
+      const confirmedRows = rows.filter(x => !!x.confirme);
+      const pendingRows = rows.filter(x => !x.confirme);
+      const totalConfirme = confirmedRows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const totalEnAttente = pendingRows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
 
       const kCount = document.getElementById('s4-kpi-count');
-      const kTotal = document.getElementById('s4-kpi-total');
       const kConf = document.getElementById('s4-kpi-conf');
       const kPend = document.getElementById('s4-kpi-pending');
+      const kTotal = document.getElementById('s4-kpi-total');
+      const kPendAmt = document.getElementById('s4-kpi-pending-amt');
       if (kCount) kCount.textContent = String(rows.length);
-      if (kTotal) kTotal.textContent = `${formaterMontantFR(total)} FCFA`;
-      if (kConf) kConf.textContent = String(nbConf);
-      if (kPend) kPend.textContent = String(nbPend);
+      if (kConf) kConf.textContent = String(confirmedRows.length);
+      if (kPend) kPend.textContent = String(pendingRows.length);
+      if (kTotal) kTotal.textContent = `${formaterMontantFR(totalConfirme)} FCFA`;
+      if (kPendAmt) kPendAmt.textContent = `${formaterMontantFR(totalEnAttente)} FCFA`;
 
       pBody.innerHTML = rows.length === 0
-        ? `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Aucun paiement enregistré pour ${escapeHTML(ym)}.</td></tr>`
+        ? `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Aucun paiement enregistré</td></tr>`
         : rows.map(x => {
             const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
             const photo = m && m.photo ? m.photo : '';
@@ -2439,7 +2474,7 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
                 <td>${escapeHTML(x.cotisation)}</td>
                 <td style="font-weight:800;white-space:nowrap;">${formaterMontantFR(x.montant)} FCFA</td>
                 <td>${escapeHTML(x.moyen)}${x.refTx ? `<div class="member-sub">Réf: ${escapeHTML(x.refTx)}</div>` : ''}</td>
-                <td>${x.confirme ? `<span class="sec4-badge-ok">Confirmé</span><div class="member-sub">${escapeHTML(x.tresorier)} • ${escapeHTML(x.modeConf)}</div>` : `<span class="sec4-badge-pending">À confirmer</span>`}</td>
+                <td>${x.confirme ? `<span class="sec4-badge-ok">Confirmé</span><div class="member-sub">${escapeHTML(formaterConfirmationBilan(x))}</div>` : `<span class="sec4-badge-pending">En attente</span>`}</td>
                 <td><button type="button" class="btn-yellow btn-sm" onclick="imprimerRecuSec4('${escapeHTML(x.id)}')">📄 Reçu PDF</button></td>
               </tr>`;
           }).join('');
@@ -2455,7 +2490,7 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
     }
 
     /* =========================================================================
-       MODULE COTISATIONS (NOUVEAU — SANS TOUCHER RÉPERTOIRE / RAPPORTS)
+       MODULE COTISATIONS (INCHANGÉ)
        ========================================================================= */
     function assurerPeriodeCotisationParDefaut() {
       if (!Array.isArray(COTISATIONS_DATA.periodes)) COTISATIONS_DATA.periodes = [];
@@ -2767,7 +2802,7 @@ Montant encaissé : ${formaterMontantFR(pay.montant)} FCFA
 Moyen de paiement : ${escapeHTML(pay.moyen)}
 Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
           </div>
-          <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(pay.montant))} francs CFA</strong> encaissés.</div>`,
+          <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(pay.montant))} francs CFA encaissés</strong>.</div>`,
         signaturesHTML: `
           <div class="visas">
             <div class="visa-box"><strong>Le Trésorier</strong><br><br><br>Signature &amp; date</div>
@@ -3053,62 +3088,105 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
       lignes.push('Le Secrétaire Général'); return lignes.join('\n');
     }
     function genererMessageRapportForm() { const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null; document.getElementById('r-message-auto').value = composerMessageAutomatiseRapport(construireObjetRapportDepuisForm(existant)); }
-    function copierMessageRapportForm() { let txt = document.getElementById('r-message-auto').value.trim(); if (!txt) { genererMessageRapportForm(); txt = document.getElementById('r-message-auto').value.trim(); } if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {}); alert('✅ Message copié !'); }
-    function partagerWhatsAppMessageRapportForm() { if (!verifierConnexion('WhatsApp')) return; let txt = document.getElementById('r-message-auto').value.trim(); if (!txt) { genererMessageRapportForm(); txt = document.getElementById('r-message-auto').value.trim(); } ajouterLog('WhatsApp (rapport)', txt); window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank'); }
+    function copierMessageRapportForm() { const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez d\'abord le message.'); if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {}); alert('✅ Message copié !'); }
+    function partagerWhatsAppMessageRapportForm() {
+      if (!verifierConnexion('WhatsApp')) return; const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez d\'abord le message.');
+      let destNum = '';
+      if (document.getElementById('r-type').value === 'Communiqué / Annonce aux membres' && document.getElementById('r-dest-mode').value === 'selection') {
+        const ids = getCheckedIds('r-dest-liste'), m = MEMBRES.find(x => ids.includes(Number(x.id)) && x.numWa); if (m) destNum = m.numWa;
+      }
+      ajouterLog('WhatsApp (Rapport)', txt); window.open(destNum ? `https://wa.me/${destNum}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+    }
     function enregistrerRapportForm() {
-      const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null, r = construireObjetRapportDepuisForm(existant);
-      if (!r.titre) return alert('Veuillez renseigner le titre du rapport.');
-      if (!r.messageAuto) r.messageAuto = composerMessageAutomatiseRapport(r);
-      if (EDIT_RAPPORT_ID !== null) RAPPORTS = RAPPORTS.map(x => x.id === EDIT_RAPPORT_ID ? r : x); else RAPPORTS.unshift(r);
+      const titre = document.getElementById('r-titre').value.trim(); if (!titre) return alert('Veuillez saisir un titre pour le rapport.');
+      const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null;
+      const obj = construireObjetRapportDepuisForm(existant); if (!obj.messageAuto) obj.messageAuto = composerMessageAutomatiseRapport(obj);
+      if (EDIT_RAPPORT_ID !== null) RAPPORTS = RAPPORTS.map(x => x.id === EDIT_RAPPORT_ID ? obj : x); else RAPPORTS.unshift(obj);
       sauvegarderRapports(); fermerFormulaireRapport(); afficherRapports(); alert('✅ Rapport enregistré !');
     }
-    function supprimerRapport(id) { const r = RAPPORTS.find(x => x.id === id); if (!r || !confirm(`Supprimer le rapport "${r.titre}" ?`)) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
     function afficherRapports() {
       const tbody = document.getElementById('rapports-list'); if (!tbody) return;
-      if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré pour l'instant.</td></tr>`; return; }
-      tbody.innerHTML = RAPPORTS.map(r => `<tr><td style="font-weight:800;">${escapeHTML(r.titre)}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date))}</td><td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></td><td><div class="table-actions"><button type="button" class="btn-sec btn-sm" onclick="voirRapport(${r.id})">👁️ Voir</button><button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️</button><button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button><button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button></div></td></tr>`).join('');
+      if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré.</td></tr>`; return; }
+      tbody.innerHTML = RAPPORTS.map(r => `<tr>
+        <td style="font-weight:800;">${escapeHTML(r.titre)}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date))}</td>
+        <td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></td>
+        <td><div class="table-actions">
+          <button type="button" class="btn-sec btn-sm" onclick="voirRapportModal(${r.id})">👁️ Voir</button>
+          <button type="button" class="btn-primary btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️</button>
+          <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button>
+          <button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬 WA</button>
+          <button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button>
+        </div></td></tr>`).join('');
     }
-    function voirRapport(id) {
+    function supprimerRapport(id) { const r = RAPPORTS.find(x => x.id === id); if (!r || !confirm(`Supprimer le rapport "${r.titre}" ?`)) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
+    function voirRapportModal(id) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const sections = [];
-      if (r.odj) sections.push({ t: 'Ordre du jour', b: r.odj });
-      if (r.type === 'Rapport de réunion') { const names = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : ''; }).filter(Boolean); sections.push({ t: `Participants présents (${names.length} sur ${getTotalMembresRapport(r)})`, b: names.join(', ') || 'Aucun' }); }
-      if (r.decisions) sections.push({ t: 'Décisions prises', b: r.decisions });
-      if (r.actions) sections.push({ t: 'Actions à faire', b: r.actions });
-      if (r.contenuLibre) sections.push({ t: 'Contenu', b: r.contenuLibre });
-      if (r.messageAuto) sections.push({ t: 'Message automatisé', b: r.messageAuto });
-      document.getElementById('rapport-modal-content').innerHTML = `<h2 style="color:var(--green-dark);font-size:1.15rem;margin-bottom:4px;">${escapeHTML(r.titre)}</h2><div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">${escapeHTML(r.type)} • ${escapeHTML(formaterDateFR(r.date))}${r.lieu ? ' • ' + escapeHTML(r.lieu) : ''} • ${escapeHTML(r.auteurNom || '—')} • <span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></div>${sections.map(s => `<div class="rapport-view-section"><strong>${escapeHTML(s.t)}</strong><div style="white-space:pre-line;font-size:0.84rem;">${escapeHTML(s.b)}</div></div>`).join('')}<div class="row" style="margin-top:12px;"><button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 Exporter PDF</button></div>`;
+      const nomsPresents = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : null; }).filter(Boolean);
+      const totalX = getTotalMembresRapport(r); let sections = '';
+      if (r.type === 'Rapport de réunion') {
+        sections += `<div class="rapport-view-section"><strong>Séance</strong>${escapeHTML(formaterDateFR(r.date))}${r.lieu ? ' • ' + escapeHTML(r.lieu) : ''}${(r.heureDebut || r.heureFin) ? ' • ' + escapeHTML(r.heureDebut || '') + ' - ' + escapeHTML(r.heureFin || '') : ''}</div>`;
+        sections += `<div class="rapport-view-section"><strong>Présents (${nomsPresents.length}/${totalX})</strong>${escapeHTML(nomsPresents.join(', ') || 'Aucun')}${r.absentsExcuses ? '<br><em>Excusés : ' + escapeHTML(r.absentsExcuses) + '</em>' : ''}</div>`;
+        if (r.odj) sections += `<div class="rapport-view-section"><strong>Ordre du jour</strong>${escapeHTML(r.odj).replace(/\n/g, '<br>')}</div>`;
+        if (r.pointsDiscutes) sections += `<div class="rapport-view-section"><strong>Points discutés</strong>${escapeHTML(r.pointsDiscutes).replace(/\n/g, '<br>')}</div>`;
+        if (r.decisions) sections += `<div class="rapport-view-section"><strong>Décisions prises</strong>${escapeHTML(r.decisions).replace(/\n/g, '<br>')}</div>`;
+        if (r.actions) sections += `<div class="rapport-view-section"><strong>Actions à faire</strong>${escapeHTML(r.actions).replace(/\n/g, '<br>')}</div>`;
+      } else if (r.type === 'Rapport financier') {
+        const fin = getFinanceRapport(r);
+        sections += `<div class="rapport-view-section"><strong>Synthèse financière (${escapeHTML(r.periode || formaterDateFR(r.date))})</strong>Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA • Encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA • Restant : ${formaterMontantFR(fin.totalReste)} FCFA • Taux : ${fin.tauxRecouvrement}%</div>`;
+        if (r.commentaireFin) sections += `<div class="rapport-view-section"><strong>Commentaire</strong>${escapeHTML(r.commentaireFin).replace(/\n/g, '<br>')}</div>`;
+      } else {
+        const bodyTxt = r.contenuLibre || r.messageComm || r.objectif || '';
+        if (bodyTxt) sections += `<div class="rapport-view-section"><strong>Contenu</strong>${escapeHTML(bodyTxt).replace(/\n/g, '<br>')}</div>`;
+      }
+      if (r.photos && r.photos.length > 0) sections += `<div class="rapport-view-section"><strong>Photos jointes</strong><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
+      document.getElementById('rapport-modal-content').innerHTML = `<h2 style="color:var(--green-dark);font-size:1.15rem;margin-bottom:4px;">${escapeHTML(r.titre)}</h2><div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">${escapeHTML(r.type)} • ${escapeHTML(formaterDateFR(r.date))} • Auteur : ${escapeHTML(r.auteurNom || '—')} • <span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></div>${sections}<div class="rapport-view-section"><strong>Message automatisé</strong><div style="white-space:pre-line;font-size:0.82rem;">${escapeHTML(r.messageAuto || composerMessageAutomatiseRapport(r))}</div></div><div class="row" style="margin-top:10px;"><button type="button" class="btn-yellow btn-sm" onclick="fermerModalRapport();exporterRapportPDF(${r.id})">📄 Exporter en PDF</button><button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬 Partager sur WhatsApp</button></div>`;
       document.getElementById('rapport-modal').style.display = 'flex';
     }
     function fermerModalRapport() { document.getElementById('rapport-modal').style.display = 'none'; }
+    function partagerRapportWhatsApp(id) {
+      if (!verifierConnexion('WhatsApp')) return; const r = RAPPORTS.find(x => x.id === id); if (!r) return;
+      const txt = r.messageAuto || composerMessageAutomatiseRapport(r); ajouterLog('WhatsApp (Rapport)', txt); window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+    }
     function exporterRapportPDF(id) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const format = obtenirFormatExport(), pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait', dateJour = formaterDateFR(r.date) || new Date().toLocaleDateString('fr-FR'), codeDoc = r.codeDoc || ('DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, ''));
-      const secs = [];
-      if (r.odj) secs.push(`<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>`);
-      if (r.type === 'Rapport de réunion') { const names = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : ''; }).filter(Boolean); secs.push(`<div class="sec-box"><div class="sec-title">Participants présents (${names.length} sur ${getTotalMembresRapport(r)})</div><div class="sec-body">${escapeHTML(names.join(', ') || 'Aucun')}</div></div>`); }
-      if (r.decisions) secs.push(`<div class="sec-box"><div class="sec-title">Décisions prises</div><div class="sec-body">${escapeHTML(r.decisions)}</div></div>`);
-      if (r.actions) secs.push(`<div class="sec-box"><div class="sec-title">Actions à faire</div><div class="sec-body">${escapeHTML(r.actions)}</div></div>`);
-      if (r.contenuLibre) secs.push(`<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(r.contenuLibre)}</div></div>`);
-      const html = construirePagePDFCommune({ title: `${codeDoc}_${r.titre}.pdf`, pageSizeCSS, dateJour, docCode: codeDoc, metaRight: `<strong>N° : ${escapeHTML(codeDoc)}</strong><br>Date : ${escapeHTML(dateJour)}<br>Statut : ${escapeHTML(r.statut || 'Brouillon')}`, subtitle: `${r.type}${r.lieu ? ' • ' + r.lieu : ''}`, heading: r.titre, bodyHTML: secs.join('') || `<div class="sec-box"><div class="sec-body">${escapeHTML(r.messageAuto || '')}</div></div>`, printButtonLabel: `🖨️ Imprimer / Enregistrer en PDF (${format})` });
-      const win = window.open('', '_blank'); if (win) { win.document.write(html); win.document.close(); }
+      const format = obtenirFormatExport(), pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait', dateJour = new Date().toLocaleDateString('fr-FR');
+      const codeDoc = r.codeDoc || ('DOC-' + String(r.date || '').replace(/-/g, ''));
+      const nomsPresents = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : null; }).filter(Boolean);
+      const totalX = getTotalMembresRapport(r); let bodyHTML = '';
+      if (r.type === 'Rapport de réunion') {
+        bodyHTML += `<div class="sec-box"><div class="sec-title">Informations de séance</div><div class="sec-body">Date : ${escapeHTML(formaterDateFR(r.date))}${r.lieu ? ' • Lieu : ' + escapeHTML(r.lieu) : ''}${(r.heureDebut || r.heureFin) ? ' • Horaire : ' + escapeHTML(r.heureDebut || '') + ' - ' + escapeHTML(r.heureFin || '') : ''}\nAuteur : ${escapeHTML(r.auteurNom || '—')} • Statut : ${escapeHTML(r.statut || 'Brouillon')}</div></div>`;
+        bodyHTML += `<div class="sec-box"><div class="sec-title">Présences (${nomsPresents.length}/${totalX})</div><div class="sec-body">${escapeHTML(nomsPresents.join(', ') || 'Aucun')}${r.absentsExcuses ? '\nAbsents excusés : ' + escapeHTML(r.absentsExcuses) : ''}</div></div>`;
+        if (r.odj) bodyHTML += `<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>`;
+        if (r.pointsDiscutes) bodyHTML += `<div class="sec-box"><div class="sec-title">Points discutés</div><div class="sec-body">${escapeHTML(r.pointsDiscutes)}</div></div>`;
+        if (r.decisions) bodyHTML += `<div class="sec-box"><div class="sec-title">Décisions prises</div><div class="sec-body">${escapeHTML(r.decisions)}</div></div>`;
+        if (r.actions) bodyHTML += `<div class="sec-box"><div class="sec-title">Actions à faire</div><div class="sec-body">${escapeHTML(r.actions)}</div></div>`;
+      } else if (r.type === 'Rapport financier') {
+        const fin = getFinanceRapport(r);
+        bodyHTML += `<div class="totals-box" style="margin-left:0;width:100%;"><div class="tot-row"><span>Total dû</span><span>${formaterMontantFR(fin.sousTotal)} FCFA</span></div><div class="tot-row"><span>Total encaissé</span><span>${formaterMontantFR(fin.totalPaye)} FCFA</span></div><div class="tot-row"><span>Total restant</span><span>${formaterMontantFR(fin.totalReste)} FCFA</span></div><div class="tot-row tot-final"><span>Taux de recouvrement</span><span>${fin.tauxRecouvrement}%</span></div></div>`;
+        if (r.commentaireFin) bodyHTML += `<div class="sec-box" style="margin-top:10px;"><div class="sec-title">Commentaire</div><div class="sec-body">${escapeHTML(r.commentaireFin)}</div></div>`;
+      } else {
+        const bodyTxt = r.contenuLibre || r.messageComm || r.objectif || '';
+        bodyHTML += `<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(bodyTxt)}</div></div>`;
+      }
+      if (r.photos && r.photos.length > 0) bodyHTML += `<div class="sec-box"><div class="sec-title">Photos jointes</div><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
+      const html = construirePagePDFCommune({ title: `PACT-RAPPORT_${codeDoc}.pdf`, pageSizeCSS, dateJour, metaRight: `<strong>N° : ${escapeHTML(codeDoc)}</strong><br>Date : ${escapeHTML(formaterDateFR(r.date))}<br>Statut : ${escapeHTML(r.statut || 'Brouillon')}`, subtitle: `Rapport officiel • ${r.type}`, heading: r.titre, bodyHTML });
+      const win = window.open('', '_blank'); if (!win) return alert('Autorisez les fenêtres pop-up.'); win.document.write(html); win.document.close();
     }
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
+    (function init() {
+      majStatutReseau(); majBoutonInstaller(); chargerTypeExport(); chargerFormatExport(); initSignaturePad();
+      document.getElementById('pres-date').value = new Date().toISOString().slice(0, 10);
+      restaurerBrouillonForm(); restaurerBrouillonDiffusion(); assurerPeriodeCotisationParDefaut();
+      majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI(); initPinCheck();
+      restaurerDepuisIDBSiBesoin(); verifierRappelBackup();
+      if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
           if (reg.waiting) { waitingWorker = reg.waiting; document.getElementById('update-banner').style.display = 'block'; }
           reg.addEventListener('updatefound', () => { const nw = reg.installing; if (!nw) return; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = nw; document.getElementById('update-banner').style.display = 'block'; } }); });
         }).catch(() => {});
-        let refreshing = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; window.location.reload(); });
-      });
-    }
-
-    chargerFormatExport(); chargerTypeExport(); majStatutReseau(); majBoutonInstaller(); initPinCheck();
-    initSignaturePad(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
-    assurerPeriodeCotisationParDefaut();
-    majStats(); afficherMembres(); afficherPresences(); afficherCotisations(); initSec4RegistryUI(); afficherRapports(); afficherLogs();
-    verifierRappelBackup(); restaurerDepuisIDBSiBesoin();
+        navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+      }
+    })();
   </script>
 </body>
 </html>
