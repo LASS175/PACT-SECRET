@@ -45,7 +45,7 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
-      padding-bottom: 48px;
+      padding-bottom: 84px;
     }
 
     .container { max-width: 1120px; margin: 0 auto; padding: 0 12px; }
@@ -186,7 +186,9 @@
       font-weight: 800; font-size: 0.8rem; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       text-decoration: none;
+      transition: opacity 0.15s ease;
     }
+    button:disabled, .btn:disabled { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
     .btn-primary { background: var(--green-dark); color: #FFFFFF; }
     .btn-yellow { background: var(--yellow); color: var(--green-dark); }
     .btn-wa { background: var(--wa); color: #FFFFFF; }
@@ -301,6 +303,7 @@
     .log-item {
       background: #E5F1EA; border: 1px solid var(--border); border-left: 4px solid var(--green-dark);
       padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 0.76rem; line-height: 1.4;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
     }
     .log-meta { color: var(--green-dark); font-weight: 800; font-size: 0.7rem; }
 
@@ -316,7 +319,7 @@
     }
 
     .sub-box { background: #E5F1EA; border: 1px dashed #7FA18F; border-radius: 12px; padding: 12px; margin-top: 14px; }
-    .sub-box h3 { font-size: 0.88rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .sub-box h3 { font-size: 0.88rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     #media-preview, #doc-preview { margin-top: 8px; text-align: center; }
     #media-preview img, #media-preview video, #doc-preview img { max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--border); }
     .media-filename { font-size: 0.76rem; color: var(--green-dark); font-weight: 700; margin-top: 6px; word-break: break-all; }
@@ -368,6 +371,31 @@
     .sec4-badge-pending { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
     .sec4-badge-ok { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
     .mini-photo-cell { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--green-dark); display: block; }
+
+    #pact-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(24px);
+      z-index: 12000;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      max-width: min(94vw, 560px);
+      background: #0F172A;
+      color: #FFFFFF;
+      border: 2px solid var(--yellow);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    #pact-toast.show { display: flex; opacity: 1; transform: translateX(-50%) translateY(0); }
+    #pact-toast.error { border-color: #FCA5A5; background: #7F1D1D; }
+    #pact-toast button { padding: 5px 11px; font-size: 0.76rem; white-space: nowrap; }
 
     footer {
       text-align: center; font-size: 0.8rem; color: #E2E8F0;
@@ -678,6 +706,7 @@
         <button type="button" class="btn-danger btn-sm" onclick="marquerNonPointesAbsents()">🚫 Non-pointés = Absents</button>
         <button type="button" class="btn-wa btn-sm" onclick="copierPVPresence()">📋 Copier le PV</button>
         <button type="button" class="btn-alert btn-sm" onclick="alerterAbsentsDuJour()">🚨 Alerter les absents</button>
+        <button type="button" id="btn-reset-pres" class="btn-sec btn-sm" onclick="reinitialiserPresencesDate(this)">🧹 Effacer pointage du jour</button>
       </div>
       <div id="pres-summary" style="font-size:0.8rem;color:var(--green-dark);margin-bottom:8px;font-weight:800;"></div>
       <div id="presences-list"></div>
@@ -875,7 +904,7 @@
         <div style="margin-top:12px;">
           <div class="form-section-title"><span>📋 Registre mensuel des paiements &amp; reçus</span></div>
           <div class="table-wrap">
-            <table class="members-table" style="min-width:920px;">
+            <table class="members-table" style="min-width:960px;">
               <thead>
                 <tr>
                   <th>Photo</th>
@@ -885,6 +914,7 @@
                   <th>Moyen / Réf.</th>
                   <th>Confirmation</th>
                   <th>Reçu PDF</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="sec4-payments-body"></tbody>
@@ -1189,7 +1219,10 @@
         <button type="button" class="btn-wa" onclick="partagerMediaWhatsApp()" style="width:100%;margin-top:10px;">📲 Partager l'affiche / vidéo + texte sur WhatsApp</button>
       </div>
       <div class="sub-box">
-        <h3><span>📜 Historique des diffusions</span><button type="button" class="btn-danger btn-sm" onclick="effacerLogs()">Vider</button></h3>
+        <h3>
+          <span>📜 Historique des diffusions <span id="logs-count" style="font-size:0.75rem;color:var(--muted);">(0)</span></span>
+          <button type="button" id="btn-vider-logs" class="btn-danger btn-sm" onclick="effacerLogs(this)">🗑️ Corbeille / Vider</button>
+        </h3>
         <div id="logs-list"></div>
       </div>
     </section>
@@ -1199,6 +1232,11 @@
       <span class="author">Conçu par Lanciné Doumbia</span>
     </footer>
   </main>
+
+  <div id="pact-toast" role="status" aria-live="polite">
+    <span id="pact-toast-msg"></span>
+    <button type="button" id="pact-toast-undo" class="btn-yellow btn-sm" style="display:none;">Annuler</button>
+  </div>
 
   <script>
     const SUPABASE_URL = 'https://ridhjdsymnkubjsjbwfm.supabase.co';
@@ -1221,6 +1259,58 @@
 
     let waitingWorker = null;
     function appliquerMiseAJour() { if (waitingWorker) waitingWorker.postMessage({ action: 'SKIP_WAITING' }); else window.location.reload(); }
+
+    /* =========================================================================
+       VERROU ANTI-DOUBLE-CLIC + DÉLAI + TOAST
+       ========================================================================= */
+    const BUSY_DELETES = new Set();
+    let TOAST_TIMER = null;
+    let PENDING_UNDO_FN = null;
+
+    function afficherToast(message, opts = {}) {
+      const { duration = 6000, onUndo = null, isError = false } = opts;
+      const el = document.getElementById('pact-toast');
+      const msgEl = document.getElementById('pact-toast-msg');
+      const undoBtn = document.getElementById('pact-toast-undo');
+      if (!el || !msgEl || !undoBtn) return;
+
+      if (TOAST_TIMER) { clearTimeout(TOAST_TIMER); TOAST_TIMER = null; }
+      PENDING_UNDO_FN = null;
+
+      msgEl.textContent = message;
+      el.classList.toggle('error', !!isError);
+
+      if (typeof onUndo === 'function') {
+        PENDING_UNDO_FN = onUndo;
+        undoBtn.style.display = 'inline-flex';
+        undoBtn.disabled = false;
+        undoBtn.onclick = async () => {
+          const fn = PENDING_UNDO_FN;
+          PENDING_UNDO_FN = null;
+          if (TOAST_TIMER) { clearTimeout(TOAST_TIMER); TOAST_TIMER = null; }
+          undoBtn.disabled = true;
+          el.classList.remove('show');
+          setTimeout(() => { el.style.display = 'none'; }, 180);
+          if (fn) await fn();
+        };
+      } else {
+        undoBtn.style.display = 'none';
+        undoBtn.onclick = null;
+      }
+
+      el.style.display = 'flex';
+      requestAnimationFrame(() => el.classList.add('show'));
+
+      TOAST_TIMER = setTimeout(() => {
+        PENDING_UNDO_FN = null;
+        el.classList.remove('show');
+        setTimeout(() => { el.style.display = 'none'; }, 180);
+      }, duration);
+    }
+
+    function attendreDelai(ms = 6000) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
 
     const IDB_NAME = 'PACT_Tchologo_DB', IDB_STORE = 'state';
     let idbInstance = null;
@@ -1258,6 +1348,7 @@
     } catch (e) {}
 
     MEMBRES = MEMBRES.map(m => ({ ...m, photo: m.photo || '', statut: m.statut || 'Actif', profession: m.profession || '', cotisation: m.cotisation || '', cotisationStatut: m.cotisationStatut || 'auto', cotisationPaye: m.cotisationPaye ?? '', signature: m.signature || '' }));
+    LOGS = LOGS.map((l, idx) => ({ id: l.id || `log_${Date.now()}_${idx}`, date: l.date, canal: l.canal, extrait: l.extrait }));
 
     function getMembresActifs() { return MEMBRES.filter(m => (m.statut || 'Actif') !== 'Suspendu'); }
     function getPhotoMembre(membreId) {
@@ -1282,7 +1373,8 @@
 
     async function cloudDeleteMembre(id) {
       if (!sbClient || !navigator.onLine) return;
-      try { const { error } = await sbClient.from('pact_membres').delete().eq('id', id); if (error) console.error('Erreur Supabase delete membre:', error); } catch (e) {}
+      const { error } = await sbClient.from('pact_membres').delete().eq('id', id);
+      if (error) throw new Error(error.message);
     }
 
     async function cloudUpsertPresence(date) {
@@ -1324,9 +1416,9 @@
           PRESENCES = { ...PRESENCES, ...cloudPres };
           sauvegarderPresences();
         }
-        if (!resL.error && Array.isArray(resL.data) && resL.data.length > 0) {
-          LOGS = resL.data.map(l => ({ date: l.date_log, canal: l.canal, extrait: l.extrait }));
-          idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
+        if (!resL.error && Array.isArray(resL.data) && resL.data.length > 0 && LOGS.length === 0) {
+          LOGS = resL.data.map(l => ({ id: l.id || `cloud_${Date.now()}_${Math.random()}`, date: l.date_log, canal: l.canal, extrait: l.extrait }));
+          sauvegarderLogs();
         }
         majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
         if (afficherAlerte) alert('✅ Synchronisation intelligente avec Supabase terminée !');
@@ -1367,7 +1459,7 @@
           const el = document.getElementById(idMap[k] || ('f-' + k));
           if (el && d[k] !== undefined && d[k] !== '') el.value = d[k];
         });
-        if (d.autresDocs) document.getElementById('f-autres-docs').value = d.autresDocs;
+        if (d.autresDocs) document.getElementById('f-autres-docs').value = d[k] || d.autresDocs;
       } catch (e) {}
     }
     function sauvegarderBrouillonDiffusion() {
@@ -1459,12 +1551,83 @@
     function formaterCotisation(val) { const v = String(val || '').trim(); if (!v) return '— / mois'; return v.toLowerCase().includes('mois') ? v : `${v} / mois`; }
     function sauvegarder() { idbSet(STORAGE_KEY, MEMBRES); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(MEMBRES)); } catch (e) {} majStats(); }
     function sauvegarderPresences() { idbSet(PRES_KEY, PRESENCES); try { localStorage.setItem(PRES_KEY, JSON.stringify(PRESENCES)); } catch (e) {} }
+    function sauvegarderLogs() { idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {} }
     function sauvegarderRapports() { idbSet(RAPPORTS_KEY, RAPPORTS); try { localStorage.setItem(RAPPORTS_KEY, JSON.stringify(RAPPORTS)); } catch (e) {} }
     function sauvegarderCotisations() { idbSet(COTISATIONS_KEY, COTISATIONS_DATA); try { localStorage.setItem(COTISATIONS_KEY, JSON.stringify(COTISATIONS_DATA)); } catch (e) {} }
     function sauvegarderSec4() { idbSet(SEC4_KEY, SEC4_DATA); try { localStorage.setItem(SEC4_KEY, JSON.stringify(SEC4_DATA)); } catch (e) {} }
-    function ajouterLog(canal, texte) { const entry = { date: new Date().toLocaleString('fr-FR'), canal, extrait: (texte || '').slice(0, 90) }; LOGS.unshift(entry); if (LOGS.length > 50) LOGS.pop(); idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {} cloudInsertLog(entry); afficherLogs(); }
-    function afficherLogs() { const box = document.getElementById('logs-list'); if (!box) return; box.innerHTML = LOGS.length === 0 ? `<p style="font-size:0.74rem;color:var(--muted);">Aucun envoi enregistré pour l'instant.</p>` : LOGS.map(l => `<div class="log-item"><div class="log-meta">${escapeHTML(l.date)} • ${escapeHTML(l.canal)}</div><div>${escapeHTML(l.extrait)}</div></div>`).join(''); }
-    function effacerLogs() { if (!confirm('Vider tout l\'historique ?')) return; LOGS = []; idbSet(LOGS_KEY, LOGS); localStorage.setItem(LOGS_KEY, '[]'); if (sbClient && navigator.onLine) sbClient.from('pact_logs').delete().neq('id', 0).catch(() => {}); afficherLogs(); }
+
+    function ajouterLog(canal, texte) {
+      const entry = { id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, date: new Date().toLocaleString('fr-FR'), canal, extrait: (texte || '').slice(0, 90) };
+      LOGS.unshift(entry);
+      if (LOGS.length > 50) LOGS.pop();
+      sauvegarderLogs();
+      cloudInsertLog(entry);
+      afficherLogs();
+    }
+
+    function afficherLogs() {
+      const box = document.getElementById('logs-list');
+      const countEl = document.getElementById('logs-count');
+      if (countEl) countEl.textContent = `(${LOGS.length})`;
+      if (!box) return;
+      box.innerHTML = LOGS.length === 0
+        ? `<p style="font-size:0.74rem;color:var(--muted);">Aucun envoi enregistré pour l'instant.</p>`
+        : LOGS.map(l => `
+            <div class="log-item" data-log-id="${escapeHTML(l.id)}">
+              <div>
+                <div class="log-meta">${escapeHTML(l.date)} • ${escapeHTML(l.canal)}</div>
+                <div>${escapeHTML(l.extrait)}</div>
+              </div>
+              <button type="button" class="btn-danger btn-sm" onclick="supprimerLogDiffusion('${escapeHTML(l.id)}', this)" title="Envoyer à la corbeille">🗑️ Corbeille</button>
+            </div>`).join('');
+    }
+
+    async function supprimerLogDiffusion(logId, btnEl = null) {
+      if (BUSY_DELETES.has(`log:${logId}`)) return;
+      if (!confirm('Supprimer cette entrée de l\'historique ?')) return;
+      BUSY_DELETES.add(`log:${logId}`);
+      if (btnEl) btnEl.disabled = true;
+      try {
+        LOGS = LOGS.filter(x => String(x.id) !== String(logId));
+        sauvegarderLogs();
+        afficherLogs();
+        if (sbClient && navigator.onLine) {
+          await sbClient.from('pact_logs').delete().eq('date_log', logId).catch(() => {});
+        }
+        afficherToast('Entrée supprimée.', { duration: 2500 });
+      } finally {
+        BUSY_DELETES.delete(`log:${logId}`);
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function effacerLogs(btnEl = null) {
+      if (LOGS.length === 0) return afficherToast('L\'historique des diffusions est déjà vide.', { duration: 2200 });
+      if (BUSY_DELETES.has('logs:all')) return;
+      if (!confirm('Supprimer définitivement tout l\'historique des diffusions ?')) return;
+      BUSY_DELETES.add('logs:all');
+      if (btnEl) btnEl.disabled = true;
+      const snap = LOGS.slice();
+      try {
+        LOGS = [];
+        sauvegarderLogs();
+        afficherLogs();
+        if (sbClient && navigator.onLine) {
+          const { error } = await sbClient.from('pact_logs').delete().neq('id', 0);
+          if (error) throw new Error(error.message);
+        }
+        afficherToast('Historique supprimé.', { duration: 2500 });
+      } catch (err) {
+        LOGS = snap;
+        sauvegarderLogs();
+        afficherLogs();
+        afficherToast(`Erreur vidage historique : ${err && err.message ? err.message : 'erreur'}`, { isError: true });
+      } finally {
+        BUSY_DELETES.delete('logs:all');
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
     function majStats() {
       document.getElementById('stat-total').textContent = MEMBRES.length;
       document.getElementById('stat-bureau').textContent = MEMBRES.filter(m => (m.statut || '').toLowerCase().includes('bureau') || !(m.role || '').toLowerCase().includes('membre')).length;
@@ -1632,12 +1795,48 @@
       }
       changerOnglet('membres');
     }
-    function supprimerMembre(id) {
-      const m = MEMBRES.find(x => x.id === id); if (!m || !confirm(`Supprimer ${m.nom} ${m.prenoms} et son historique ?`)) return;
-      MEMBRES = MEMBRES.filter(x => x.id !== id);
-      Object.keys(PRESENCES).forEach(date => { if (PRESENCES[date] && Object.prototype.hasOwnProperty.call(PRESENCES[date], id)) { delete PRESENCES[date][id]; cloudUpsertPresence(date); } });
-      sauvegarder(); sauvegarderPresences(); cloudDeleteMembre(id); afficherMembres(); afficherPresences(); afficherCotisations();
+
+    async function supprimerMembre(id, btnEl = null) {
+      const m = MEMBRES.find(x => x.id === id); if (!m) return;
+      if (BUSY_DELETES.has(`membre:${id}`)) return;
+      if (!confirm(`Supprimer ${m.nom} ${m.prenoms} et son historique ?`)) return;
+      BUSY_DELETES.add(`membre:${id}`);
+      if (btnEl) btnEl.disabled = true;
+      const prevMembre = { ...m };
+      const removedPres = {};
+      try {
+        Object.keys(PRESENCES).forEach(date => {
+          if (PRESENCES[date] && Object.prototype.hasOwnProperty.call(PRESENCES[date], id)) {
+            removedPres[date] = PRESENCES[date][id];
+            delete PRESENCES[date][id];
+          }
+        });
+        MEMBRES = MEMBRES.filter(x => x.id !== id);
+        sauvegarder();
+        sauvegarderPresences();
+        afficherMembres();
+        afficherPresences();
+        afficherCotisations();
+        await cloudDeleteMembre(id);
+        afficherToast(`${m.nom} ${m.prenoms} supprimé.`, { duration: 2500 });
+      } catch (err) {
+        MEMBRES.unshift(prevMembre);
+        Object.keys(removedPres).forEach(date => {
+          if (!PRESENCES[date]) PRESENCES[date] = {};
+          PRESENCES[date][id] = removedPres[date];
+        });
+        sauvegarder();
+        sauvegarderPresences();
+        afficherMembres();
+        afficherPresences();
+        afficherCotisations();
+        afficherToast(`Erreur suppression membre : ${err && err.message ? err.message : 'erreur'}`, { isError: true });
+      } finally {
+        BUSY_DELETES.delete(`membre:${id}`);
+        if (btnEl) btnEl.disabled = false;
+      }
     }
+
     function afficherMembres() {
       const search = (document.getElementById('search-input').value || '').toLowerCase();
       const roleFilter = (document.getElementById('filter-role').value || '').toLowerCase().trim();
@@ -1661,7 +1860,7 @@
             <button type="button" class="btn-wa btn-sm" onclick="envoyerWhatsAppIndividuel('${escapeHTML(m.numWa)}')">💬</button>
             ${m.email ? `<button type="button" class="btn-mail btn-sm" onclick="envoyerEmailIndividuel('${escapeHTML(m.email)}')">✉️</button>` : ''}
             <button type="button" class="btn-sec btn-icon" onclick="modifierMembre(${m.id})">✏️</button>
-            <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id})">🗑️</button>
+            <button type="button" class="btn-danger btn-icon" onclick="supprimerMembre(${m.id}, this)">🗑️</button>
           </div></td>
           <td>${m.signature ? `<img class="sig-thumb" src="${m.signature}" alt="Signature" onclick="ouvrirFicheMembre(${m.id})" style="cursor:pointer;" />` : `<span class="sig-empty">Non signée</span>`}</td>
         </tr>`).join('');
@@ -1677,6 +1876,30 @@
     function marquerPresence(id, statut) { const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {}; PRESENCES[d][id] = statut; sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences(); }
     function marquerTous(statut) { const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {}; MEMBRES.forEach(m => { PRESENCES[d][m.id] = statut; }); sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences(); }
     function marquerNonPointesAbsents() { const d = getPresDate(); if (!PRESENCES[d]) PRESENCES[d] = {}; MEMBRES.forEach(m => { if (!PRESENCES[d][m.id]) PRESENCES[d][m.id] = 'A'; }); sauvegarderPresences(); cloudUpsertPresence(d); afficherPresences(); }
+    async function reinitialiserPresencesDate(btnEl = null) {
+      const d = getPresDate();
+      if (!PRESENCES[d] || Object.keys(PRESENCES[d]).length === 0) return afficherToast('Aucun pointage à effacer pour cette date.', { duration: 2200 });
+      if (BUSY_DELETES.has(`pres:${d}`)) return;
+      if (!confirm(`Effacer le pointage du ${formaterDateFR(d)} ?`)) return;
+      BUSY_DELETES.add(`pres:${d}`);
+      if (btnEl) btnEl.disabled = true;
+      const prev = { ...(PRESENCES[d] || {}) };
+      try {
+        delete PRESENCES[d];
+        sauvegarderPresences();
+        afficherPresences();
+        await cloudUpsertPresence(d);
+        afficherToast(`Pointage du ${formaterDateFR(d)} effacé.`, { duration: 2500 });
+      } catch (err) {
+        PRESENCES[d] = prev;
+        sauvegarderPresences();
+        afficherPresences();
+        afficherToast(`Erreur réinitialisation présences : ${err && err.message ? err.message : 'erreur'}`, { isError: true });
+      } finally {
+        BUSY_DELETES.delete(`pres:${d}`);
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
     function afficherPresences() {
       const d = getPresDate(), map = PRESENCES[d] || {}, box = document.getElementById('presences-list'), sum = document.getElementById('pres-summary');
       if (MEMBRES.length === 0) { sum.textContent = ''; box.innerHTML = `<p style="text-align:center;color:var(--muted);padding:14px;">Inscrivez d'abord des membres.</p>`; return; }
@@ -1822,10 +2045,11 @@
           if (!list || !confirm(`Importer ${list.length} membre(s) ?`)) return;
           MEMBRES = list.map(m => ({ ...m, profession: m.profession || '', cotisationStatut: m.cotisationStatut || 'auto', cotisationPaye: m.cotisationPaye ?? '', signature: m.signature || '' }));
           if (data.presences) { PRESENCES = data.presences; sauvegarderPresences(); }
+          if (Array.isArray(data.logs)) { LOGS = data.logs; sauvegarderLogs(); }
           if (Array.isArray(data.rapports)) { RAPPORTS = data.rapports; sauvegarderRapports(); }
           if (data.cotisations && Array.isArray(data.cotisations.periodes)) { COTISATIONS_DATA = data.cotisations; sauvegarderCotisations(); }
           if (data.registreSec4 && Array.isArray(data.registreSec4.payments)) { SEC4_DATA = { payments: data.registreSec4.payments, auditLog: Array.isArray(data.registreSec4.auditLog) ? data.registreSec4.auditLog : [] }; sauvegarderSec4(); }
-          sauvegarder(); afficherMembres(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
+          sauvegarder(); afficherMembres(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
           if (sbClient && navigator.onLine) await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
           alert('✅ Restauration terminée !');
         } catch (err) { alert('❌ Fichier invalide.'); } finally { e.target.value = ''; }
@@ -2255,6 +2479,30 @@
       alert(`✅ Paiement enregistré et reçu ${recu} prêt pour le Secrétariat !`);
     }
 
+    async function supprimerPaiementSec4(entryId, btnEl = null) {
+      const entry = SEC4_DATA.payments.find(x => x.id === entryId);
+      if (!entry) return;
+      if (BUSY_DELETES.has(`sec4:${entryId}`)) return;
+      if (!confirm(`Supprimer le paiement ${entry.recu} ?`)) return;
+      BUSY_DELETES.add(`sec4:${entryId}`);
+      if (btnEl) btnEl.disabled = true;
+      try {
+        SEC4_DATA.payments = SEC4_DATA.payments.filter(x => x.id !== entryId);
+        COTISATIONS_DATA.periodes.forEach(per => {
+          if (!Array.isArray(per.paiements)) return;
+          per.paiements = per.paiements.filter(pay => pay.recu !== entry.recu);
+        });
+        sauvegarderSec4();
+        sauvegarderCotisations();
+        renderSec4Registry();
+        afficherCotisations();
+        afficherToast(`Paiement ${entry.recu} supprimé.`, { duration: 2500 });
+      } finally {
+        BUSY_DELETES.delete(`sec4:${entryId}`);
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
     function validerLotReunionSec4() {
       const p = getPeriodeCotisationActive();
       if (p.cloturee) return alert('🔒 Période clôturée.');
@@ -2484,7 +2732,7 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
       if (kPendAmt) kPendAmt.textContent = `${formaterMontantFR(totalEnAttente)} FCFA`;
 
       pBody.innerHTML = rows.length === 0
-        ? `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Aucun paiement enregistré</td></tr>`
+        ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">Aucun paiement enregistré</td></tr>`
         : rows.map(x => {
             const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
             const photo = m && m.photo ? m.photo : '';
@@ -2497,6 +2745,7 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
                 <td>${escapeHTML(x.moyen)}${x.refTx ? `<div class="member-sub">Réf: ${escapeHTML(x.refTx)}</div>` : ''}</td>
                 <td>${x.confirme ? `<span class="sec4-badge-ok">Confirmé</span><div class="member-sub">${escapeHTML(formaterConfirmationBilan(x))}</div>` : `<span class="sec4-badge-pending">En attente</span>`}</td>
                 <td><button type="button" class="btn-yellow btn-sm" onclick="imprimerRecuSec4('${escapeHTML(x.id)}')">📄 Reçu PDF</button></td>
+                <td><button type="button" class="btn-danger btn-sm" onclick="supprimerPaiementSec4('${escapeHTML(x.id)}', this)">🗑️</button></td>
               </tr>`;
           }).join('');
 
@@ -2511,7 +2760,7 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
     }
 
     /* =========================================================================
-       MODULE COTISATIONS (INCHANGÉ)
+       MODULE COTISATIONS
        ========================================================================= */
     function assurerPeriodeCotisationParDefaut() {
       if (!Array.isArray(COTISATIONS_DATA.periodes)) COTISATIONS_DATA.periodes = [];
@@ -2767,10 +3016,35 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
             ligne.paiements.map(pay => `
               <div class="pres-row">
                 <div style="font-size:0.8rem;"><strong>${escapeHTML(pay.recu)}</strong> • ${escapeHTML(formaterDateFR(pay.date))} • <strong>${formaterMontantFR(pay.montant)} FCFA</strong> • ${escapeHTML(pay.moyen)} • Reçu par : ${escapeHTML(pay.recuPar || '—')}</div>
-                <button type="button" class="btn-yellow btn-sm" onclick="exporterRecuPDF(${m.id}, '${escapeHTML(pay.recu)}')">📄 Reçu PDF</button>
+                <div class="row">
+                  <button type="button" class="btn-yellow btn-sm" onclick="exporterRecuPDF(${m.id}, '${escapeHTML(pay.recu)}')">📄 Reçu PDF</button>
+                  ${!p.cloturee ? `<button type="button" class="btn-danger btn-sm" onclick="supprimerPaiementCotisation(${m.id}, '${escapeHTML(pay.recu)}', this)">🗑️</button>` : ''}
+                </div>
               </div>`).join('')}
         </div>`;
       document.getElementById('cot-modal').style.display = 'flex';
+    }
+
+    async function supprimerPaiementCotisation(membreId, recuCode, btnEl = null) {
+      const p = getPeriodeCotisationActive();
+      if (p.cloturee) return alert('Période clôturée.');
+      if (BUSY_DELETES.has(`cotpay:${p.id}:${recuCode}`)) return;
+      if (!confirm(`Supprimer le paiement ${recuCode} ?`)) return;
+      BUSY_DELETES.add(`cotpay:${p.id}:${recuCode}`);
+      if (btnEl) btnEl.disabled = true;
+      try {
+        p.paiements = (p.paiements || []).filter(x => x.recu !== recuCode);
+        SEC4_DATA.payments = SEC4_DATA.payments.filter(x => x.recu !== recuCode);
+        sauvegarderCotisations();
+        sauvegarderSec4();
+        afficherCotisations();
+        renderSec4Registry();
+        ouvrirFicheCotisationMembre(membreId);
+        afficherToast(`Paiement ${recuCode} supprimé.`, { duration: 2500 });
+      } finally {
+        BUSY_DELETES.delete(`cotpay:${p.id}:${recuCode}`);
+        if (btnEl) btnEl.disabled = false;
+      }
     }
 
     function enregistrerPaiementCotisation(membreId) {
@@ -2949,428 +3223,480 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
       aoa.push(['', 'Taux de recouvrement', '', { t: 'n', f: `IF(D${rTot}>0,E${rTot+1}/D${rTot},0)`, v: etat.taux / 100 }, '', '', '', '']);
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [6, 26, 22, 14, 14, 14, 16, 16].map(w => ({ wch: w }));
+      ws['!cols'] = [6, 26, 22, 13, 13, 13, 14, 15].map(w => ({ wch: w }));
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
-      for (let c = 0; c < 8; c++) {
-        setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 0, c }), { bold: true, fontSize: 14, color: '14532D', align: 'center', border: false });
-        setCellStyleXLSX(ws, XLSX.utils.encode_cell({ r: 3, c }), { bold: true, color: 'FFFFFF', fill: '14532D', align: 'center' });
-      }
-      for (let i = 0; i < etat.lignes.length; i++) {
-        const rNum = startRow + i, bg = i % 2 === 1 ? 'F4F9F6' : 'FFFFFF';
-        setCellStyleXLSX(ws, `A${rNum}`, { align: 'center', fill: bg });
-        setCellStyleXLSX(ws, `B${rNum}`, { align: 'left', fill: bg, bold: true });
-        setCellStyleXLSX(ws, `C${rNum}`, { align: 'left', fill: bg });
-        setCellStyleXLSX(ws, `D${rNum}`, { align: 'right', fill: bg, numFmt: '# ##0' });
-        setCellStyleXLSX(ws, `E${rNum}`, { align: 'right', fill: bg, numFmt: '# ##0' });
-        setCellStyleXLSX(ws, `F${rNum}`, { align: 'right', fill: bg, numFmt: '# ##0' });
-        setCellStyleXLSX(ws, `G${rNum}`, { align: 'center', fill: bg });
-        setCellStyleXLSX(ws, `H${rNum}`, { align: 'center', fill: bg });
-      }
-      setCellStyleXLSX(ws, `B${rTot}`, { bold: true }); setCellStyleXLSX(ws, `D${rTot}`, { bold: true, align: 'right', numFmt: '# ##0' });
-      setCellStyleXLSX(ws, `B${rTot+1}`, { bold: true }); setCellStyleXLSX(ws, `E${rTot+1}`, { bold: true, align: 'right', numFmt: '# ##0' });
-      setCellStyleXLSX(ws, `B${rTot+2}`, { bold: true }); setCellStyleXLSX(ws, `F${rTot+2}`, { bold: true, align: 'right', numFmt: '# ##0' });
-      setCellStyleXLSX(ws, `B${rTot+3}`, { bold: true }); setCellStyleXLSX(ws, `D${rTot+3}`, { bold: true, align: 'right', numFmt: '0%' });
-
-      ws['!autofilter'] = { ref: `A4:H${endRow}` };
-      ws['!views'] = [{ state: 'frozen', ySplit: 4 }];
-      configurerPageA4PortraitXLSX(ws, '1:4', `A1:H${rTot+3}`);
+      configurerPageA4PortraitXLSX(ws, '1:4', `A1:H${rTot + 3}`);
       XLSX.utils.book_append_sheet(wb, ws, 'Cotisations');
 
-      const pList = Array.isArray(p.paiements) ? p.paiements : [];
-      const pStart = 5;
-      const pAoa = [
-        [`Historique des paiements — ${p.nom}`, '', '', '', '', ''],
-        [`Période : ${p.periode}`, '', '', '', '', `Date : ${dateJour}`],
-        ['', '', '', '', '', ''],
-        ['Date', 'Nom', 'Montant', 'Moyen', 'Reçu par', 'N° de reçu']
-      ];
-      pList.forEach(pay => {
+      const pRows = [['N° Reçu', 'Date', 'Membre', 'Montant', 'Moyen', 'Reçu par']];
+      (p.paiements || []).forEach(pay => {
         const m = MEMBRES.find(x => Number(x.id) === Number(pay.membreId));
-        pAoa.push([formaterDateFR(pay.date), m ? `${m.nom} ${m.prenoms}`.trim() : 'Membre', pay.montant, pay.moyen, pay.recuPar || '', pay.recu]);
+        pRows.push([pay.recu, formaterDateFR(pay.date), m ? `${m.nom} ${m.prenoms}` : String(pay.membreId), Number(pay.montant) || 0, pay.moyen, pay.recuPar || '']);
       });
-      const pEnd = pStart + Math.max(0, pList.length - 1);
-      const pTotRow = pList.length > 0 ? pEnd + 2 : 6;
-      pAoa.push([]);
-      pAoa.push(['', 'Total encaissé', pList.length > 0 ? { t: 'n', f: `SUM(C${pStart}:C${pEnd})`, v: etat.totalPaye } : 0, '', '', '']);
-      const wsP = XLSX.utils.aoa_to_sheet(pAoa);
-      wsP['!cols'] = [14, 28, 16, 16, 20, 18].map(w => ({ wch: w }));
-      wsP['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-      configurerPageA4PortraitXLSX(wsP, '1:4', `A1:F${pTotRow}`);
+      const wsP = XLSX.utils.aoa_to_sheet(pRows);
+      wsP['!cols'] = [18, 13, 26, 13, 15, 20].map(w => ({ wch: w }));
+      configurerPageA4PortraitXLSX(wsP, '1:1');
       XLSX.utils.book_append_sheet(wb, wsP, 'Paiements');
 
       XLSX.writeFile(wb, `PACT-COTISATIONS_${codeDoc}.xlsx`, { cellStyles: true });
     }
 
     /* =========================================================================
-       MODULE RAPPORTS + RAPPORT DE RÉUNION PDF CORRIGÉ
+       MODULE RAPPORTS OFFICIELS PACT
        ========================================================================= */
-    let EDIT_RAPPORT_ID = null, RAPPORT_PHOTOS_DRAFT = [];
-    function formaterDateFR(iso) { if (!iso) return ''; const p = String(iso).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(iso); }
-    function nomCompletMembre(m) { return `${m.nom || ''} ${m.prenoms || ''}`.trim(); }
-    function remplirSelectAuteursRapport(selectedId = '') {
-      const sel = document.getElementById('r-auteur'); if (!sel) return;
+    let RAPPORT_EDIT_ID = null;
+    let RAPPORT_PHOTOS_TEMP = [];
+
+    function formaterDateFR(iso) {
+      if (!iso) return '';
+      const parts = String(iso).split('-');
+      if (parts.length !== 3) return iso;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function ouvrirFormulaireRapport(id = null) {
+      RAPPORT_EDIT_ID = id;
+      RAPPORT_PHOTOS_TEMP = [];
       const actifs = getMembresActifs();
-      sel.innerHTML = `<option value="">— Choisir un membre actif —</option>` + actifs.map(m => `<option value="${m.id}" ${String(m.id) === String(selectedId) ? 'selected' : ''}>${escapeHTML(nomCompletMembre(m))} (${escapeHTML(m.role || 'Membre')})</option>`).join('');
-    }
-    function remplirCheckboxesMembresActifs(containerId, selectedIds = []) {
-      const box = document.getElementById(containerId); if (!box) return;
-      const actifs = getMembresActifs(), setSel = new Set((selectedIds || []).map(Number));
-      if (actifs.length === 0) { box.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Aucun membre actif.</div>`; return; }
-      box.innerHTML = actifs.map(m => `<label class="check-item"><input type="checkbox" value="${m.id}" ${setSel.has(Number(m.id)) ? 'checked' : ''} onchange="majCompteurPresentsRapport()" /><span>${escapeHTML(nomCompletMembre(m))}</span></label>`).join('');
+      const selAuteur = document.getElementById('r-auteur');
+      selAuteur.innerHTML = `<option value="">— Sélectionner —</option>` + actifs.map(m => `<option value="${escapeHTML(m.nom + ' ' + m.prenoms)}">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)} (${escapeHTML(m.role || 'Membre')})</option>`).join('');
+
+      const presBox = document.getElementById('r-presents-liste');
+      presBox.innerHTML = actifs.map(m => `<label class="check-item"><input type="checkbox" class="r-pres-cb" value="${m.id}" onchange="majCompteurPresentsRapport()" /><span>${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</span></label>`).join('');
+
+      const destBox = document.getElementById('r-dest-liste');
+      destBox.innerHTML = actifs.map(m => `<label class="check-item"><input type="checkbox" class="r-dest-cb" value="${m.id}" /><span>${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</span></label>`).join('');
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('r-titre').value = '';
+      document.getElementById('r-type').value = 'Rapport de réunion';
+      document.getElementById('r-date').value = today;
+      document.getElementById('r-lieu').value = '';
+      document.getElementById('r-statut').value = 'Brouillon';
+      document.getElementById('r-heure-debut').value = '';
+      document.getElementById('r-heure-fin').value = '';
+      document.getElementById('r-president').value = '';
+      document.getElementById('r-rapporteur').value = '';
+      document.getElementById('r-odj').value = '';
+      document.getElementById('r-absents-excuses').value = '';
+      document.getElementById('r-points-discutes').value = '';
+      document.getElementById('r-decisions').value = '';
+      document.getElementById('r-actions').value = '';
+      document.getElementById('r-objectif').value = '';
+      document.getElementById('r-deroulement').value = '';
+      document.getElementById('r-participants-act').value = '';
+      document.getElementById('r-budget-depense').value = '';
+      document.getElementById('r-resultats').value = '';
+      document.getElementById('r-difficultes').value = '';
+      document.getElementById('r-lieu-visite').value = '';
+      document.getElementById('r-personnes-rencontrees').value = '';
+      document.getElementById('r-constats').value = '';
+      document.getElementById('r-recommandations').value = '';
+      document.getElementById('r-periode').value = today.slice(0, 7).split('-').reverse().join('/');
+      document.getElementById('r-commentaire-fin').value = '';
+      document.getElementById('r-dest-mode').value = 'tous';
+      document.getElementById('r-date-effet').value = today;
+      document.getElementById('r-message-comm').value = '';
+      document.getElementById('r-contenu-libre').value = '';
+      document.getElementById('r-message-auto').value = '';
+      document.getElementById('r-photos-preview').innerHTML = '';
+
+      if (id !== null) {
+        const r = RAPPORTS.find(x => x.id === id);
+        if (r) {
+          document.getElementById('rapport-form-title').textContent = '✏️ Modifier le rapport';
+          document.getElementById('r-titre').value = r.titre || '';
+          document.getElementById('r-type').value = r.type || 'Rapport de réunion';
+          document.getElementById('r-date').value = r.date || today;
+          document.getElementById('r-lieu').value = r.lieu || '';
+          selAuteur.value = r.auteur || '';
+          document.getElementById('r-statut').value = r.statut || 'Brouillon';
+          const d = r.details || {};
+          document.getElementById('r-heure-debut').value = d.heureDebut || '';
+          document.getElementById('r-heure-fin').value = d.heureFin || '';
+          document.getElementById('r-president').value = d.president || '';
+          document.getElementById('r-rapporteur').value = d.rapporteur || '';
+          document.getElementById('r-odj').value = d.odj || '';
+          document.getElementById('r-absents-excuses').value = d.absentsExcuses || '';
+          document.getElementById('r-points-discutes').value = d.pointsDiscutes || '';
+          document.getElementById('r-decisions').value = d.decisions || '';
+          document.getElementById('r-actions').value = d.actions || '';
+          if (Array.isArray(d.presentsIds)) {
+            document.querySelectorAll('.r-pres-cb').forEach(cb => { cb.checked = d.presentsIds.includes(Number(cb.value)); });
+          }
+          document.getElementById('r-objectif').value = d.objectif || '';
+          document.getElementById('r-deroulement').value = d.deroulement || '';
+          document.getElementById('r-participants-act').value = d.participants || '';
+          document.getElementById('r-budget-depense').value = d.budgetDepense || '';
+          document.getElementById('r-resultats').value = d.resultats || '';
+          document.getElementById('r-difficultes').value = d.difficultes || '';
+          if (Array.isArray(d.photos)) { RAPPORT_PHOTOS_TEMP = [...d.photos]; renderPhotosRapportPreview(); }
+          document.getElementById('r-lieu-visite').value = d.lieuVisite || '';
+          document.getElementById('r-personnes-rencontrees').value = d.personnesRencontrees || '';
+          document.getElementById('r-constats').value = d.constats || '';
+          document.getElementById('r-recommandations').value = d.recommandations || '';
+          document.getElementById('r-periode').value = d.periode || '';
+          document.getElementById('r-commentaire-fin').value = d.commentaireFin || '';
+          document.getElementById('r-dest-mode').value = d.destMode || 'tous';
+          document.getElementById('r-date-effet').value = d.dateEffet || today;
+          document.getElementById('r-message-comm').value = d.messageComm || '';
+          if (Array.isArray(d.destIds)) {
+            document.querySelectorAll('.r-dest-cb').forEach(cb => { cb.checked = d.destIds.includes(Number(cb.value)); });
+          }
+          document.getElementById('r-contenu-libre').value = d.contenuLibre || '';
+          document.getElementById('r-message-auto').value = r.messageAuto || '';
+        }
+      } else {
+        document.getElementById('rapport-form-title').textContent = '➕ Nouveau rapport';
+      }
+
+      changerTypeRapportForm();
+      toggleDestinatairesRapport();
       majCompteurPresentsRapport();
+      document.getElementById('rapport-liste-vue').style.display = 'none';
+      document.getElementById('rapport-form-vue').style.display = 'block';
     }
-    function getCheckedIds(containerId) { const box = document.getElementById(containerId); return box ? Array.from(box.querySelectorAll('input[type="checkbox"]:checked')).map(cb => Number(cb.value)) : []; }
-    function majCompteurPresentsRapport() { const lbl = document.getElementById('r-presents-compteur'); if (lbl) lbl.textContent = `${getCheckedIds('r-presents-liste').length} présents sur ${getMembresActifs().length}`; }
-    function toggleDestinatairesRapport() { const box = document.getElementById('r-dest-liste-box'); if (box) box.style.display = document.getElementById('r-dest-mode').value === 'selection' ? 'block' : 'none'; }
-    function rafraichirKPIFinancierRapport(snapshot = null) {
-      const box = document.getElementById('r-fin-kpis'); if (!box) return;
-      const data = snapshot || calculerTotauxDocument();
-      box.innerHTML = `<div class="fin-kpi"><div class="lbl">Total dû</div><div class="val">${formaterMontantFR(data.sousTotal)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Total encaissé</div><div class="val">${formaterMontantFR(data.totalPaye)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Total restant</div><div class="val">${formaterMontantFR(data.totalReste)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Taux de recouvrement</div><div class="val">${data.tauxRecouvrement}%</div></div>`;
+
+    function fermerFormulaireRapport() {
+      RAPPORT_EDIT_ID = null;
+      document.getElementById('rapport-form-vue').style.display = 'none';
+      document.getElementById('rapport-liste-vue').style.display = 'block';
     }
+
     function changerTypeRapportForm() {
-      const type = document.getElementById('r-type').value;
-      document.getElementById('r-champs-reunion').style.display = type === 'Rapport de réunion' ? 'block' : 'none';
-      document.getElementById('r-champs-activite').style.display = type === "Rapport d'activité" ? 'block' : 'none';
-      document.getElementById('r-champs-visite').style.display = type === 'Rapport de visite / mission' ? 'block' : 'none';
-      document.getElementById('r-champs-financier').style.display = type === 'Rapport financier' ? 'block' : 'none';
-      document.getElementById('r-champs-communique').style.display = type === 'Communiqué / Annonce aux membres' ? 'block' : 'none';
-      document.getElementById('r-champs-autre').style.display = type === 'Autre' ? 'block' : 'none';
-      if (type === 'Rapport financier') rafraichirKPIFinancierRapport();
+      const t = document.getElementById('r-type').value;
+      const map = {
+        'Rapport de réunion': 'r-champs-reunion',
+        "Rapport d'activité": 'r-champs-activite',
+        'Rapport de visite / mission': 'r-champs-visite',
+        'Rapport financier': 'r-champs-financier',
+        'Communiqué / Annonce aux membres': 'r-champs-communique',
+        'Autre': 'r-champs-autre'
+      };
+      Object.values(map).forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+      const activeId = map[t]; if (activeId) document.getElementById(activeId).style.display = 'block';
+      if (t === 'Rapport financier') afficherSyntheseFinanciereRapport();
     }
-    function renderPhotosRapportDraft() {
-      const box = document.getElementById('r-photos-preview'); if (!box) return;
-      box.innerHTML = RAPPORT_PHOTOS_DRAFT.map((src, idx) => `<div style="position:relative;display:inline-block;"><img src="${src}" alt="Photo rapport" /><button type="button" class="btn-danger btn-sm" style="position:absolute;top:2px;right:2px;padding:2px 6px;" onclick="supprimerPhotoRapportDraft(${idx})">✕</button></div>`).join('');
+
+    function toggleDestinatairesRapport() {
+      const mode = document.getElementById('r-dest-mode').value;
+      document.getElementById('r-dest-liste-box').style.display = mode === 'selection' ? 'block' : 'none';
     }
+
+    function majCompteurPresentsRapport() {
+      const total = getMembresActifs().length;
+      const checked = document.querySelectorAll('.r-pres-cb:checked').length;
+      const el = document.getElementById('r-presents-compteur');
+      if (el) el.textContent = `${checked} présents sur ${total}`;
+    }
+
+    function afficherSyntheseFinanciereRapport() {
+      const { sousTotal, totalPaye, totalReste, tauxRecouvrement } = calculerTotauxDocument();
+      document.getElementById('r-fin-kpis').innerHTML = `
+        <div class="fin-kpi"><div class="lbl">Total dû</div><div class="val">${formaterMontantFR(sousTotal)} FCFA</div></div>
+        <div class="fin-kpi"><div class="lbl">Total encaissé</div><div class="val">${formaterMontantFR(totalPaye)} FCFA</div></div>
+        <div class="fin-kpi"><div class="lbl">Reste à recouvrer</div><div class="val">${formaterMontantFR(totalReste)} FCFA</div></div>
+        <div class="fin-kpi"><div class="lbl">Taux de recouvrement</div><div class="val">${tauxRecouvrement}%</div></div>`;
+    }
+
     function ajouterPhotosRapport(e) {
-      Array.from(e.target.files || []).forEach(file => {
+      const files = Array.from(e.target.files || []);
+      files.forEach(file => {
         const reader = new FileReader();
-        reader.onload = (evt) => { const img = new Image(); img.onload = () => { const maxW = 800, scale = Math.min(1, maxW / (img.width || maxW)), canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale)); canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); RAPPORT_PHOTOS_DRAFT.push(canvas.toDataURL('image/jpeg', 0.75)); renderPhotosRapportDraft(); }; img.src = evt.target.result; };
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 800, ratio = Math.min(1, maxW / img.width);
+            canvas.width = Math.round(img.width * ratio);
+            canvas.height = Math.round(img.height * ratio);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            RAPPORT_PHOTOS_TEMP.push(canvas.toDataURL('image/jpeg', 0.72));
+            renderPhotosRapportPreview();
+          };
+          img.src = ev.target.result;
+        };
         reader.readAsDataURL(file);
       });
       e.target.value = '';
     }
-    function supprimerPhotoRapportDraft(idx) { RAPPORT_PHOTOS_DRAFT.splice(idx, 1); renderPhotosRapportDraft(); }
-    function ouvrirFormulaireRapport(id = null) {
-      EDIT_RAPPORT_ID = id; const r = id ? RAPPORTS.find(x => x.id === id) : null;
-      document.getElementById('rapport-form-title').textContent = r ? '✏️ Modifier le rapport' : '➕ Nouveau rapport';
-      document.getElementById('r-titre').value = r ? r.titre : ''; document.getElementById('r-type').value = r ? r.type : 'Rapport de réunion';
-      document.getElementById('r-date').value = r ? r.date : new Date().toISOString().slice(0, 10); document.getElementById('r-lieu').value = r ? (r.lieu || '') : '';
-      document.getElementById('r-statut').value = r ? (r.statut || 'Brouillon') : 'Brouillon';
-      remplirSelectAuteursRapport(r ? r.auteurId : '');
-      const actifsIds = getMembresActifs().map(m => m.id);
-      remplirCheckboxesMembresActifs('r-presents-liste', r && Array.isArray(r.presentsIds) ? r.presentsIds : []);
-      remplirCheckboxesMembresActifs('r-dest-liste', r && Array.isArray(r.destinatairesIds) ? r.destinatairesIds : actifsIds);
-      ['heureDebut','heureFin','presidentSeance','rapporteur','odj','absentsExcuses','pointsDiscutes','decisions','actions','objectif','deroulement','participantsAct','budgetDepense','resultats','difficultes','lieuVisite','personnesRencontrees','constats','recommandations','periode','commentaireFin','destMode','dateEffet','messageComm','contenuLibre','messageAuto'].forEach(k => {
-        const map = { heureDebut:'r-heure-debut', heureFin:'r-heure-fin', presidentSeance:'r-president', rapporteur:'r-rapporteur', odj:'r-odj', absentsExcuses:'r-absents-excuses', pointsDiscutes:'r-points-discutes', decisions:'r-decisions', actions:'r-actions', objectif:'r-objectif', deroulement:'r-deroulement', participantsAct:'r-participants-act', budgetDepense:'r-budget-depense', resultats:'r-resultats', difficultes:'r-difficultes', lieuVisite:'r-lieu-visite', personnesRencontrees:'r-personnes-rencontrees', constats:'r-constats', recommandations:'r-recommandations', periode:'r-periode', commentaireFin:'r-commentaire-fin', destMode:'r-dest-mode', dateEffet:'r-date-effet', messageComm:'r-message-comm', contenuLibre:'r-contenu-libre', messageAuto:'r-message-auto' };
-        const el = document.getElementById(map[k]); if (el) el.value = r ? (r[k] || (k === 'destMode' ? 'tous' : '')) : (k === 'destMode' ? 'tous' : '');
-      });
-      RAPPORT_PHOTOS_DRAFT = r && Array.isArray(r.photos) ? [...r.photos] : []; renderPhotosRapportDraft(); toggleDestinatairesRapport(); changerTypeRapportForm();
-      document.getElementById('rapport-liste-vue').style.display = 'none'; document.getElementById('rapport-form-vue').style.display = 'block';
+
+    function renderPhotosRapportPreview() {
+      document.getElementById('r-photos-preview').innerHTML = RAPPORT_PHOTOS_TEMP.map((src, i) => `<div style="position:relative;"><img src="${src}" alt="Photo ${i+1}" /><button type="button" class="btn-danger btn-sm" style="position:absolute;top:2px;right:2px;padding:2px 6px;" onclick="RAPPORT_PHOTOS_TEMP.splice(${i},1);renderPhotosRapportPreview();">×</button></div>`).join('');
     }
-    function fermerFormulaireRapport() { EDIT_RAPPORT_ID = null; RAPPORT_PHOTOS_DRAFT = []; document.getElementById('rapport-form-vue').style.display = 'none'; document.getElementById('rapport-liste-vue').style.display = 'block'; }
-    function construireObjetRapportDepuisForm(existant = null) {
-      const auteurId = Number(document.getElementById('r-auteur').value || 0), auteurMembre = MEMBRES.find(m => Number(m.id) === auteurId);
-      const auteurNom = auteurMembre ? `${nomCompletMembre(auteurMembre)} (${auteurMembre.role || 'Membre'})` : (existant ? existant.auteurNom : '');
-      const type = document.getElementById('r-type').value, statut = document.getElementById('r-statut').value || 'Brouillon';
-      const presentsIds = getCheckedIds('r-presents-liste'), destinatairesIds = getCheckedIds('r-dest-liste'), actifsCount = getMembresActifs().length, totauxActuels = calculerTotauxDocument();
-      let financeSnapshot = existant && existant.financeSnapshot ? existant.financeSnapshot : null, totalActifsSnapshot = existant && typeof existant.totalActifsSnapshot === 'number' ? existant.totalActifsSnapshot : null;
-      if (statut === 'Validé') { if (!financeSnapshot) financeSnapshot = { sousTotal: totauxActuels.sousTotal, totalPaye: totauxActuels.totalPaye, totalReste: totauxActuels.totalReste, tauxRecouvrement: totauxActuels.tauxRecouvrement }; if (totalActifsSnapshot === null) totalActifsSnapshot = actifsCount; }
-      else { financeSnapshot = null; totalActifsSnapshot = null; }
+
+    function collecterRapportDepuisForm() {
+      const type = document.getElementById('r-type').value;
+      const actifs = getMembresActifs();
+      const presentsIds = Array.from(document.querySelectorAll('.r-pres-cb:checked')).map(cb => Number(cb.value));
+      const destIds = Array.from(document.querySelectorAll('.r-dest-cb:checked')).map(cb => Number(cb.value));
+      const fin = calculerTotauxDocument();
       return {
-        id: existant ? existant.id : Date.now(), codeDoc: existant && existant.codeDoc ? existant.codeDoc : ('DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(Date.now()).slice(-4)),
-        titre: document.getElementById('r-titre').value.trim(), type, date: document.getElementById('r-date').value || new Date().toISOString().slice(0, 10), lieu: document.getElementById('r-lieu').value.trim(),
-        auteurId, auteurNom, statut, heureDebut: document.getElementById('r-heure-debut').value.trim(), heureFin: document.getElementById('r-heure-fin').value.trim(),
-        presidentSeance: (document.getElementById('r-president') ? document.getElementById('r-president').value.trim() : ''),
-        rapporteur: (document.getElementById('r-rapporteur') ? document.getElementById('r-rapporteur').value.trim() : ''),
-        odj: document.getElementById('r-odj').value.trim(), presentsIds, absentsExcuses: document.getElementById('r-absents-excuses').value.trim(), pointsDiscutes: document.getElementById('r-points-discutes').value.trim(),
-        decisions: document.getElementById('r-decisions').value.trim(), actions: document.getElementById('r-actions').value.trim(), objectif: document.getElementById('r-objectif').value.trim(),
-        deroulement: document.getElementById('r-deroulement').value.trim(), participantsAct: document.getElementById('r-participants-act').value.trim(), budgetDepense: document.getElementById('r-budget-depense').value.trim(),
-        resultats: document.getElementById('r-resultats').value.trim(), difficultes: document.getElementById('r-difficultes').value.trim(), photos: [...RAPPORT_PHOTOS_DRAFT],
-        lieuVisite: document.getElementById('r-lieu-visite').value.trim(), personnesRencontrees: document.getElementById('r-personnes-rencontrees').value.trim(), constats: document.getElementById('r-constats').value.trim(),
-        recommandations: document.getElementById('r-recommandations').value.trim(), periode: document.getElementById('r-periode').value.trim(), commentaireFin: document.getElementById('r-commentaire-fin').value.trim(),
-        financeSnapshot, totalActifsSnapshot, destMode: document.getElementById('r-dest-mode').value || 'tous', destinatairesIds, dateEffet: document.getElementById('r-date-effet').value.trim(),
-        messageComm: document.getElementById('r-message-comm').value.trim(), contenuLibre: document.getElementById('r-contenu-libre').value.trim(), messageAuto: document.getElementById('r-message-auto').value.trim(),
-        dateCreation: existant ? existant.dateCreation : new Date().toLocaleString('fr-FR')
+        id: RAPPORT_EDIT_ID !== null ? RAPPORT_EDIT_ID : Date.now(),
+        titre: (document.getElementById('r-titre').value || '').trim() || type,
+        type,
+        date: document.getElementById('r-date').value || new Date().toISOString().slice(0, 10),
+        lieu: (document.getElementById('r-lieu').value || '').trim(),
+        auteur: document.getElementById('r-auteur').value || '',
+        statut: document.getElementById('r-statut').value || 'Brouillon',
+        details: {
+          heureDebut: document.getElementById('r-heure-debut').value,
+          heureFin: document.getElementById('r-heure-fin').value,
+          president: (document.getElementById('r-president').value || '').trim(),
+          rapporteur: (document.getElementById('r-rapporteur').value || '').trim(),
+          odj: (document.getElementById('r-odj').value || '').trim(),
+          presentsIds,
+          totalActifs: actifs.length,
+          absentsExcuses: (document.getElementById('r-absents-excuses').value || '').trim(),
+          pointsDiscutes: (document.getElementById('r-points-discutes').value || '').trim(),
+          decisions: (document.getElementById('r-decisions').value || '').trim(),
+          actions: (document.getElementById('r-actions').value || '').trim(),
+          objectif: (document.getElementById('r-objectif').value || '').trim(),
+          deroulement: (document.getElementById('r-deroulement').value || '').trim(),
+          participants: (document.getElementById('r-participants-act').value || '').trim(),
+          budgetDepense: (document.getElementById('r-budget-depense').value || '').trim(),
+          resultats: (document.getElementById('r-resultats').value || '').trim(),
+          difficultes: (document.getElementById('r-difficultes').value || '').trim(),
+          photos: [...RAPPORT_PHOTOS_TEMP],
+          lieuVisite: (document.getElementById('r-lieu-visite').value || '').trim(),
+          personnesRencontrees: (document.getElementById('r-personnes-rencontrees').value || '').trim(),
+          constats: (document.getElementById('r-constats').value || '').trim(),
+          recommandations: (document.getElementById('r-recommandations').value || '').trim(),
+          periode: (document.getElementById('r-periode').value || '').trim(),
+          sousTotal: fin.sousTotal, totalPaye: fin.totalPaye, totalReste: fin.totalReste, tauxRecouvrement: fin.tauxRecouvrement,
+          commentaireFin: (document.getElementById('r-commentaire-fin').value || '').trim(),
+          destMode: document.getElementById('r-dest-mode').value,
+          destIds,
+          dateEffet: document.getElementById('r-date-effet').value,
+          messageComm: (document.getElementById('r-message-comm').value || '').trim(),
+          contenuLibre: (document.getElementById('r-contenu-libre').value || '').trim()
+        },
+        messageAuto: document.getElementById('r-message-auto').value || ''
       };
     }
-    function composerMessageRapport(r) {
-      const dateFR = formaterDateFR(r.date), actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), presents = actifs.filter(m => setP.has(Number(m.id)));
-      const nomsPresents = presents.map(m => `${nomCompletMembre(m)} (${m.role || 'Membre'})`), totalEffectif = r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number' ? r.totalActifsSnapshot : actifs.length;
-      const lines = [`📌 *${r.titre || r.type}*`, `🗂️ Type : ${r.type}`, `📅 Date : ${dateFR || '—'}`];
-      if (r.lieu) lines.push(`📍 Lieu : ${r.lieu}`); if (r.auteurNom) lines.push(`✍️ Rédigé par : ${r.auteurNom}`); lines.push(`📋 Statut : ${r.statut || 'Brouillon'}`);
+
+    function construireMessageAutomatique(r) {
+      const d = r.details || {}, dateFR = formaterDateFR(r.date) || '—', lieu = r.lieu || 'Siège PACT';
       if (r.type === 'Rapport de réunion') {
-        if (r.heureDebut || r.heureFin) lines.push(`⏰ Horaire : ${r.heureDebut || '?'} - ${r.heureFin || '?'}`);
-        if (r.presidentSeance) lines.push(`🎙️ Président de séance : ${r.presidentSeance}`);
-        if (r.rapporteur) lines.push(`📝 Rapporteur : ${r.rapporteur}`);
-        if (r.odj) lines.push(`\n*Ordre du jour :*\n${r.odj}`);
-        lines.push(`\n*Présents (${presents.length}/${totalEffectif}) :*\n${nomsPresents.join('\n') || 'Aucun'}`);
-        if (r.absentsExcuses) lines.push(`*Absents excusés :* ${r.absentsExcuses}`);
-        if (r.pointsDiscutes) lines.push(`\n*Points discutés :*\n${r.pointsDiscutes}`);
-        if (r.decisions) lines.push(`\n*Décisions prises :*\n${r.decisions}`);
-        if (r.actions) lines.push(`\n*Actions à faire :*\n${r.actions}`);
-      } else if (r.type === "Rapport d'activité") {
-        if (r.objectif) lines.push(`\n*Objectif :*\n${r.objectif}`); if (r.deroulement) lines.push(`\n*Déroulement :*\n${r.deroulement}`);
-        if (r.participantsAct) lines.push(`*Participants :* ${r.participantsAct}`); if (r.budgetDepense) lines.push(`*Budget dépensé :* ${r.budgetDepense}`);
-        if (r.resultats) lines.push(`\n*Résultats :*\n${r.resultats}`); if (r.difficultes) lines.push(`\n*Difficultés :*\n${r.difficultes}`);
-      } else if (r.type === 'Rapport de visite / mission') {
-        if (r.lieuVisite) lines.push(`*Lieu visité :* ${r.lieuVisite}`); if (r.personnesRencontrees) lines.push(`*Personnes rencontrées :* ${r.personnesRencontrees}`);
-        if (r.constats) lines.push(`\n*Constats :*\n${r.constats}`); if (r.recommandations) lines.push(`\n*Recommandations :*\n${r.recommandations}`);
-      } else if (r.type === 'Rapport financier') {
-        const snap = r.statut === 'Validé' && r.financeSnapshot ? r.financeSnapshot : calculerTotauxDocument();
-        if (r.periode) lines.push(`*Période :* ${r.periode}`);
-        lines.push(`\n*Synthèse financière :*\n• Total dû : ${formaterMontantFR(snap.sousTotal)} FCFA\n• Total encaissé : ${formaterMontantFR(snap.totalPaye)} FCFA\n• Total restant : ${formaterMontantFR(snap.totalReste)} FCFA\n• Taux de recouvrement : ${snap.tauxRecouvrement}%`);
-        if (r.commentaireFin) lines.push(`\n*Commentaire :*\n${r.commentaireFin}`);
-      } else if (r.type === 'Communiqué / Annonce aux membres') {
-        if (r.dateEffet) lines.push(`*Date d'effet :* ${formaterDateFR(r.dateEffet)}`);
-        if (r.messageComm) lines.push(`\n${r.messageComm}`);
-      } else if (r.contenuLibre) lines.push(`\n${r.contenuLibre}`);
-      lines.push(`\n_PACT — Secrétariat Général_`); return lines.join('\n');
+        const nbPres = Array.isArray(d.presentsIds) ? d.presentsIds.length : 0;
+        const tot = d.totalActifs || getMembresActifs().length;
+        const horaire = (d.heureDebut || d.heureFin) ? ` (${d.heureDebut || '?'}–${d.heureFin || '?'})` : '';
+        return `PACT — Compte rendu : ${r.titre}\n📅 ${dateFR}${horaire} • 📍 ${lieu}\n👥 Présents : ${nbPres}/${tot}${d.absentsExcuses ? ` • Excusés : ${d.absentsExcuses}` : ''}\n${d.decisions ? `✅ Décisions :\n${d.decisions}\n` : ''}${d.actions ? `📝 Actions :\n${d.actions}\n` : ''}${r.auteur ? `Rédigé par ${r.auteur}` : 'Le Secrétariat'}`;
+      }
+      if (r.type === "Rapport d'activité") {
+        return `PACT — Rapport d'activité : ${r.titre}\n📅 ${dateFR} • 📍 ${lieu}\n${d.objectif ? `🎯 Objectif : ${d.objectif}\n` : ''}${d.resultats ? `✅ Résultats : ${d.resultats}\n` : ''}${d.difficultes ? `⚠️ Difficultés : ${d.difficultes}\n` : ''}${d.budgetDepense ? `💰 Budget dépensé : ${d.budgetDepense}\n` : ''}${r.auteur ? `Rédigé par ${r.auteur}` : 'Le Secrétariat'}`;
+      }
+      if (r.type === 'Rapport de visite / mission') {
+        return `PACT — Rapport de visite / mission : ${r.titre}\n📅 ${dateFR} • 📍 ${d.lieuVisite || lieu}\n${d.personnesRencontrees ? `🤝 Personnes rencontrées : ${d.personnesRencontrees}\n` : ''}${d.constats ? `🔎 Constats : ${d.constats}\n` : ''}${d.recommandations ? `💡 Recommandations : ${d.recommandations}\n` : ''}${r.auteur ? `Rédigé par ${r.auteur}` : 'Le Secrétariat'}`;
+      }
+      if (r.type === 'Rapport financier') {
+        return `PACT — Rapport financier (${d.periode || dateFR})\n💰 Total dû : ${formaterMontantFR(d.sousTotal)} FCFA\n✅ Encaissé : ${formaterMontantFR(d.totalPaye)} FCFA\n⏳ Reste : ${formaterMontantFR(d.totalReste)} FCFA\n📊 Recouvrement : ${d.tauxRecouvrement}%\n${d.commentaireFin ? `Note : ${d.commentaireFin}\n` : ''}${r.auteur ? `Rédigé par ${r.auteur}` : 'La Trésorerie / Secrétariat'}`;
+      }
+      if (r.type === 'Communiqué / Annonce aux membres') {
+        const cible = d.destMode === 'selection' ? `${(d.destIds || []).length} membre(s) ciblé(s)` : 'Tous les membres actifs';
+        return `PACT — Communiqué : ${r.titre}\n📅 Date d'effet : ${formaterDateFR(d.dateEffet) || dateFR} • 👥 ${cible}\n\n${d.messageComm || ''}\n\n${r.auteur ? `— ${r.auteur}` : '— Le Secrétariat PACT'}`;
+      }
+      return `PACT — ${r.titre}\n📅 ${dateFR} • 📍 ${lieu}\n\n${d.contenuLibre || ''}\n\n${r.auteur ? `Rédigé par ${r.auteur}` : 'Le Secrétariat'}`;
     }
-    function genererMessageRapportForm() { const r = construireObjetRapportDepuisForm(); const msg = composerMessageRapport(r); document.getElementById('r-message-auto').value = msg; return msg; }
-    function copierMessageRapportForm() { const msg = document.getElementById('r-message-auto').value.trim() || genererMessageRapportForm(); if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {}); alert('✅ Message copié !'); }
-    function partagerWhatsAppMessageRapportForm() { if (!verifierConnexion('WhatsApp')) return; const msg = document.getElementById('r-message-auto').value.trim() || genererMessageRapportForm(); ajouterLog('WhatsApp (Rapport)', msg); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank'); }
+
+    function genererMessageRapportForm() {
+      const r = collecterRapportDepuisForm();
+      document.getElementById('r-message-auto').value = construireMessageAutomatique(r);
+    }
+
+    function copierMessageRapportForm() {
+      const txt = document.getElementById('r-message-auto').value.trim();
+      if (!txt) return alert('Générez d\'abord le message.');
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      alert('✅ Message copié !');
+    }
+
+    function partagerWhatsAppMessageRapportForm() {
+      const txt = document.getElementById('r-message-auto').value.trim();
+      if (!txt) return alert('Générez d\'abord le message.');
+      if (!verifierConnexion('WhatsApp')) return;
+      ajouterLog('WhatsApp (Rapport)', txt);
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+    }
+
     function enregistrerRapportForm() {
-      const titre = document.getElementById('r-titre').value.trim(); if (!titre) return alert('⚠️ Veuillez saisir un titre pour le rapport.');
-      const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null;
-      const obj = construireObjetRapportDepuisForm(existant); if (!obj.messageAuto) obj.messageAuto = composerMessageRapport(obj);
-      if (existant) RAPPORTS = RAPPORTS.map(x => x.id === existant.id ? obj : x); else RAPPORTS.unshift(obj);
-      sauvegarderRapports(); fermerFormulaireRapport(); afficherRapports(); alert('✅ Rapport enregistré !');
+      const r = collecterRapportDepuisForm();
+      if (!r.messageAuto) r.messageAuto = construireMessageAutomatique(r);
+      const idx = RAPPORTS.findIndex(x => x.id === r.id);
+      if (idx >= 0) RAPPORTS[idx] = r; else RAPPORTS.unshift(r);
+      sauvegarderRapports();
+      fermerFormulaireRapport();
+      afficherRapports();
+      alert(`✅ Rapport « ${r.titre} » enregistré !`);
     }
+
     function afficherRapports() {
-      const tbody = document.getElementById('rapports-list'); if (!tbody) return;
-      if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré pour l'instant.</td></tr>`; return; }
-      tbody.innerHTML = RAPPORTS.map(r => `<tr>
-        <td style="font-weight:800;">${escapeHTML(r.titre || 'Sans titre')}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date) || '—')}</td>
-        <td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></td>
-        <td><div class="table-actions">
-          <button type="button" class="btn-sec btn-sm" onclick="ouvrirRapportModal(${r.id})">👁️ Voir</button>
-          <button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️</button>
-          <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button>
-          <button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬</button>
-          <button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button>
-        </div></td></tr>`).join('');
+      const tbody = document.getElementById('rapports-list');
+      if (!tbody) return;
+      if (RAPPORTS.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré. Cliquez sur « ➕ Nouveau rapport ».</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = RAPPORTS.map(r => `
+        <tr>
+          <td style="font-weight:800;">${escapeHTML(r.titre)}</td>
+          <td>${escapeHTML(r.type)}</td>
+          <td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date))}</td>
+          <td>${escapeHTML(r.auteur || '—')}</td>
+          <td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></td>
+          <td><div class="table-actions">
+            <button type="button" class="btn-sec btn-sm" onclick="voirRapport(${r.id})">👁️ Voir</button>
+            <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button>
+            <button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️</button>
+            <button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id}, this)">🗑️</button>
+          </div></td>
+        </tr>`).join('');
     }
-    function supprimerRapport(id) { if (!confirm('Supprimer ce rapport ?')) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
-    function ouvrirRapportModal(id) {
+
+    async function supprimerRapport(id, btnEl = null) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), presents = actifs.filter(m => setP.has(Number(m.id)));
-      const snap = r.statut === 'Validé' && r.financeSnapshot ? r.financeSnapshot : calculerTotauxDocument();
-      const totalEffectif = r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number' ? r.totalActifsSnapshot : actifs.length;
-      const photosHTML = Array.isArray(r.photos) && r.photos.length > 0 ? `<div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div>` : '';
-      let detailsHTML = '';
+      if (BUSY_DELETES.has(`rapport:${id}`)) return;
+      if (!confirm(`Supprimer le rapport "${r.titre}" ?`)) return;
+      BUSY_DELETES.add(`rapport:${id}`);
+      if (btnEl) btnEl.disabled = true;
+      try {
+        RAPPORTS = RAPPORTS.filter(x => x.id !== id);
+        sauvegarderRapports();
+        afficherRapports();
+        afficherToast(`Rapport "${r.titre}" supprimé.`, { duration: 2500 });
+      } finally {
+        BUSY_DELETES.delete(`rapport:${id}`);
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function fermerModalRapport() { document.getElementById('rapport-modal').style.display = 'none'; }
+
+    function voirRapport(id) {
+      const r = RAPPORTS.find(x => x.id === id); if (!r) return;
+      const d = r.details || {}, dateFR = formaterDateFR(r.date);
+      let sections = '';
+      const addSec = (lbl, val) => { if (val) sections += `<div class="rapport-view-section"><strong>${escapeHTML(lbl)}</strong><div style="white-space:pre-line;font-size:0.84rem;">${escapeHTML(val)}</div></div>`; };
+
       if (r.type === 'Rapport de réunion') {
-        detailsHTML = `
-          ${(r.heureDebut || r.heureFin || r.presidentSeance || r.rapporteur) ? `<div class="rapport-view-section"><strong>Séance</strong>${(r.heureDebut || r.heureFin) ? `Horaire : ${escapeHTML(r.heureDebut || '?')} - ${escapeHTML(r.heureFin || '?')}<br>` : ''}${r.presidentSeance ? `Président de séance : ${escapeHTML(r.presidentSeance)}<br>` : ''}${r.rapporteur ? `Rapporteur : ${escapeHTML(r.rapporteur)}` : ''}</div>` : ''}
-          ${r.odj ? `<div class="rapport-view-section"><strong>Ordre du jour</strong>${escapeHTML(r.odj).replace(/\n/g, '<br>')}</div>` : ''}
-          <div class="rapport-view-section"><strong>Présents (${presents.length}/${totalEffectif})</strong>${presents.map(m => `${escapeHTML(nomCompletMembre(m))} — ${escapeHTML(m.role || 'Membre')}`).join('<br>') || 'Aucun'}</div>
-          ${r.absentsExcuses ? `<div class="rapport-view-section"><strong>Absents excusés</strong>${escapeHTML(r.absentsExcuses)}</div>` : ''}
-          ${r.pointsDiscutes ? `<div class="rapport-view-section"><strong>Points discutés</strong>${escapeHTML(r.pointsDiscutes).replace(/\n/g, '<br>')}</div>` : ''}
-          ${r.decisions ? `<div class="rapport-view-section"><strong>Décisions prises</strong>${escapeHTML(r.decisions).replace(/\n/g, '<br>')}</div>` : ''}
-          ${r.actions ? `<div class="rapport-view-section"><strong>Actions à faire</strong>${escapeHTML(r.actions).replace(/\n/g, '<br>')}</div>` : ''}`;
+        const actifs = getMembresActifs();
+        const nomsPres = Array.isArray(d.presentsIds) ? d.presentsIds.map(pid => { const m = MEMBRES.find(x => x.id === pid); return m ? `${m.nom} ${m.prenoms}` : ''; }).filter(Boolean) : [];
+        addSec('Horaire', (d.heureDebut || d.heureFin) ? `${d.heureDebut || '?'} — ${d.heureFin || '?'}` : '');
+        addSec('Président de séance', d.president);
+        addSec('Rapporteur', d.rapporteur);
+        addSec('Ordre du jour', d.odj);
+        addSec(`Participants présents (${nomsPres.length} sur ${d.totalActifs || actifs.length})`, nomsPres.join(', '));
+        addSec('Absents excusés', d.absentsExcuses);
+        addSec('Points discutés', d.pointsDiscutes);
+        addSec('Décisions prises', d.decisions);
+        addSec('Actions à faire', d.actions);
       } else if (r.type === "Rapport d'activité") {
-        detailsHTML = `${r.objectif ? `<div class="rapport-view-section"><strong>Objectif</strong>${escapeHTML(r.objectif)}</div>` : ''}${r.deroulement ? `<div class="rapport-view-section"><strong>Déroulement</strong>${escapeHTML(r.deroulement).replace(/\n/g, '<br>')}</div>` : ''}${r.participantsAct ? `<div class="rapport-view-section"><strong>Participants</strong>${escapeHTML(r.participantsAct)}</div>` : ''}${r.budgetDepense ? `<div class="rapport-view-section"><strong>Budget dépensé</strong>${escapeHTML(r.budgetDepense)}</div>` : ''}${r.resultats ? `<div class="rapport-view-section"><strong>Résultats obtenus</strong>${escapeHTML(r.resultats).replace(/\n/g, '<br>')}</div>` : ''}${r.difficultes ? `<div class="rapport-view-section"><strong>Difficultés</strong>${escapeHTML(r.difficultes).replace(/\n/g, '<br>')}</div>` : ''}${photosHTML ? `<div class="rapport-view-section"><strong>Photos jointes</strong>${photosHTML}</div>` : ''}`;
+        addSec('Objectif', d.objectif); addSec('Déroulement', d.deroulement); addSec('Participants', d.participants);
+        addSec('Résultats obtenus', d.resultats); addSec('Difficultés', d.difficultes); addSec('Budget dépensé', d.budgetDepense);
+        if (Array.isArray(d.photos) && d.photos.length > 0) sections += `<div class="rapport-view-section"><strong>Photos</strong><div class="rapport-photos-grid">${d.photos.map(s => `<img src="${s}" />`).join('')}</div></div>`;
       } else if (r.type === 'Rapport de visite / mission') {
-        detailsHTML = `${r.lieuVisite ? `<div class="rapport-view-section"><strong>Lieu visité</strong>${escapeHTML(r.lieuVisite)}</div>` : ''}${r.personnesRencontrees ? `<div class="rapport-view-section"><strong>Personnes rencontrées</strong>${escapeHTML(r.personnesRencontrees)}</div>` : ''}${r.constats ? `<div class="rapport-view-section"><strong>Constats</strong>${escapeHTML(r.constats).replace(/\n/g, '<br>')}</div>` : ''}${r.recommandations ? `<div class="rapport-view-section"><strong>Recommandations</strong>${escapeHTML(r.recommandations).replace(/\n/g, '<br>')}</div>` : ''}`;
+        addSec('Lieu visité', d.lieuVisite); addSec('Personnes rencontrées', d.personnesRencontrees); addSec('Constats', d.constats); addSec('Recommandations', d.recommandations);
       } else if (r.type === 'Rapport financier') {
-        detailsHTML = `${r.periode ? `<div class="rapport-view-section"><strong>Période</strong>${escapeHTML(r.periode)}</div>` : ''}<div class="fin-kpi-grid"><div class="fin-kpi"><div class="lbl">Total dû</div><div class="val">${formaterMontantFR(snap.sousTotal)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Total encaissé</div><div class="val">${formaterMontantFR(snap.totalPaye)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Total restant</div><div class="val">${formaterMontantFR(snap.totalReste)} FCFA</div></div><div class="fin-kpi"><div class="lbl">Taux de recouvrement</div><div class="val">${snap.tauxRecouvrement}%</div></div></div>${r.commentaireFin ? `<div class="rapport-view-section"><strong>Commentaire</strong>${escapeHTML(r.commentaireFin).replace(/\n/g, '<br>')}</div>` : ''}`;
+        addSec('Période', d.periode);
+        addSec('Synthèse financière', `Total dû : ${formaterMontantFR(d.sousTotal)} FCFA\nTotal encaissé : ${formaterMontantFR(d.totalPaye)} FCFA\nReste à recouvrer : ${formaterMontantFR(d.totalReste)} FCFA\nTaux de recouvrement : ${d.tauxRecouvrement}%`);
+        addSec('Commentaire libre', d.commentaireFin);
       } else if (r.type === 'Communiqué / Annonce aux membres') {
-        detailsHTML = `${r.dateEffet ? `<div class="rapport-view-section"><strong>Date d'effet</strong>${escapeHTML(formaterDateFR(r.dateEffet))}</div>` : ''}${r.messageComm ? `<div class="rapport-view-section"><strong>Message</strong>${escapeHTML(r.messageComm).replace(/\n/g, '<br>')}</div>` : ''}`;
-      } else if (r.contenuLibre) detailsHTML = `<div class="rapport-view-section"><strong>Contenu</strong>${escapeHTML(r.contenuLibre).replace(/\n/g, '<br>')}</div>`;
+        addSec('Date d\'effet', formaterDateFR(d.dateEffet));
+        addSec('Destinataires', d.destMode === 'selection' ? `${(d.destIds || []).length} membre(s)` : 'Tous les membres actifs');
+        addSec('Message', d.messageComm);
+      } else { addSec('Contenu', d.contenuLibre); }
+
       document.getElementById('rapport-modal-content').innerHTML = `
         <h2 style="color:var(--green-dark);font-size:1.15rem;margin-bottom:4px;">${escapeHTML(r.titre)}</h2>
-        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;">${escapeHTML(r.type)} • ${escapeHTML(formaterDateFR(r.date) || '—')} • ${escapeHTML(r.lieu || 'Lieu non précisé')} • Rédigé par : ${escapeHTML(r.auteurNom || '—')} • <span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></div>
-        ${detailsHTML}
-        <div class="rapport-view-section"><strong>Message automatisé</strong><div style="white-space:pre-line;font-size:0.82rem;">${escapeHTML(r.messageAuto || composerMessageRapport(r))}</div></div>
-        <div class="row" style="margin-top:10px;">
-          <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 Export PDF</button>
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">${escapeHTML(r.type)} • 📅 ${escapeHTML(dateFR)}${r.lieu ? ' • 📍 ' + escapeHTML(r.lieu) : ''}${r.auteur ? ' • ✍️ ' + escapeHTML(r.auteur) : ''} • <span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut)}</span></div>
+        ${sections}
+        <div class="row" style="margin-top:12px;">
+          <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 Exporter en PDF</button>
           <button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬 Partager WhatsApp</button>
         </div>`;
       document.getElementById('rapport-modal').style.display = 'flex';
     }
-    function fermerModalRapport() { document.getElementById('rapport-modal').style.display = 'none'; }
-    function partagerRapportWhatsApp(id) { if (!verifierConnexion('WhatsApp')) return; const r = RAPPORTS.find(x => x.id === id); if (!r) return; const msg = r.messageAuto || composerMessageRapport(r); ajouterLog('WhatsApp (Rapport)', msg); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank'); }
 
-    function parserListeLignes(rawText) {
-      return String(rawText || '')
-        .split(/\r?\n/)
-        .map(line => line.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim())
-        .filter(Boolean);
-    }
-
-    function parserActionsTableau(rawText) {
-      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      return lines.map(line => {
-        const parts = line.split('|').map(p => p.trim());
-        if (parts.length >= 3) {
-          return { action: parts[0] || '—', responsable: parts[1] || '—', delai: parts.slice(2).join(' | ') || '—' };
-        }
-        if (parts.length === 2) {
-          return { action: parts[0] || '—', responsable: parts[1] || '—', delai: '—' };
-        }
-        return { action: line, responsable: '—', delai: '—' };
-      });
-    }
-
-    function construireTableauMembres2Col(membresList) {
-      if (!Array.isArray(membresList) || membresList.length === 0) {
-        return `<p class="sec-body" style="margin:4px 0 10px;">Aucun</p>`;
-      }
-      const rows = membresList.map(m =>
-        `<tr><td>${escapeHTML(m.nomComplet)}</td><td>${escapeHTML(m.role || 'Membre')}</td></tr>`
-      ).join('');
-      return `<table><thead><tr><th>Nom complet</th><th>Fonction</th></tr></thead><tbody>${rows}</tbody></table>`;
+    function partagerRapportWhatsApp(id) {
+      const r = RAPPORTS.find(x => x.id === id); if (!r) return;
+      if (!verifierConnexion('WhatsApp')) return;
+      const msg = r.messageAuto || construireMessageAutomatique(r);
+      ajouterLog('WhatsApp (Rapport)', msg);
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     function exporterRapportPDF(id) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const format = obtenirFormatExport(), pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
-      const dateJour = new Date().toLocaleDateString('fr-FR'), dateFR = formaterDateFR(r.date) || dateJour;
-      const docCode = r.codeDoc || ('DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(r.id).slice(-4));
-      const actifs = getMembresActifs();
-      const setP = new Set((r.presentsIds || []).map(Number));
-
+      const d = r.details || {}, format = obtenirFormatExport(), dateFR = formaterDateFR(r.date) || new Date().toLocaleDateString('fr-FR');
+      const numDoc = 'DOC-' + String(r.date || new Date().toISOString().slice(0, 10)).replace(/-/g, '') + '-' + String(r.id).slice(-4);
+      const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
       let bodyHTML = '';
+      const addBox = (t, c) => { if (c) bodyHTML += `<div class="sec-box"><div class="sec-title">${escapeHTML(t)}</div><div class="sec-body">${escapeHTML(c)}</div></div>`; };
+
       if (r.type === 'Rapport de réunion') {
-        const presentsList = actifs
-          .filter(m => setP.has(Number(m.id)))
-          .map(m => ({ nomComplet: nomCompletMembre(m), role: m.role || 'Membre' }));
-
-        const excusesTokens = String(r.absentsExcuses || '')
-          .split(/\r?\n|,|;/)
-          .map(s => s.trim())
-          .filter(Boolean)
-          .filter(s => s.toLowerCase() !== 'aucun');
-
-        const excusesList = [];
-        const excusesUnmatched = [];
-        excusesTokens.forEach(tok => {
-          const low = tok.toLowerCase();
-          const match = actifs.find(m => {
-            const full = nomCompletMembre(m).toLowerCase();
-            return full === low || full.includes(low) || low.includes((m.nom || '').toLowerCase());
-          });
-          if (match && !setP.has(Number(match.id))) {
-            excusesList.push({ nomComplet: nomCompletMembre(match), role: match.role || 'Membre' });
-          } else if (!match) {
-            excusesUnmatched.push({ nomComplet: tok, role: 'Excusé' });
-          }
-        });
-
-        const excuseIds = new Set(
-          actifs
-            .filter(m => excusesTokens.some(tok => {
-              const low = tok.toLowerCase();
-              const full = nomCompletMembre(m).toLowerCase();
-              return full === low || full.includes(low) || (m.nom && low.includes(m.nom.toLowerCase()));
-            }))
-            .map(m => Number(m.id))
-        );
-
-        const absentsNonExcusesList = actifs
-          .filter(m => !setP.has(Number(m.id)) && !excuseIds.has(Number(m.id)))
-          .map(m => ({ nomComplet: nomCompletMembre(m), role: m.role || 'Membre' }));
-
-        const totalActifs = (r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number')
-          ? r.totalActifsSnapshot
-          : actifs.length;
-
-        const totalExcuses = excusesList.length + excusesUnmatched.length;
-        const sommeCompteurs = presentsList.length + totalExcuses + absentsNonExcusesList.length;
-
-        if (sommeCompteurs !== totalActifs) {
-          alert(`❌ Génération PDF bloquée : incohérence des présences.\nPrésents (${presentsList.length}) + Absents excusés (${totalExcuses}) + Absents non excusés (${absentsNonExcusesList.length}) = ${sommeCompteurs} ≠ Effectif actif (${totalActifs}).`);
-          return;
-        }
-
-        const excusesTableRows = [...excusesList, ...excusesUnmatched];
-        const horaireText = (r.heureDebut || r.heureFin) ? `${r.heureDebut || '—'} - ${r.heureFin || '—'}` : '—';
-
-        bodyHTML = `
-          <h3>Informations de séance</h3>
-          <table>
-            <tbody>
-              <tr><th style="width:32%;">Date</th><td>${escapeHTML(dateFR)}</td></tr>
-              <tr><th>Lieu</th><td>${escapeHTML(r.lieu || '—')}</td></tr>
-              <tr><th>Horaire début-fin</th><td>${escapeHTML(horaireText)}</td></tr>
-              <tr><th>Président de séance</th><td>${escapeHTML(r.presidentSeance || '—')}</td></tr>
-              <tr><th>Rapporteur</th><td>${escapeHTML(r.rapporteur || r.auteurNom || '—')}</td></tr>
-              <tr><th>Statut</th><td>${escapeHTML(r.statut || 'Brouillon')}</td></tr>
-            </tbody>
-          </table>
-
-          <h3>Présences (Effectif actif : ${totalActifs})</h3>
-          <h4>Présents (${presentsList.length})</h4>
-          ${construireTableauMembres2Col(presentsList)}
-
-          <h4>Absents excusés (${totalExcuses})</h4>
-          ${construireTableauMembres2Col(excusesTableRows)}
-
-          <h4>Absents non excusés (${absentsNonExcusesList.length})</h4>
-          ${construireTableauMembres2Col(absentsNonExcusesList)}
-
-          ${r.odj ? `<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>` : ''}
-
-          <h3>Points discutés</h3>
-          ${(() => {
-            const pts = parserListeLignes(r.pointsDiscutes);
-            return pts.length ? `<ol class="pdf-list">${pts.map(p => `<li>${escapeHTML(p)}</li>`).join('')}</ol>` : `<p class="sec-body" style="margin:4px 0 10px;">Aucun</p>`;
-          })()}
-
-          <h3>Décisions prises</h3>
-          ${(() => {
-            const decs = parserListeLignes(r.decisions);
-            return decs.length ? `<ol class="pdf-list">${decs.map(d => `<li>${escapeHTML(d)}</li>`).join('')}</ol>` : `<p class="sec-body" style="margin:4px 0 10px;">Aucune</p>`;
-          })()}
-
-          <h3>Actions à faire</h3>
-          ${(() => {
-            const acts = parserActionsTableau(r.actions);
-            if (!acts.length) return `<p class="sec-body" style="margin:4px 0 10px;">Aucune</p>`;
-            return `<table><thead><tr><th>Action</th><th>Responsable</th><th>Délai</th></tr></thead><tbody>${acts.map(a => `<tr><td>${escapeHTML(a.action)}</td><td>${escapeHTML(a.responsable)}</td><td>${escapeHTML(a.delai)}</td></tr>`).join('')}</tbody></table>`;
-          })()}`;
+        const actifs = getMembresActifs();
+        const membresPres = Array.isArray(d.presentsIds) ? d.presentsIds.map(pid => MEMBRES.find(x => x.id === pid)).filter(Boolean) : [];
+        addBox('Informations de séance', `Horaire : ${d.heureDebut || '—'} à ${d.heureFin || '—'}\nPrésident de séance : ${d.president || '—'}\nRapporteur : ${d.rapporteur || '—'}\nAbsents excusés : ${d.absentsExcuses || 'Aucun'}`);
+        addBox('Ordre du jour', d.odj);
+        const listHTML = membresPres.length > 0
+          ? `<ol class="pdf-list">${membresPres.map(m => `<li>${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}${m.role ? ' — ' + escapeHTML(m.role) : ''}</li>`).join('')}</ol>`
+          : `<div class="sec-body">Aucun participant coché.</div>`;
+        bodyHTML += `<div class="sec-box"><div class="sec-title">Participants présents (${membresPres.length} sur ${d.totalActifs || actifs.length})</div>${listHTML}</div>`;
+        addBox('Points discutés', d.pointsDiscutes);
+        addBox('Décisions prises', d.decisions);
+        addBox('Actions à faire (Action | Responsable | Délai)', d.actions);
       } else if (r.type === "Rapport d'activité") {
-        const photosHTML = Array.isArray(r.photos) && r.photos.length > 0 ? `<div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div>` : '';
-        bodyHTML = `${r.objectif ? `<div class="sec-box"><div class="sec-title">Objectif</div><div class="sec-body">${escapeHTML(r.objectif)}</div></div>` : ''}${r.deroulement ? `<div class="sec-box"><div class="sec-title">Déroulement</div><div class="sec-body">${escapeHTML(r.deroulement)}</div></div>` : ''}${r.participantsAct ? `<div class="sec-box"><div class="sec-title">Participants</div><div class="sec-body">${escapeHTML(r.participantsAct)}</div></div>` : ''}${r.budgetDepense ? `<div class="sec-box"><div class="sec-title">Budget dépensé</div><div class="sec-body">${escapeHTML(r.budgetDepense)}</div></div>` : ''}${r.resultats ? `<div class="sec-box"><div class="sec-title">Résultats obtenus</div><div class="sec-body">${escapeHTML(r.resultats)}</div></div>` : ''}${r.difficultes ? `<div class="sec-box"><div class="sec-title">Difficultés</div><div class="sec-body">${escapeHTML(r.difficultes)}</div></div>` : ''}${photosHTML ? `<div class="sec-box"><div class="sec-title">Photos jointes</div>${photosHTML}</div>` : ''}`;
+        addBox('Objectif', d.objectif); addBox('Déroulement', d.deroulement); addBox('Participants', d.participants);
+        addBox('Résultats obtenus', d.resultats); addBox('Difficultés', d.difficultes); addBox('Budget dépensé', d.budgetDepense);
+        if (Array.isArray(d.photos) && d.photos.length > 0) bodyHTML += `<div class="sec-box"><div class="sec-title">Photos de l'activité</div><div class="rapport-photos-grid">${d.photos.map(s => `<img src="${s}" />`).join('')}</div></div>`;
       } else if (r.type === 'Rapport de visite / mission') {
-        bodyHTML = `${r.lieuVisite ? `<div class="sec-box"><div class="sec-title">Lieu visité</div><div class="sec-body">${escapeHTML(r.lieuVisite)}</div></div>` : ''}${r.personnesRencontrees ? `<div class="sec-box"><div class="sec-title">Personnes rencontrées</div><div class="sec-body">${escapeHTML(r.personnesRencontrees)}</div></div>` : ''}${r.constats ? `<div class="sec-box"><div class="sec-title">Constats</div><div class="sec-body">${escapeHTML(r.constats)}</div></div>` : ''}${r.recommandations ? `<div class="sec-box"><div class="sec-title">Recommandations</div><div class="sec-body">${escapeHTML(r.recommandations)}</div></div>` : ''}`;
+        addBox('Lieu visité', d.lieuVisite); addBox('Personnes rencontrées', d.personnesRencontrees); addBox('Constats', d.constats); addBox('Recommandations', d.recommandations);
       } else if (r.type === 'Rapport financier') {
-        const snap = r.statut === 'Validé' && r.financeSnapshot ? r.financeSnapshot : calculerTotauxDocument();
-        bodyHTML = `${r.periode ? `<div class="sec-box"><div class="sec-title">Période</div><div class="sec-body">${escapeHTML(r.periode)}</div></div>` : ''}<div class="totals-box" style="margin-left:0;width:100%;"><div class="tot-row"><span>Total dû</span><span>${formaterMontantFR(snap.sousTotal)} FCFA</span></div><div class="tot-row"><span>Total encaissé</span><span>${formaterMontantFR(snap.totalPaye)} FCFA</span></div><div class="tot-row"><span>Total restant</span><span>${formaterMontantFR(snap.totalReste)} FCFA</span></div><div class="tot-row tot-final"><span>Taux de recouvrement</span><span>${snap.tauxRecouvrement}%</span></div></div>${r.commentaireFin ? `<div class="sec-box" style="margin-top:10px;"><div class="sec-title">Commentaire</div><div class="sec-body">${escapeHTML(r.commentaireFin)}</div></div>` : ''}`;
+        addBox('Période', d.periode);
+        bodyHTML += `<div class="totals-box" style="margin-left:0;width:100%;max-width:420px;">
+          <div class="tot-row"><span>Total dû</span><span>${formaterMontantFR(d.sousTotal)} FCFA</span></div>
+          <div class="tot-row"><span>Total encaissé</span><span>${formaterMontantFR(d.totalPaye)} FCFA</span></div>
+          <div class="tot-row"><span>Reste à recouvrer</span><span>${formaterMontantFR(d.totalReste)} FCFA</span></div>
+          <div class="tot-row tot-final"><span>Taux de recouvrement</span><span>${d.tauxRecouvrement}%</span></div>
+        </div><div style="height:10px;"></div>`;
+        addBox('Commentaire', d.commentaireFin);
       } else if (r.type === 'Communiqué / Annonce aux membres') {
-        bodyHTML = `${r.dateEffet ? `<div class="sec-box"><div class="sec-title">Date d'effet</div><div class="sec-body">${escapeHTML(formaterDateFR(r.dateEffet))}</div></div>` : ''}${r.messageComm ? `<div class="sec-box"><div class="sec-title">Communiqué</div><div class="sec-body">${escapeHTML(r.messageComm)}</div></div>` : ''}`;
-      } else if (r.contenuLibre) bodyHTML = `<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(r.contenuLibre)}</div></div>`;
+        addBox('Date d\'effet', formaterDateFR(d.dateEffet));
+        addBox('Destinataires', d.destMode === 'selection' ? `${(d.destIds || []).length} membre(s)` : 'Tous les membres actifs');
+        addBox('Message', d.messageComm);
+      } else { addBox('Contenu', d.contenuLibre); }
 
-      const win = window.open('', '_blank');
-      if (!win) return alert('Autorisez les fenêtres pop-up pour exporter le rapport PDF.');
-      win.document.write(construirePagePDFCommune({
-        title: `${(r.titre || 'rapport').replace(/[^\w\-]+/g, '_')}_${docCode}.pdf`, pageSizeCSS, dateJour, docCode,
-        metaRight: `<strong>N° : ${escapeHTML(docCode)}</strong><br>Date : ${escapeHTML(dateFR)}<br>Statut : ${escapeHTML(r.statut || 'Brouillon')}`,
-        subtitle: `${r.type} • ${r.lieu || 'PACT-SECRET'} • Rédigé par : ${r.auteurNom || '—'}`,
-        heading: r.titre || r.type, bodyHTML,
-        footerLeft: `PACT-SECRET • ${docCode} • Imprimé le ${dateJour}`
-      }));
-      win.document.close();
+      const html = construirePagePDFCommune({
+        title: `${r.type} - ${r.titre}`, pageSizeCSS, dateJour: dateFR, docCode: numDoc,
+        metaRight: `<strong>N° : ${numDoc}</strong><br>Date : ${dateFR}<br>Statut : ${escapeHTML(r.statut || 'Brouillon')}`,
+        subtitle: `Plate-forme d'Actions Citoyennes du Tchologo • ${r.type}`,
+        heading: r.titre,
+        bodyHTML: `<div style="font-size:9.2pt;color:#475569;margin-bottom:8px;"><strong>Lieu :</strong> ${escapeHTML(r.lieu || '—')} &nbsp;•&nbsp; <strong>Rédigé par :</strong> ${escapeHTML(r.auteur || '—')}</div>` + bodyHTML,
+        printButtonLabel: `🖨️ Imprimer / Enregistrer en PDF (${format})`
+      });
+      const printWin = window.open('', '_blank');
+      if (!printWin) return alert('Autorisez les fenêtres pop-up pour afficher le rapport PDF.');
+      printWin.document.write(html);
+      printWin.document.close();
     }
 
-    (function init() {
-      majStatutReseau(); majBoutonInstaller(); initPinCheck(); chargerTypeExport(); chargerFormatExport();
-      document.getElementById('pres-date').value = new Date().toISOString().slice(0, 10);
-      restaurerBrouillonForm(); restaurerBrouillonDiffusion(); initSignaturePad();
-      assurerPeriodeCotisationParDefaut();
-      majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
-      verifierRappelBackup();
-      restaurerDepuisIDBSiBesoin();
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').then(reg => {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then((reg) => {
           if (reg.waiting) { waitingWorker = reg.waiting; document.getElementById('update-banner').style.display = 'block'; }
-          reg.addEventListener('updatefound', () => {
-            const nw = reg.installing;
-            nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = nw; document.getElementById('update-banner').style.display = 'block'; } });
-          });
+          reg.addEventListener('updatefound', () => { const nw = reg.installing; if (!nw) return; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = nw; document.getElementById('update-banner').style.display = 'block'; } }); });
         }).catch(() => {});
-        navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
-      }
-    })();
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (!refreshing) { refreshing = true; window.location.reload(); } });
+      });
+    }
+
+    window.addEventListener('beforeunload', () => stopperTracksCamera());
+    initPinCheck(); majStatutReseau(); majBoutonInstaller(); chargerTypeExport(); chargerFormatExport();
+    initSignaturePad(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+    majStats(); afficherMembres(); afficherLogs(); afficherRapports(); assurerPeriodeCotisationParDefaut(); afficherCotisations(); initSec4RegistryUI();
+    verifierRappelBackup();
+    restaurerDepuisIDBSiBesoin();
   </script>
 </body>
 </html>
