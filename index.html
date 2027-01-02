@@ -751,7 +751,6 @@
         </table>
       </div>
 
-      <!-- SECTION 4 : REGISTRE DU SECRÉTARIAT + REÇUS + BILAN GLOBAL MENSUEL -->
       <div class="form-section-box" id="sec4-registry-box" style="margin-top:16px;">
         <div class="form-section-title">
           <span>4. REGISTRE DU SECRÉTARIAT — REÇUS &amp; BILAN GLOBAL MENSUEL</span>
@@ -990,6 +989,14 @@
                 <label class="field-label" for="r-heure-fin">Heure de fin</label>
                 <input type="time" id="r-heure-fin" />
               </div>
+              <div>
+                <label class="field-label" for="r-president">Président de séance</label>
+                <input type="text" id="r-president" placeholder="Nom du président de séance" />
+              </div>
+              <div>
+                <label class="field-label" for="r-rapporteur">Rapporteur</label>
+                <input type="text" id="r-rapporteur" placeholder="Nom du rapporteur" />
+              </div>
             </div>
             <div style="margin-bottom:9px;">
               <label class="field-label" for="r-odj">Ordre du jour</label>
@@ -1012,8 +1019,8 @@
               <textarea id="r-decisions" rows="3" placeholder="Une décision par ligne..."></textarea>
             </div>
             <div>
-              <label class="field-label" for="r-actions">Actions à faire (avec responsable et délai)</label>
-              <textarea id="r-actions" rows="2" placeholder="ex: Préparer le budget — Trésorier — 10/01/2027"></textarea>
+              <label class="field-label" for="r-actions">Actions à faire (Action | Responsable | Délai)</label>
+              <textarea id="r-actions" rows="2" placeholder="ex: Préparer le budget | Trésorier | 10/01/2027"></textarea>
             </div>
           </div>
 
@@ -1992,12 +1999,19 @@
     }
 
     function construirePagePDFCommune(opts) {
-      const { title, pageSizeCSS = 'A4 portrait', dateJour, metaRight, subtitle, heading, bodyHTML, printButtonLabel = '🖨️ Imprimer / Enregistrer en PDF', autoPrintDelay = 350, signaturesHTML = null } = opts;
+      const { title, pageSizeCSS = 'A4 portrait', dateJour, docCode = '', metaRight, subtitle, heading, bodyHTML, printButtonLabel = '🖨️ Imprimer / Enregistrer en PDF', autoPrintDelay = 350, signaturesHTML = null, footerLeft = '', footerRight = '' } = opts;
       const sigBlock = signaturesHTML || `
         <div class="visas">
           <div class="visa-box"><strong>Le Secrétaire Général</strong><br><br><br>Nom, signature &amp; cachet</div>
           <div class="visa-box"><strong>Le Coordinateur Général</strong><br><br><br>Nom, signature &amp; cachet</div>
         </div>`;
+      const fLeft = footerLeft || `PACT-SECRET • Édité le ${dateJour}`;
+      const fRight = footerRight || `"Page " counter(page) " sur " counter(pages)`;
+      const logoImgTag = (() => {
+        const headerLogo = document.querySelector('header .logo-box img');
+        const src = (headerLogo && headerLogo.getAttribute('src')) ? headerLogo.getAttribute('src') : 'Logo_pact.jpg';
+        return `<img class="head-logo" src="${escapeHTML(src)}" alt="PACT-SECRET" onerror="this.style.display='none'" />`;
+      })();
       return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -2007,23 +2021,27 @@
     @page {
       size: ${pageSizeCSS};
       margin: 15mm;
-      @bottom-left { content: "PACT-SECRET • Édité le ${dateJour}"; font-size: 9pt; color: #475569; }
-      @bottom-right { content: "Page " counter(page) " sur " counter(pages); font-size: 9pt; color: #475569; }
+      @bottom-left { content: "${escapeHTML(fLeft)}"; font-size: 8.5pt; color: #475569; }
+      @bottom-right { content: ${fRight.startsWith('"') ? fRight : `"${escapeHTML(fRight)}"`}; font-size: 8.5pt; color: #475569; }
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { color: #0f172a; margin: 0; padding: 0; font-size: 11pt; line-height: 1.15; text-align: justify; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #14532D; padding-bottom: 8px; margin-bottom: 14px; }
-    .head-brand { display: flex; align-items: center; gap: 10px; }
-    .head-logo { width: 44px; height: 44px; object-fit: contain; border-radius: 6px; border: 1px solid #14532D; }
-    .head h1 { margin: 0; font-size: 16pt; color: #14532D; }
-    .head p { margin: 3px 0 0; font-size: 10pt; color: #475569; }
-    h2 { font-size: 12pt; color: #14532D; margin: 14px 0 6px; page-break-after: avoid; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9pt; }
+    body { color: #0f172a; margin: 0; padding: 0; font-size: 10.5pt; line-height: 1.25; text-align: justify; }
+    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 2px solid #14532D; padding-bottom: 8px; margin-bottom: 12px; }
+    .head-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .head-logo { width: 44px; height: 44px; object-fit: contain; border-radius: 6px; border: 1px solid #14532D; flex-shrink: 0; }
+    .head h1 { margin: 0; font-size: 15pt; color: #14532D; }
+    .head p { margin: 2px 0 0; font-size: 9.5pt; color: #475569; overflow-wrap: anywhere; }
+    .head-meta { text-align: right; font-size: 9.2pt; line-height: 1.45; max-width: 48%; overflow-wrap: anywhere; flex-shrink: 0; }
+    h2 { font-size: 12pt; color: #14532D; margin: 10px 0 8px; page-break-after: avoid; overflow-wrap: anywhere; }
+    h3 { font-size: 10.5pt; color: #14532D; margin: 12px 0 5px; page-break-after: avoid; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 10px; font-size: 9pt; }
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; break-inside: avoid; }
-    th { background: #14532D; color: #ffffff; padding: 7px 6px; text-align: left; border: 1px solid #14532D; }
-    td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; }
+    th { background: #14532D; color: #ffffff; padding: 6px 7px; text-align: left; border: 1px solid #14532D; }
+    td { border: 1px solid #cbd5e1; padding: 5px 7px; vertical-align: top; overflow-wrap: anywhere; text-align: left; }
     tbody tr:nth-child(even) td { background: #f4f9f6; }
+    ol.pdf-list { margin: 4px 0 10px 20px; padding: 0; font-size: 9.5pt; line-height: 1.45; text-align: left; }
+    ol.pdf-list li { margin-bottom: 3px; overflow-wrap: anywhere; }
     .pdf-photo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 1.5px solid #14532D; display: block; }
     .total-membres { margin-top: 12px; font-weight: 800; font-size: 11pt; color: #14532D; page-break-inside: avoid; }
     .totals-box { width: 340px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
@@ -2032,26 +2050,28 @@
     .tot-pending { border-top: 1px dashed #d97706; margin-top: 5px; padding-top: 5px; font-weight: 700; font-size: 9.8pt; color: #92400E; }
     .lettres { margin-top: 12px; font-size: 10pt; font-style: italic; page-break-inside: avoid; text-align: left; }
     .sec-box { border: 1px solid #cbd5e1; border-left: 4px solid #14532D; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; page-break-inside: avoid; text-align: left; }
-    .sec-title { font-weight: 800; color: #14532D; font-size: 10.5pt; margin-bottom: 4px; }
-    .sec-body { font-size: 10pt; line-height: 1.35; white-space: pre-line; }
-    .visas { display: flex; justify-content: space-between; margin-top: 28px; page-break-inside: avoid; font-size: 10pt; }
-    .visa-box { width: 44%; text-align: center; border-top: 1px solid #64748b; padding-top: 6px; }
+    .sec-title { font-weight: 800; color: #14532D; font-size: 10pt; margin-bottom: 4px; }
+    .sec-body { font-size: 9.5pt; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+    .rapport-photos-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .rapport-photos-grid img { width: 108px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; }
+    .visas { display: flex; justify-content: space-between; margin-top: 26px; page-break-inside: avoid; break-inside: avoid; font-size: 9.5pt; }
+    .visa-box { width: 45%; text-align: center; border-top: 1px solid #64748b; padding-top: 6px; }
     .no-print { text-align: right; margin-bottom: 10px; }
     .no-print button { background: #14532D; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
-    @media print { .no-print { display: none; } }
+    @media print { .no-print, .no-print * { display: none !important; visibility: hidden !important; } }
   </style>
 </head>
 <body>
-  <div class="no-print"><button onclick="window.print()">${printButtonLabel}</button></div>
+  <div class="no-print"><button type="button" onclick="window.print()">${printButtonLabel}</button></div>
   <div class="head">
     <div class="head-brand">
-      <img class="head-logo" src="Logo_pact.jpg" alt="PACT" onerror="this.style.display='none'" />
+      ${logoImgTag}
       <div>
         <h1>PACT-SECRET</h1>
         <p>${escapeHTML(subtitle)}</p>
       </div>
     </div>
-    <div style="text-align:right;font-size:10pt;">${metaRight}</div>
+    <div class="head-meta">${metaRight}</div>
   </div>
   <h2>${escapeHTML(heading)}</h2>
   ${bodyHTML}
@@ -2366,6 +2386,7 @@ Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat<
         title: `PACT-BILAN-MENSUEL_${ym}.pdf`,
         pageSizeCSS,
         dateJour,
+        docCode: codeDoc,
         metaRight: `<strong>N° ${escapeHTML(codeDoc)}</strong><br>Date d'édition : ${escapeHTML(dateJour)}`,
         subtitle: `Mois : ${moisLettres}`,
         heading: `Bilan global mensuel des paiements — ${moisLettres}`,
@@ -2870,7 +2891,7 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
         </div>
         <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(etat.totalPaye))} francs CFA encaissés</strong>.</div>`;
       return construirePagePDFCommune({
-        title: `PACT-COTISATIONS_${codeDoc}.pdf`, pageSizeCSS, dateJour,
+        title: `PACT-COTISATIONS_${codeDoc}.pdf`, pageSizeCSS, dateJour, docCode: codeDoc,
         metaRight: `<strong>N° : ${escapeHTML(codeDoc)}</strong><br>Période : ${escapeHTML(p.periode)}<br>Édition : ${dateJour}`,
         subtitle: `État des cotisations • ${p.nom} (${p.periode})`,
         heading: `État des cotisations — ${p.nom}`,
@@ -2981,7 +3002,7 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
     }
 
     /* =========================================================================
-       MODULE RAPPORTS (INCHANGÉ)
+       MODULE RAPPORTS + RAPPORT DE RÉUNION PDF CORRIGÉ
        ========================================================================= */
     let EDIT_RAPPORT_ID = null, RAPPORT_PHOTOS_DRAFT = [];
     function formaterDateFR(iso) { if (!iso) return ''; const p = String(iso).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(iso); }
@@ -3039,8 +3060,8 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
       const actifsIds = getMembresActifs().map(m => m.id);
       remplirCheckboxesMembresActifs('r-presents-liste', r && Array.isArray(r.presentsIds) ? r.presentsIds : []);
       remplirCheckboxesMembresActifs('r-dest-liste', r && Array.isArray(r.destinatairesIds) ? r.destinatairesIds : actifsIds);
-      ['heureDebut','heureFin','odj','absentsExcuses','pointsDiscutes','decisions','actions','objectif','deroulement','participantsAct','budgetDepense','resultats','difficultes','lieuVisite','personnesRencontrees','constats','recommandations','periode','commentaireFin','destMode','dateEffet','messageComm','contenuLibre','messageAuto'].forEach(k => {
-        const map = { heureDebut:'r-heure-debut', heureFin:'r-heure-fin', odj:'r-odj', absentsExcuses:'r-absents-excuses', pointsDiscutes:'r-points-discutes', decisions:'r-decisions', actions:'r-actions', objectif:'r-objectif', deroulement:'r-deroulement', participantsAct:'r-participants-act', budgetDepense:'r-budget-depense', resultats:'r-resultats', difficultes:'r-difficultes', lieuVisite:'r-lieu-visite', personnesRencontrees:'r-personnes-rencontrees', constats:'r-constats', recommandations:'r-recommandations', periode:'r-periode', commentaireFin:'r-commentaire-fin', destMode:'r-dest-mode', dateEffet:'r-date-effet', messageComm:'r-message-comm', contenuLibre:'r-contenu-libre', messageAuto:'r-message-auto' };
+      ['heureDebut','heureFin','presidentSeance','rapporteur','odj','absentsExcuses','pointsDiscutes','decisions','actions','objectif','deroulement','participantsAct','budgetDepense','resultats','difficultes','lieuVisite','personnesRencontrees','constats','recommandations','periode','commentaireFin','destMode','dateEffet','messageComm','contenuLibre','messageAuto'].forEach(k => {
+        const map = { heureDebut:'r-heure-debut', heureFin:'r-heure-fin', presidentSeance:'r-president', rapporteur:'r-rapporteur', odj:'r-odj', absentsExcuses:'r-absents-excuses', pointsDiscutes:'r-points-discutes', decisions:'r-decisions', actions:'r-actions', objectif:'r-objectif', deroulement:'r-deroulement', participantsAct:'r-participants-act', budgetDepense:'r-budget-depense', resultats:'r-resultats', difficultes:'r-difficultes', lieuVisite:'r-lieu-visite', personnesRencontrees:'r-personnes-rencontrees', constats:'r-constats', recommandations:'r-recommandations', periode:'r-periode', commentaireFin:'r-commentaire-fin', destMode:'r-dest-mode', dateEffet:'r-date-effet', messageComm:'r-message-comm', contenuLibre:'r-contenu-libre', messageAuto:'r-message-auto' };
         const el = document.getElementById(map[k]); if (el) el.value = r ? (r[k] || (k === 'destMode' ? 'tous' : '')) : (k === 'destMode' ? 'tous' : '');
       });
       RAPPORT_PHOTOS_DRAFT = r && Array.isArray(r.photos) ? [...r.photos] : []; renderPhotosRapportDraft(); toggleDestinatairesRapport(); changerTypeRapportForm();
@@ -3059,6 +3080,8 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
         id: existant ? existant.id : Date.now(), codeDoc: existant && existant.codeDoc ? existant.codeDoc : ('DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(Date.now()).slice(-4)),
         titre: document.getElementById('r-titre').value.trim(), type, date: document.getElementById('r-date').value || new Date().toISOString().slice(0, 10), lieu: document.getElementById('r-lieu').value.trim(),
         auteurId, auteurNom, statut, heureDebut: document.getElementById('r-heure-debut').value.trim(), heureFin: document.getElementById('r-heure-fin').value.trim(),
+        presidentSeance: (document.getElementById('r-president') ? document.getElementById('r-president').value.trim() : ''),
+        rapporteur: (document.getElementById('r-rapporteur') ? document.getElementById('r-rapporteur').value.trim() : ''),
         odj: document.getElementById('r-odj').value.trim(), presentsIds, absentsExcuses: document.getElementById('r-absents-excuses').value.trim(), pointsDiscutes: document.getElementById('r-points-discutes').value.trim(),
         decisions: document.getElementById('r-decisions').value.trim(), actions: document.getElementById('r-actions').value.trim(), objectif: document.getElementById('r-objectif').value.trim(),
         deroulement: document.getElementById('r-deroulement').value.trim(), participantsAct: document.getElementById('r-participants-act').value.trim(), budgetDepense: document.getElementById('r-budget-depense').value.trim(),
@@ -3066,125 +3089,269 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
         lieuVisite: document.getElementById('r-lieu-visite').value.trim(), personnesRencontrees: document.getElementById('r-personnes-rencontrees').value.trim(), constats: document.getElementById('r-constats').value.trim(),
         recommandations: document.getElementById('r-recommandations').value.trim(), periode: document.getElementById('r-periode').value.trim(), commentaireFin: document.getElementById('r-commentaire-fin').value.trim(),
         financeSnapshot, totalActifsSnapshot, destMode: document.getElementById('r-dest-mode').value || 'tous', destinatairesIds, dateEffet: document.getElementById('r-date-effet').value.trim(),
-        messageComm: document.getElementById('r-message-comm').value.trim(), contenuLibre: document.getElementById('r-contenu-libre').value.trim(), messageAuto: document.getElementById('r-message-auto').value.trim()
+        messageComm: document.getElementById('r-message-comm').value.trim(), contenuLibre: document.getElementById('r-contenu-libre').value.trim(), messageAuto: document.getElementById('r-message-auto').value.trim(),
+        dateCreation: existant ? existant.dateCreation : new Date().toLocaleString('fr-FR')
       };
     }
-    function getFinanceRapport(r) { if (r.statut === 'Validé' && r.financeSnapshot) return r.financeSnapshot; const t = calculerTotauxDocument(); return { sousTotal: t.sousTotal, totalPaye: t.totalPaye, totalReste: t.totalReste, tauxRecouvrement: t.tauxRecouvrement }; }
-    function getTotalMembresRapport(r) { if (r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number') return r.totalActifsSnapshot; return getMembresActifs().length; }
-    function composerMessageAutomatiseRapport(r) {
-      const lignes = ['PACT-SECRET'], dateFR = formaterDateFR(r.date), totalX = getTotalMembresRapport(r);
+    function composerMessageRapport(r) {
+      const lignes = [`*PACT — ${r.type.toUpperCase()}*`, `📌 *Titre :* ${r.titre || 'Sans titre'}`, `📅 *Date :* ${formaterDateFR(r.date) || '—'}`];
+      if (r.lieu) lignes.push(`📍 *Lieu :* ${r.lieu}`); if (r.auteurNom) lignes.push(`✍️ *Rédigé par :* ${r.auteurNom}`);
       if (r.type === 'Rapport de réunion') {
-        let entete = `Rapport de réunion du ${dateFR}`; if (r.lieu) entete += `, tenue à ${r.lieu}`; if (r.heureDebut && r.heureFin) entete += ` de ${r.heureDebut} à ${r.heureFin}`; lignes.push(entete + '.');
-        let presLine = `Présents : ${(r.presentsIds || []).length} sur ${totalX}.`; if (r.absentsExcuses) presLine += ` Absents excusés : ${r.absentsExcuses}.`; lignes.push(presLine);
-        if (r.odj) lignes.push(`Ordre du jour : ${r.odj}`); if (r.decisions) lignes.push(`Décisions prises : ${r.decisions}`); if (r.actions) lignes.push(`Prochaines actions : ${r.actions}`);
+        if (r.heureDebut || r.heureFin) lignes.push(`⏰ *Horaire :* ${r.heureDebut || '?'} - ${r.heureFin || '?'}`);
+        if (r.presidentSeance) lignes.push(`🎙️ *Président de séance :* ${r.presidentSeance}`);
+        if (r.rapporteur) lignes.push(`📝 *Rapporteur :* ${r.rapporteur}`);
+        if (r.odj) lignes.push(`📋 *Ordre du jour :*\n${r.odj}`);
+        const actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), presents = actifs.filter(m => setP.has(Number(m.id)));
+        lignes.push(`✅ *Présents (${presents.length}/${actifs.length}) :* ${presents.map(nomCompletMembre).join(', ') || 'Aucun'}`);
+        if (r.absentsExcuses) lignes.push(`⚠️ *Absents excusés :* ${r.absentsExcuses}`);
+        if (r.pointsDiscutes) lignes.push(`💬 *Points discutés :*\n${r.pointsDiscutes}`);
+        if (r.decisions) lignes.push(`⚖️ *Décisions prises :*\n${r.decisions}`);
+        if (r.actions) lignes.push(`📌 *Actions à faire :*\n${r.actions}`);
+      } else if (r.type === "Rapport d'activité") {
+        if (r.objectif) lignes.push(`🎯 *Objectif :* ${r.objectif}`); if (r.deroulement) lignes.push(`📖 *Déroulement :*\n${r.deroulement}`);
+        if (r.participantsAct) lignes.push(`👥 *Participants :* ${r.participantsAct}`); if (r.budgetDepense) lignes.push(`💵 *Budget dépensé :* ${r.budgetDepense}`);
+        if (r.resultats) lignes.push(`🏆 *Résultats :*\n${r.resultats}`); if (r.difficultes) lignes.push(`⚠️ *Difficultés :*\n${r.difficultes}`);
+      } else if (r.type === 'Rapport de visite / mission') {
+        if (r.lieuVisite) lignes.push(`🧭 *Lieu visité :* ${r.lieuVisite}`); if (r.personnesRencontrees) lignes.push(`🤝 *Personnes rencontrées :* ${r.personnesRencontrees}`);
+        if (r.constats) lignes.push(`🔍 *Constats :*\n${r.constats}`); if (r.recommandations) lignes.push(`💡 *Recommandations :*\n${r.recommandations}`);
       } else if (r.type === 'Rapport financier') {
-        const fin = getFinanceRapport(r);
-        lignes.push(`${r.titre || 'Rapport financier'} du ${dateFR}. Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA • Encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA • Restant : ${formaterMontantFR(fin.totalReste)} FCFA • Taux : ${fin.tauxRecouvrement}%.`);
-        if (r.commentaireFin) lignes.push(r.commentaireFin);
-      } else {
-        lignes.push(`${r.titre || r.type} du ${dateFR}.`);
-        if (r.contenuLibre || r.messageComm || r.objectif) lignes.push(r.contenuLibre || r.messageComm || r.objectif);
-      }
-      lignes.push('Le Secrétaire Général'); return lignes.join('\n');
+        const fin = r.financeSnapshot || calculerTotauxDocument();
+        if (r.periode) lignes.push(`🗓️ *Période :* ${r.periode}`);
+        lignes.push(`💰 *Synthèse cotisations :*\n• Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA\n• Total encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA\n• Total restant : ${formaterMontantFR(fin.totalReste)} FCFA\n• Taux de recouvrement : ${fin.tauxRecouvrement}%`);
+        if (r.commentaireFin) lignes.push(`📝 *Commentaire :*\n${r.commentaireFin}`);
+      } else if (r.type === 'Communiqué / Annonce aux membres') {
+        if (r.dateEffet) lignes.push(`📆 *Date d'effet :* ${formaterDateFR(r.dateEffet)}`);
+        if (r.messageComm) lignes.push(`\n${r.messageComm}`);
+      } else if (r.contenuLibre) lignes.push(`\n${r.contenuLibre}`);
+      lignes.push(`\n_Le Secrétariat Général PACT_`); return lignes.join('\n');
     }
-    function genererMessageRapportForm() { const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null; document.getElementById('r-message-auto').value = composerMessageAutomatiseRapport(construireObjetRapportDepuisForm(existant)); }
-    function copierMessageRapportForm() { const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez d\'abord le message.'); if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {}); alert('✅ Message copié !'); }
-    function partagerWhatsAppMessageRapportForm() {
-      if (!verifierConnexion('WhatsApp')) return; const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez d\'abord le message.');
-      let destNum = '';
-      if (document.getElementById('r-type').value === 'Communiqué / Annonce aux membres' && document.getElementById('r-dest-mode').value === 'selection') {
-        const ids = getCheckedIds('r-dest-liste'), m = MEMBRES.find(x => ids.includes(Number(x.id)) && x.numWa); if (m) destNum = m.numWa;
-      }
-      ajouterLog('WhatsApp (Rapport)', txt); window.open(destNum ? `https://wa.me/${destNum}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
-    }
+    function genererMessageRapportForm() { const r = construireObjetRapportDepuisForm(); document.getElementById('r-message-auto').value = composerMessageRapport(r); }
+    function copierMessageRapportForm() { const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez ou saisissez d\'abord un message.'); if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {}); alert('✅ Message copié !'); }
+    function partagerWhatsAppMessageRapportForm() { if (!verifierConnexion('WhatsApp')) return; const txt = document.getElementById('r-message-auto').value.trim(); if (!txt) return alert('Générez ou saisissez d\'abord un message.'); ajouterLog('WhatsApp (Rapport)', txt); window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank'); }
     function enregistrerRapportForm() {
-      const titre = document.getElementById('r-titre').value.trim(); if (!titre) return alert('Veuillez saisir un titre pour le rapport.');
-      const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null;
-      const obj = construireObjetRapportDepuisForm(existant); if (!obj.messageAuto) obj.messageAuto = composerMessageAutomatiseRapport(obj);
-      if (EDIT_RAPPORT_ID !== null) RAPPORTS = RAPPORTS.map(x => x.id === EDIT_RAPPORT_ID ? obj : x); else RAPPORTS.unshift(obj);
+      const titre = document.getElementById('r-titre').value.trim(); if (!titre) return alert('Veuillez saisir le titre du rapport.');
+      const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null, obj = construireObjetRapportDepuisForm(existant);
+      if (!obj.messageAuto) obj.messageAuto = composerMessageRapport(obj);
+      if (existant) RAPPORTS = RAPPORTS.map(x => x.id === existant.id ? obj : x); else RAPPORTS.unshift(obj);
       sauvegarderRapports(); fermerFormulaireRapport(); afficherRapports(); alert('✅ Rapport enregistré !');
     }
     function afficherRapports() {
       const tbody = document.getElementById('rapports-list'); if (!tbody) return;
-      if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré.</td></tr>`; return; }
-      tbody.innerHTML = RAPPORTS.map(r => `<tr>
-        <td style="font-weight:800;">${escapeHTML(r.titre)}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date))}</td>
-        <td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></td>
-        <td><div class="table-actions">
-          <button type="button" class="btn-sec btn-sm" onclick="voirRapportModal(${r.id})">👁️ Voir</button>
-          <button type="button" class="btn-primary btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️</button>
-          <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button>
-          <button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬 WA</button>
-          <button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button>
-        </div></td></tr>`).join('');
+      if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré pour l'instant.</td></tr>`; return; }
+      tbody.innerHTML = RAPPORTS.map(r => {
+        const badgeClass = r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon';
+        return `<tr>
+          <td style="font-weight:800;">${escapeHTML(r.titre)}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date) || '—')}</td>
+          <td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${badgeClass}">${escapeHTML(r.statut || 'Brouillon')}</span></td>
+          <td><div class="table-actions">
+            <button type="button" class="btn-sec btn-sm" onclick="voirRapport(${r.id})">👁️ Voir</button>
+            <button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️ Modifier</button>
+            <button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button>
+            <button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button>
+          </div></td></tr>`;
+      }).join('');
     }
     function supprimerRapport(id) { const r = RAPPORTS.find(x => x.id === id); if (!r || !confirm(`Supprimer le rapport "${r.titre}" ?`)) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
-    function voirRapportModal(id) {
+    function voirRapport(id) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const nomsPresents = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : null; }).filter(Boolean);
-      const totalX = getTotalMembresRapport(r); let sections = '';
+      const actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), presents = actifs.filter(m => setP.has(Number(m.id)));
+      const fin = r.financeSnapshot || calculerTotauxDocument();
+      let detailsHTML = `<div class="rapport-view-section"><strong>Informations générales</strong>Type : ${escapeHTML(r.type)} • Date : ${escapeHTML(formaterDateFR(r.date) || '—')} • Lieu : ${escapeHTML(r.lieu || '—')} • Statut : ${escapeHTML(r.statut || 'Brouillon')}<br>Rédigé par : ${escapeHTML(r.auteurNom || '—')}</div>`;
       if (r.type === 'Rapport de réunion') {
-        sections += `<div class="rapport-view-section"><strong>Séance</strong>${escapeHTML(formaterDateFR(r.date))}${r.lieu ? ' • ' + escapeHTML(r.lieu) : ''}${(r.heureDebut || r.heureFin) ? ' • ' + escapeHTML(r.heureDebut || '') + ' - ' + escapeHTML(r.heureFin || '') : ''}</div>`;
-        sections += `<div class="rapport-view-section"><strong>Présents (${nomsPresents.length}/${totalX})</strong>${escapeHTML(nomsPresents.join(', ') || 'Aucun')}${r.absentsExcuses ? '<br><em>Excusés : ' + escapeHTML(r.absentsExcuses) + '</em>' : ''}</div>`;
-        if (r.odj) sections += `<div class="rapport-view-section"><strong>Ordre du jour</strong>${escapeHTML(r.odj).replace(/\n/g, '<br>')}</div>`;
-        if (r.pointsDiscutes) sections += `<div class="rapport-view-section"><strong>Points discutés</strong>${escapeHTML(r.pointsDiscutes).replace(/\n/g, '<br>')}</div>`;
-        if (r.decisions) sections += `<div class="rapport-view-section"><strong>Décisions prises</strong>${escapeHTML(r.decisions).replace(/\n/g, '<br>')}</div>`;
-        if (r.actions) sections += `<div class="rapport-view-section"><strong>Actions à faire</strong>${escapeHTML(r.actions).replace(/\n/g, '<br>')}</div>`;
+        detailsHTML += `<div class="rapport-view-section"><strong>Séance</strong>Horaire : ${escapeHTML(r.heureDebut || '?')} - ${escapeHTML(r.heureFin || '?')} • Président : ${escapeHTML(r.presidentSeance || '—')} • Rapporteur : ${escapeHTML(r.rapporteur || '—')}</div>`;
+        if (r.odj) detailsHTML += `<div class="rapport-view-section"><strong>Ordre du jour</strong>${escapeHTML(r.odj).replace(/\n/g, '<br>')}</div>`;
+        detailsHTML += `<div class="rapport-view-section"><strong>Présents (${presents.length}/${actifs.length})</strong>${escapeHTML(presents.map(nomCompletMembre).join(', ') || 'Aucun')}</div>`;
+        if (r.absentsExcuses) detailsHTML += `<div class="rapport-view-section"><strong>Absents excusés</strong>${escapeHTML(r.absentsExcuses)}</div>`;
+        if (r.pointsDiscutes) detailsHTML += `<div class="rapport-view-section"><strong>Points discutés</strong>${escapeHTML(r.pointsDiscutes).replace(/\n/g, '<br>')}</div>`;
+        if (r.decisions) detailsHTML += `<div class="rapport-view-section"><strong>Décisions prises</strong>${escapeHTML(r.decisions).replace(/\n/g, '<br>')}</div>`;
+        if (r.actions) detailsHTML += `<div class="rapport-view-section"><strong>Actions à faire</strong>${escapeHTML(r.actions).replace(/\n/g, '<br>')}</div>`;
+      } else if (r.type === "Rapport d'activité") {
+        if (r.objectif) detailsHTML += `<div class="rapport-view-section"><strong>Objectif</strong>${escapeHTML(r.objectif)}</div>`;
+        if (r.deroulement) detailsHTML += `<div class="rapport-view-section"><strong>Déroulement</strong>${escapeHTML(r.deroulement).replace(/\n/g, '<br>')}</div>`;
+        if (r.participantsAct || r.budgetDepense) detailsHTML += `<div class="rapport-view-section"><strong>Participants &amp; budget</strong>${escapeHTML(r.participantsAct || '—')} • Budget : ${escapeHTML(r.budgetDepense || '—')}</div>`;
+        if (r.resultats) detailsHTML += `<div class="rapport-view-section"><strong>Résultats</strong>${escapeHTML(r.resultats).replace(/\n/g, '<br>')}</div>`;
+        if (r.difficultes) detailsHTML += `<div class="rapport-view-section"><strong>Difficultés</strong>${escapeHTML(r.difficultes).replace(/\n/g, '<br>')}</div>`;
+        if (r.photos && r.photos.length > 0) detailsHTML += `<div class="rapport-view-section"><strong>Photos jointes</strong><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
+      } else if (r.type === 'Rapport de visite / mission') {
+        if (r.lieuVisite || r.personnesRencontrees) detailsHTML += `<div class="rapport-view-section"><strong>Lieu &amp; contacts</strong>${escapeHTML(r.lieuVisite || '—')} • ${escapeHTML(r.personnesRencontrees || '—')}</div>`;
+        if (r.constats) detailsHTML += `<div class="rapport-view-section"><strong>Constats</strong>${escapeHTML(r.constats).replace(/\n/g, '<br>')}</div>`;
+        if (r.recommandations) detailsHTML += `<div class="rapport-view-section"><strong>Recommandations</strong>${escapeHTML(r.recommandations).replace(/\n/g, '<br>')}</div>`;
       } else if (r.type === 'Rapport financier') {
-        const fin = getFinanceRapport(r);
-        sections += `<div class="rapport-view-section"><strong>Synthèse financière (${escapeHTML(r.periode || formaterDateFR(r.date))})</strong>Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA • Encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA • Restant : ${formaterMontantFR(fin.totalReste)} FCFA • Taux : ${fin.tauxRecouvrement}%</div>`;
-        if (r.commentaireFin) sections += `<div class="rapport-view-section"><strong>Commentaire</strong>${escapeHTML(r.commentaireFin).replace(/\n/g, '<br>')}</div>`;
-      } else {
-        const bodyTxt = r.contenuLibre || r.messageComm || r.objectif || '';
-        if (bodyTxt) sections += `<div class="rapport-view-section"><strong>Contenu</strong>${escapeHTML(bodyTxt).replace(/\n/g, '<br>')}</div>`;
-      }
-      if (r.photos && r.photos.length > 0) sections += `<div class="rapport-view-section"><strong>Photos jointes</strong><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
-      document.getElementById('rapport-modal-content').innerHTML = `<h2 style="color:var(--green-dark);font-size:1.15rem;margin-bottom:4px;">${escapeHTML(r.titre)}</h2><div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">${escapeHTML(r.type)} • ${escapeHTML(formaterDateFR(r.date))} • Auteur : ${escapeHTML(r.auteurNom || '—')} • <span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></div>${sections}<div class="rapport-view-section"><strong>Message automatisé</strong><div style="white-space:pre-line;font-size:0.82rem;">${escapeHTML(r.messageAuto || composerMessageAutomatiseRapport(r))}</div></div><div class="row" style="margin-top:10px;"><button type="button" class="btn-yellow btn-sm" onclick="fermerModalRapport();exporterRapportPDF(${r.id})">📄 Exporter en PDF</button><button type="button" class="btn-wa btn-sm" onclick="partagerRapportWhatsApp(${r.id})">💬 Partager sur WhatsApp</button></div>`;
+        detailsHTML += `<div class="rapport-view-section"><strong>Synthèse financière (${escapeHTML(r.periode || '—')})</strong>Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA • Encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA • Restant : ${formaterMontantFR(fin.totalReste)} FCFA • Taux : ${fin.tauxRecouvrement}%</div>`;
+        if (r.commentaireFin) detailsHTML += `<div class="rapport-view-section"><strong>Commentaire</strong>${escapeHTML(r.commentaireFin).replace(/\n/g, '<br>')}</div>`;
+      } else if (r.type === 'Communiqué / Annonce aux membres') {
+        if (r.dateEffet) detailsHTML += `<div class="rapport-view-section"><strong>Date d'effet</strong>${escapeHTML(formaterDateFR(r.dateEffet))}</div>`;
+        if (r.messageComm) detailsHTML += `<div class="rapport-view-section"><strong>Message</strong>${escapeHTML(r.messageComm).replace(/\n/g, '<br>')}</div>`;
+      } else if (r.contenuLibre) detailsHTML += `<div class="rapport-view-section"><strong>Contenu</strong>${escapeHTML(r.contenuLibre).replace(/\n/g, '<br>')}</div>`;
+      const msgAuto = r.messageAuto || composerMessageRapport(r);
+      detailsHTML += `<div class="rapport-view-section"><strong>Message automatisé</strong><div style="white-space:pre-line;font-size:0.8rem;">${escapeHTML(msgAuto)}</div></div>`;
+      document.getElementById('rapport-modal-content').innerHTML = `<h2 style="color:var(--green-dark);font-size:1.12rem;margin-bottom:10px;">${escapeHTML(r.titre)}</h2>${detailsHTML}<div class="row" style="margin-top:10px;"><button type="button" class="btn-sec btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(msgAuto)}); alert('✅ Copié !');">📋 Copier le message</button><button type="button" class="btn-wa btn-sm" onclick="if(verifierConnexion('WhatsApp')) window.open('https://wa.me/?text=' + encodeURIComponent(${JSON.stringify(msgAuto)}), '_blank');">💬 Partager WhatsApp</button><button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 Exporter PDF</button></div>`;
       document.getElementById('rapport-modal').style.display = 'flex';
     }
     function fermerModalRapport() { document.getElementById('rapport-modal').style.display = 'none'; }
-    function partagerRapportWhatsApp(id) {
-      if (!verifierConnexion('WhatsApp')) return; const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const txt = r.messageAuto || composerMessageAutomatiseRapport(r); ajouterLog('WhatsApp (Rapport)', txt); window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+
+    function parseLignesNonVides(raw) {
+      return String(raw || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     }
+
+    function parseTableauActionsReunion(raw) {
+      const lignes = parseLignesNonVides(raw);
+      return lignes.map(l => {
+        const parts = l.split('|').map(s => s.trim());
+        if (parts.length >= 3) return { action: parts[0], responsable: parts[1], delai: parts[2] };
+        if (parts.length === 2) return { action: parts[0], responsable: parts[1], delai: '—' };
+        return { action: l, responsable: '—', delai: '—' };
+      });
+    }
+
     function exporterRapportPDF(id) {
-      const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const format = obtenirFormatExport(), pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait', dateJour = new Date().toLocaleDateString('fr-FR');
-      const codeDoc = r.codeDoc || ('DOC-' + String(r.date || '').replace(/-/g, ''));
-      const nomsPresents = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : null; }).filter(Boolean);
-      const totalX = getTotalMembresRapport(r); let bodyHTML = '';
+      const r = RAPPORTS.find(x => x.id === id);
+      if (!r) return;
+      const format = obtenirFormatExport();
+      const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
+      const dateJour = new Date().toLocaleDateString('fr-FR');
+      const docCode = r.codeDoc || ('DOC-' + String(r.date || new Date().toISOString().slice(0, 10)).replace(/-/g, '') + '-' + String(r.id).slice(-4));
+      const statutDoc = r.statut || 'Brouillon';
+      const dateSeanceFR = formaterDateFR(r.date) || dateJour;
+      let bodyHTML = '';
+
       if (r.type === 'Rapport de réunion') {
-        bodyHTML += `<div class="sec-box"><div class="sec-title">Informations de séance</div><div class="sec-body">Date : ${escapeHTML(formaterDateFR(r.date))}${r.lieu ? ' • Lieu : ' + escapeHTML(r.lieu) : ''}${(r.heureDebut || r.heureFin) ? ' • Horaire : ' + escapeHTML(r.heureDebut || '') + ' - ' + escapeHTML(r.heureFin || '') : ''}\nAuteur : ${escapeHTML(r.auteurNom || '—')} • Statut : ${escapeHTML(r.statut || 'Brouillon')}</div></div>`;
-        bodyHTML += `<div class="sec-box"><div class="sec-title">Présences (${nomsPresents.length}/${totalX})</div><div class="sec-body">${escapeHTML(nomsPresents.join(', ') || 'Aucun')}${r.absentsExcuses ? '\nAbsents excusés : ' + escapeHTML(r.absentsExcuses) : ''}</div></div>`;
-        if (r.odj) bodyHTML += `<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>`;
-        if (r.pointsDiscutes) bodyHTML += `<div class="sec-box"><div class="sec-title">Points discutés</div><div class="sec-body">${escapeHTML(r.pointsDiscutes)}</div></div>`;
-        if (r.decisions) bodyHTML += `<div class="sec-box"><div class="sec-title">Décisions prises</div><div class="sec-body">${escapeHTML(r.decisions)}</div></div>`;
-        if (r.actions) bodyHTML += `<div class="sec-box"><div class="sec-title">Actions à faire</div><div class="sec-body">${escapeHTML(r.actions)}</div></div>`;
-      } else if (r.type === 'Rapport financier') {
-        const fin = getFinanceRapport(r);
-        bodyHTML += `<div class="totals-box" style="margin-left:0;width:100%;"><div class="tot-row"><span>Total dû</span><span>${formaterMontantFR(fin.sousTotal)} FCFA</span></div><div class="tot-row"><span>Total encaissé</span><span>${formaterMontantFR(fin.totalPaye)} FCFA</span></div><div class="tot-row"><span>Total restant</span><span>${formaterMontantFR(fin.totalReste)} FCFA</span></div><div class="tot-row tot-final"><span>Taux de recouvrement</span><span>${fin.tauxRecouvrement}%</span></div></div>`;
-        if (r.commentaireFin) bodyHTML += `<div class="sec-box" style="margin-top:10px;"><div class="sec-title">Commentaire</div><div class="sec-body">${escapeHTML(r.commentaireFin)}</div></div>`;
+        const actifs = getMembresActifs();
+        const effectifTotal = actifs.length;
+        const setP = new Set((r.presentsIds || []).map(Number));
+        const presentsList = actifs.filter(m => setP.has(Number(m.id)));
+
+        const excusesRaw = String(r.absentsExcuses || '').trim();
+        const excusesTokens = excusesRaw
+          ? excusesRaw.split(/[\n;]+/).map(s => s.trim()).filter(Boolean)
+          : [];
+
+        const excusesList = [];
+        excusesTokens.forEach(tok => {
+          const low = tok.toLowerCase();
+          const matchActif = actifs.find(m => !setP.has(Number(m.id)) && nomCompletMembre(m).toLowerCase() === low);
+          if (matchActif) {
+            excusesList.push({ nom: nomCompletMembre(matchActif), fonction: matchActif.role || 'Membre', _id: matchActif.id });
+          } else {
+            excusesList.push({ nom: tok, fonction: 'Excusé', _id: null });
+          }
+        });
+
+        const excusesIds = new Set(excusesList.map(x => x._id).filter(Boolean));
+        const nonExcusesList = actifs.filter(m => !setP.has(Number(m.id)) && !excusesIds.has(Number(m.id)));
+
+        const nbP = presentsList.length;
+        const nbE = excusesList.length;
+        const nbA = nonExcusesList.length;
+
+        if (nbP + nbE + nbA !== effectifTotal) {
+          alert(`❌ Génération PDF bloquée : incohérence des présences.\nPrésents (${nbP}) + Absents excusés (${nbE}) + Absents non excusés (${nbA}) = ${nbP + nbE + nbA} ≠ Effectif actif (${effectifTotal}).`);
+          return;
+        }
+
+        const renderTable2Col = (items) => {
+          if (!items || items.length === 0) {
+            return `<table><thead><tr><th>Nom complet</th><th>Fonction</th></tr></thead><tbody><tr><td colspan="2">Aucun</td></tr></tbody></table>`;
+          }
+          return `<table><thead><tr><th>Nom complet</th><th>Fonction</th></tr></thead><tbody>` +
+            items.map(it => `<tr><td>${escapeHTML(it.nom)}</td><td>${escapeHTML(it.fonction || '—')}</td></tr>`).join('') +
+            `</tbody></table>`;
+        };
+
+        const horaire = (r.heureDebut || r.heureFin) ? `${r.heureDebut || '—'} - ${r.heureFin || '—'}` : '—';
+        bodyHTML += `
+          <h3>Informations de séance</h3>
+          <table>
+            <thead><tr><th>Date</th><th>Lieu</th><th>Horaire début-fin</th><th>Président de séance</th><th>Rapporteur</th><th>Statut</th></tr></thead>
+            <tbody><tr>
+              <td>${escapeHTML(dateSeanceFR)}</td>
+              <td>${escapeHTML(r.lieu || '—')}</td>
+              <td>${escapeHTML(horaire)}</td>
+              <td>${escapeHTML(r.presidentSeance || '—')}</td>
+              <td>${escapeHTML(r.rapporteur || '—')}</td>
+              <td>${escapeHTML(statutDoc)}</td>
+            </tr></tbody>
+          </table>`;
+
+        if (r.odj) {
+          bodyHTML += `<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>`;
+        }
+
+        bodyHTML += `<h3>Présents (${nbP})</h3>` + renderTable2Col(presentsList.map(m => ({ nom: nomCompletMembre(m), fonction: m.role || 'Membre' })));
+        bodyHTML += `<h3>Absents excusés (${nbE})</h3>` + renderTable2Col(excusesList);
+        bodyHTML += `<h3>Absents non excusés (${nbA})</h3>` + renderTable2Col(nonExcusesList.map(m => ({ nom: nomCompletMembre(m), fonction: m.role || 'Membre' })));
+
+        const pointsLignes = parseLignesNonVides(r.pointsDiscutes);
+        bodyHTML += `<h3>Points discutés</h3>` + (pointsLignes.length
+          ? `<ol class="pdf-list">${pointsLignes.map(p => `<li>${escapeHTML(p)}</li>`).join('')}</ol>`
+          : `<div class="sec-box"><div class="sec-body">Aucun</div></div>`);
+
+        const decisionsLignes = parseLignesNonVides(r.decisions);
+        bodyHTML += `<h3>Décisions prises</h3>` + (decisionsLignes.length
+          ? `<ol class="pdf-list">${decisionsLignes.map(d => `<li>${escapeHTML(d)}</li>`).join('')}</ol>`
+          : `<div class="sec-box"><div class="sec-body">Aucune</div></div>`);
+
+        const actionsRows = parseTableauActionsReunion(r.actions);
+        bodyHTML += `<h3>Actions à faire</h3><table><thead><tr><th>Action</th><th>Responsable</th><th>Délai</th></tr></thead><tbody>` +
+          (actionsRows.length
+            ? actionsRows.map(a => `<tr><td>${escapeHTML(a.action)}</td><td>${escapeHTML(a.responsable)}</td><td>${escapeHTML(a.delai)}</td></tr>`).join('')
+            : `<tr><td colspan="3">Aucune action</td></tr>`) +
+          `</tbody></table>`;
       } else {
-        const bodyTxt = r.contenuLibre || r.messageComm || r.objectif || '';
-        bodyHTML += `<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(bodyTxt)}</div></div>`;
+        bodyHTML += `<div class="sec-box"><div class="sec-title">Informations générales</div><div class="sec-body">Type : ${escapeHTML(r.type)} • Date : ${escapeHTML(dateSeanceFR)} • Lieu : ${escapeHTML(r.lieu || '—')} • Statut : ${escapeHTML(statutDoc)}\nRédigé par : ${escapeHTML(r.auteurNom || '—')}</div></div>`;
+        if (r.type === "Rapport d'activité") {
+          if (r.objectif) bodyHTML += `<div class="sec-box"><div class="sec-title">Objectif</div><div class="sec-body">${escapeHTML(r.objectif)}</div></div>`;
+          if (r.deroulement) bodyHTML += `<div class="sec-box"><div class="sec-title">Déroulement</div><div class="sec-body">${escapeHTML(r.deroulement)}</div></div>`;
+          if (r.participantsAct || r.budgetDepense) bodyHTML += `<div class="sec-box"><div class="sec-title">Participants &amp; budget</div><div class="sec-body">${escapeHTML(r.participantsAct || '—')} • Budget : ${escapeHTML(r.budgetDepense || '—')}</div></div>`;
+          if (r.resultats) bodyHTML += `<div class="sec-box"><div class="sec-title">Résultats</div><div class="sec-body">${escapeHTML(r.resultats)}</div></div>`;
+          if (r.difficultes) bodyHTML += `<div class="sec-box"><div class="sec-title">Difficultés</div><div class="sec-body">${escapeHTML(r.difficultes)}</div></div>`;
+          if (r.photos && r.photos.length > 0) bodyHTML += `<div class="sec-box"><div class="sec-title">Photos jointes</div><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
+        } else if (r.type === 'Rapport de visite / mission') {
+          if (r.lieuVisite || r.personnesRencontrees) bodyHTML += `<div class="sec-box"><div class="sec-title">Lieu &amp; contacts</div><div class="sec-body">${escapeHTML(r.lieuVisite || '—')} • ${escapeHTML(r.personnesRencontrees || '—')}</div></div>`;
+          if (r.constats) bodyHTML += `<div class="sec-box"><div class="sec-title">Constats</div><div class="sec-body">${escapeHTML(r.constats)}</div></div>`;
+          if (r.recommandations) bodyHTML += `<div class="sec-box"><div class="sec-title">Recommandations</div><div class="sec-body">${escapeHTML(r.recommandations)}</div></div>`;
+        } else if (r.type === 'Rapport financier') {
+          const fin = r.financeSnapshot || calculerTotauxDocument();
+          bodyHTML += `<div class="sec-box"><div class="sec-title">Synthèse financière (${escapeHTML(r.periode || '—')})</div><div class="sec-body">Total dû : ${formaterMontantFR(fin.sousTotal)} FCFA • Encaissé : ${formaterMontantFR(fin.totalPaye)} FCFA • Restant : ${formaterMontantFR(fin.totalReste)} FCFA • Taux : ${fin.tauxRecouvrement}%</div></div>`;
+          if (r.commentaireFin) bodyHTML += `<div class="sec-box"><div class="sec-title">Commentaire</div><div class="sec-body">${escapeHTML(r.commentaireFin)}</div></div>`;
+        } else if (r.type === 'Communiqué / Annonce aux membres') {
+          if (r.dateEffet) bodyHTML += `<div class="sec-box"><div class="sec-title">Date d'effet</div><div class="sec-body">${escapeHTML(formaterDateFR(r.dateEffet))}</div></div>`;
+          if (r.messageComm) bodyHTML += `<div class="sec-box"><div class="sec-title">Message</div><div class="sec-body">${escapeHTML(r.messageComm)}</div></div>`;
+        } else if (r.contenuLibre) bodyHTML += `<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(r.contenuLibre)}</div></div>`;
       }
-      if (r.photos && r.photos.length > 0) bodyHTML += `<div class="sec-box"><div class="sec-title">Photos jointes</div><div class="rapport-photos-grid">${r.photos.map(src => `<img src="${src}" alt="Photo" />`).join('')}</div></div>`;
-      const html = construirePagePDFCommune({ title: `PACT-RAPPORT_${codeDoc}.pdf`, pageSizeCSS, dateJour, metaRight: `<strong>N° : ${escapeHTML(codeDoc)}</strong><br>Date : ${escapeHTML(formaterDateFR(r.date))}<br>Statut : ${escapeHTML(r.statut || 'Brouillon')}`, subtitle: `Rapport officiel • ${r.type}`, heading: r.titre, bodyHTML });
-      const win = window.open('', '_blank'); if (!win) return alert('Autorisez les fenêtres pop-up.'); win.document.write(html); win.document.close();
+
+      const html = construirePagePDFCommune({
+        title: `${r.titre || 'Rapport'}.pdf`,
+        pageSizeCSS,
+        dateJour,
+        docCode,
+        metaRight: `<strong>N° : ${escapeHTML(docCode)}</strong><br>Date : ${escapeHTML(dateSeanceFR)}<br>Statut : ${escapeHTML(statutDoc)}`,
+        subtitle: `Plate-forme d'Actions Citoyennes du Tchologo • ${r.type}`,
+        heading: r.titre || 'Rapport officiel',
+        bodyHTML,
+        footerLeft: `PACT-SECRET • ${docCode} • Imprimé le ${dateJour}`,
+        footerRight: `"Page " counter(page) " sur " counter(pages)`
+      });
+      const win = window.open('', '_blank');
+      if (!win) return alert('Autorisez les fenêtres pop-up.');
+      win.document.write(html);
+      win.document.close();
     }
 
     (function init() {
-      majStatutReseau(); majBoutonInstaller(); chargerTypeExport(); chargerFormatExport(); initSignaturePad();
+      majStatutReseau(); majBoutonInstaller(); initPinCheck(); initSignaturePad();
+      chargerTypeExport(); chargerFormatExport();
       document.getElementById('pres-date').value = new Date().toISOString().slice(0, 10);
-      restaurerBrouillonForm(); restaurerBrouillonDiffusion(); assurerPeriodeCotisationParDefaut();
-      majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI(); initPinCheck();
-      restaurerDepuisIDBSiBesoin(); verifierRappelBackup();
+      restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+      assurerPeriodeCotisationParDefaut();
+      majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
+      verifierRappelBackup();
+      restaurerDepuisIDBSiBesoin();
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
           if (reg.waiting) { waitingWorker = reg.waiting; document.getElementById('update-banner').style.display = 'block'; }
           reg.addEventListener('updatefound', () => { const nw = reg.installing; if (!nw) return; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = nw; document.getElementById('update-banner').style.display = 'block'; } }); });
         }).catch(() => {});
-        navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
       }
     })();
   </script>
