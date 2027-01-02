@@ -165,7 +165,7 @@
     }
     .form-section-title {
       font-size: 0.84rem; font-weight: 800; color: var(--green-dark); margin-bottom: 8px;
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     }
     .field-label { display: block; font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
 
@@ -247,54 +247,20 @@
       margin-bottom: 10px; line-height: 1.4; text-align: left;
     }
     .cam-stage {
-      position: relative;
-      width: 100%;
-      max-width: 340px;
-      height: 290px;
-      margin: 10px auto;
-      border-radius: 16px;
-      overflow: hidden;
-      background: #000;
-      border: 3px solid var(--green-dark);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+      position: relative; width: 100%; max-width: 340px; height: 290px;
+      margin: 10px auto; border-radius: 16px; overflow: hidden; background: #000;
+      border: 3px solid var(--green-dark); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
     }
-    .cam-live-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.2s ease;
-    }
+    .cam-live-video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s ease; }
     .cam-live-video.mirror { transform: scaleX(-1); }
-    .cam-guide {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .cam-guide { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
     .cam-guide-circle {
-      width: 205px;
-      height: 205px;
-      border-radius: 50%;
+      width: 205px; height: 205px; border-radius: 50%;
       border: 2.5px dashed rgba(250, 204, 21, 0.95);
       box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.36);
     }
-    .cam-hint {
-      font-size: 0.73rem;
-      color: var(--green-dark);
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-    .cam-flash {
-      position: absolute;
-      inset: 0;
-      background: #fff;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.16s ease;
-    }
+    .cam-hint { font-size: 0.73rem; color: var(--green-dark); font-weight: 700; margin-bottom: 8px; }
+    .cam-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
     .cam-flash.on { opacity: 0.9; }
     .photo-preview-round {
       width: 160px; height: 160px; border-radius: 50%; object-fit: cover;
@@ -357,7 +323,6 @@
 
     .toolbar-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 
-    /* Styles module Rapports & Cotisations */
     .rapport-badge { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
     .rapport-brouillon { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
     .rapport-valide { background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
@@ -395,6 +360,14 @@
       display: none; background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B;
       border-radius: 10px; padding: 9px 12px; font-size: 0.8rem; font-weight: 800; margin-bottom: 10px;
     }
+
+    .sec4-check-line { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 0.86rem; font-weight: 800; color: var(--green-dark); }
+    .sec4-check-line input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; }
+    .sec4-confirm-box { display: none; background: #F4F9F6; border: 2px solid var(--green-dark); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .sec4-confirm-box.active { display: block; }
+    .sec4-badge-pending { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+    .sec4-badge-ok { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #DCFCE7; color: #14532D; border: 1px solid #86EFAC; }
+    .mini-photo-cell { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--green-dark); display: block; }
 
     footer {
       text-align: center; font-size: 0.8rem; color: #E2E8F0;
@@ -777,6 +750,163 @@
           <tbody id="cotisations-list"></tbody>
         </table>
       </div>
+
+      <!-- SECTION 4 : REGISTRE DU SECRÉTARIAT + REÇUS + BILAN GLOBAL MENSUEL -->
+      <div class="form-section-box" id="sec4-registry-box" style="margin-top:16px;">
+        <div class="form-section-title">
+          <span>4. REGISTRE DU SECRÉTARIAT — REÇUS &amp; BILAN GLOBAL MENSUEL</span>
+          <div class="row">
+            <input type="month" id="s4-bilan-mois" style="width:auto;padding:6px 8px;font-size:0.78rem;" onchange="renderSec4Registry()" />
+            <button type="button" class="btn-yellow btn-sm" onclick="exporterBilanMensuelPDF()">📄 Bilan mensuel PDF (avec photos)</button>
+            <button type="button" class="btn-primary btn-sm" onclick="exporterBilanMensuelExcel()">📊 Bilan mensuel Excel (avec photos)</button>
+          </div>
+        </div>
+        <p style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;">
+          Le Secrétariat enregistre les paiements, consigne la confirmation du Trésorier, émet les reçus PDF et exporte le bilan global du mois complet (aucune exclusion) avec tous les détails et la photo d'identité du membre si disponible.
+        </p>
+
+        <div class="cot-stats" id="s4-bilan-kpis">
+          <div class="cot-stat"><div class="lbl">Paiements du mois</div><div class="val" id="s4-kpi-count">0</div></div>
+          <div class="cot-stat"><div class="lbl">Total encaissé (mois)</div><div class="val" id="s4-kpi-total">0 FCFA</div></div>
+          <div class="cot-stat"><div class="lbl">Confirmés Trésorier</div><div class="val" id="s4-kpi-conf">0</div></div>
+          <div class="cot-stat"><div class="lbl">À confirmer / Notés</div><div class="val" id="s4-kpi-pending">0</div></div>
+        </div>
+
+        <form id="sec4-payment-form" onsubmit="enregistrerPaiementSecretariat(event)">
+          <div class="grid-form" style="margin-bottom:9px;">
+            <div>
+              <label class="field-label" for="s4-membre">Membre *</label>
+              <select id="s4-membre" required></select>
+            </div>
+            <div>
+              <label class="field-label" for="s4-cotisation">Cotisation *</label>
+              <input type="text" id="s4-cotisation" value="Cotisation mensuelle" required />
+            </div>
+            <div>
+              <label class="field-label" for="s4-montant">Montant (FCFA) *</label>
+              <input type="number" min="1" step="1" id="s4-montant" required />
+            </div>
+            <div>
+              <label class="field-label" for="s4-date">Date du paiement réel *</label>
+              <input type="date" id="s4-date" required />
+            </div>
+            <div>
+              <label class="field-label" for="s4-moyen">Moyen *</label>
+              <select id="s4-moyen" onchange="toggleSec4MobileMoney()">
+                <option value="Espèces">Espèces</option>
+                <option value="Mobile Money">Mobile Money</option>
+                <option value="Virement">Virement</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+            <div id="s4-ref-wrap" style="display:none;">
+              <label class="field-label" for="s4-ref">Référence de transaction (Mobile Money)</label>
+              <input type="text" id="s4-ref" placeholder="Ex: WAVE-20270102-..." />
+            </div>
+            <div>
+              <label class="field-label" for="s4-secretaire">Enregistré par (Secrétariat) *</label>
+              <input type="text" id="s4-secretaire" placeholder="Nom du Secrétariat" required />
+            </div>
+            <div>
+              <label class="field-label" for="s4-preuve">Capture confirmation WhatsApp (facultatif)</label>
+              <input type="file" id="s4-preuve" accept="image/*" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <label class="field-label" for="s4-commentaire">Commentaire libre</label>
+            <input type="text" id="s4-commentaire" placeholder="Observation éventuelle..." />
+          </div>
+
+          <label class="sec4-check-line">
+            <input type="checkbox" id="s4-confirme" onchange="toggleSec4ConfirmationBox()" />
+            <span>Confirmé par le Trésorier</span>
+          </label>
+
+          <div class="sec4-confirm-box" id="s4-confirm-box">
+            <div class="grid-form">
+              <div>
+                <label class="field-label" for="s4-mode-conf">Mode de confirmation *</label>
+                <select id="s4-mode-conf">
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="Présentiel en réunion">Présentiel en réunion</option>
+                  <option value="Appel">Appel</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="s4-date-conf">Date de confirmation *</label>
+                <input type="date" id="s4-date-conf" />
+              </div>
+              <div>
+                <label class="field-label" for="s4-tresorier">Nom du Trésorier qui a confirmé *</label>
+                <input type="text" id="s4-tresorier" placeholder="Nom du Trésorier" />
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">💾 Enregistrer &amp; comptabiliser au registre</button>
+        </form>
+
+        <div class="sub-box" style="background:#F4F9F6;">
+          <h3>⚡ Mode rapide en réunion (validation groupée)</h3>
+          <div class="grid-form" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="s4-batch-date">Date commune (paiement &amp; confirmation)</label>
+              <input type="date" id="s4-batch-date" />
+            </div>
+            <div>
+              <label class="field-label" for="s4-batch-cot">Cotisation</label>
+              <input type="text" id="s4-batch-cot" value="Cotisation réunion" />
+            </div>
+            <div>
+              <label class="field-label" for="s4-batch-montant">Montant par membre (FCFA)</label>
+              <input type="number" min="1" id="s4-batch-montant" value="5000" />
+            </div>
+            <div>
+              <label class="field-label" for="s4-batch-tresorier">Nom du Trésorier</label>
+              <input type="text" id="s4-batch-tresorier" placeholder="Nom du Trésorier" />
+            </div>
+          </div>
+          <div class="check-grid" id="s4-batch-membres" style="margin-bottom:8px;"></div>
+          <button type="button" class="btn-wa btn-sm" onclick="validerLotReunionSec4()">✅ Valider en une fois (Présentiel en réunion)</button>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="form-section-title"><span>📋 Registre mensuel des paiements (tous inclus, avec photos &amp; reçus)</span></div>
+          <div class="table-wrap">
+            <table class="members-table" style="min-width:920px;">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>Membre</th>
+                  <th>Cotisation</th>
+                  <th>Montant</th>
+                  <th>Moyen / Réf.</th>
+                  <th>Confirmation</th>
+                  <th>Reçu PDF</th>
+                </tr>
+              </thead>
+              <tbody id="sec4-payments-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="form-section-title"><span>🔒 Historique non modifiable (qui a coché, quand, mode déclaré)</span></div>
+          <div class="table-wrap">
+            <table class="members-table" style="min-width:680px;">
+              <thead>
+                <tr>
+                  <th>Horodatage</th>
+                  <th>Événement</th>
+                  <th>Détails</th>
+                </tr>
+              </thead>
+              <tbody id="sec4-audit-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="tab-rapports" class="card" style="display:none;">
@@ -847,7 +977,6 @@
             </div>
           </div>
 
-          <!-- Champs Réunion -->
           <div id="r-champs-reunion" class="form-section-box" style="background:#F4F9F6;">
             <div class="form-section-title"><span>🗓️ Détails — Rapport de réunion</span></div>
             <div class="grid-form" style="margin-bottom:9px;">
@@ -886,7 +1015,6 @@
             </div>
           </div>
 
-          <!-- Champs Activité -->
           <div id="r-champs-activite" class="form-section-box" style="display:none;background:#F4F9F6;">
             <div class="form-section-title"><span>🎯 Détails — Rapport d'activité</span></div>
             <div style="margin-bottom:9px;">
@@ -923,7 +1051,6 @@
             </div>
           </div>
 
-          <!-- Champs Visite / mission -->
           <div id="r-champs-visite" class="form-section-box" style="display:none;background:#F4F9F6;">
             <div class="form-section-title"><span>🧭 Détails — Rapport de visite / mission</span></div>
             <div class="grid-form" style="margin-bottom:9px;">
@@ -946,7 +1073,6 @@
             </div>
           </div>
 
-          <!-- Champs Financier -->
           <div id="r-champs-financier" class="form-section-box" style="display:none;background:#F4F9F6;">
             <div class="form-section-title"><span>💰 Synthèse financière (cotisations)</span></div>
             <div style="margin-bottom:9px;">
@@ -960,7 +1086,6 @@
             </div>
           </div>
 
-          <!-- Champs Communiqué -->
           <div id="r-champs-communique" class="form-section-box" style="display:none;background:#F4F9F6;">
             <div class="form-section-title"><span>📣 Détails — Communiqué / Annonce</span></div>
             <div class="grid-form" style="margin-bottom:9px;">
@@ -986,14 +1111,12 @@
             </div>
           </div>
 
-          <!-- Champs Autre -->
           <div id="r-champs-autre" class="form-section-box" style="display:none;background:#F4F9F6;">
             <div class="form-section-title"><span>📝 Contenu du rapport</span></div>
             <label class="field-label" for="r-contenu-libre">Texte</label>
             <textarea id="r-contenu-libre" rows="4" placeholder="Rédigez le contenu du rapport..."></textarea>
           </div>
 
-          <!-- Message automatisé -->
           <div class="form-section-box">
             <div class="form-section-title">
               <span>✉️ Message automatisé (modifiable)</span>
@@ -1079,6 +1202,7 @@
     const LOGS_KEY = 'pact_tchologo_logs_v1';
     const RAPPORTS_KEY = 'pact_tchologo_rapports_v1';
     const COTISATIONS_KEY = 'pact_secret_cotisations_v1';
+    const SEC4_KEY = 'pact_secret_registre_sec4_v1';
     const PIN_KEY = 'pact_tchologo_pin_v1';
     const DRAFT_FORM_KEY = 'pact_tchologo_draft_form_v1';
     const DRAFT_DIFF_KEY = 'pact_tchologo_draft_diff_v1';
@@ -1110,6 +1234,7 @@
     async function activerStockagePersistant() { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} }
 
     let MEMBRES = [], PRESENCES = {}, LOGS = [], RAPPORTS = [], COTISATIONS_DATA = { activeId: '', periodes: [] };
+    let SEC4_DATA = { payments: [], auditLog: [] };
     try { MEMBRES = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (!Array.isArray(MEMBRES)) MEMBRES = []; } catch (e) { MEMBRES = []; }
     try { PRESENCES = JSON.parse(localStorage.getItem(PRES_KEY) || '{}'); if (typeof PRESENCES !== 'object' || !PRESENCES) PRESENCES = {}; } catch (e) { PRESENCES = {}; }
     try { LOGS = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]'); if (!Array.isArray(LOGS)) LOGS = []; } catch (e) { LOGS = []; }
@@ -1118,11 +1243,17 @@
       const cRaw = JSON.parse(localStorage.getItem(COTISATIONS_KEY) || 'null');
       if (cRaw && Array.isArray(cRaw.periodes)) COTISATIONS_DATA = cRaw;
     } catch (e) {}
+    try {
+      const s4Raw = JSON.parse(localStorage.getItem(SEC4_KEY) || 'null');
+      if (s4Raw && Array.isArray(s4Raw.payments)) SEC4_DATA = { payments: s4Raw.payments, auditLog: Array.isArray(s4Raw.auditLog) ? s4Raw.auditLog : [] };
+    } catch (e) {}
 
     MEMBRES = MEMBRES.map(m => ({ ...m, photo: m.photo || '', statut: m.statut || 'Actif', profession: m.profession || '', cotisation: m.cotisation || '', cotisationStatut: m.cotisationStatut || 'auto', cotisationPaye: m.cotisationPaye ?? '', signature: m.signature || '' }));
 
-    function getMembresActifs() {
-      return MEMBRES.filter(m => (m.statut || 'Actif') !== 'Suspendu');
+    function getMembresActifs() { return MEMBRES.filter(m => (m.statut || 'Actif') !== 'Suspendu'); }
+    function getPhotoMembre(membreId) {
+      const m = MEMBRES.find(x => Number(x.id) === Number(membreId));
+      return (m && m.photo) ? m.photo : '';
     }
 
     function membreVersDB(m) {
@@ -1188,7 +1319,7 @@
           LOGS = resL.data.map(l => ({ date: l.date_log, canal: l.canal, extrait: l.extrait }));
           idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {}
         }
-        majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations();
+        majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
         if (afficherAlerte) alert('✅ Synchronisation intelligente avec Supabase terminée !');
       } catch (err) { console.error(err); } finally { if (btn) btn.textContent = '🔄 Sync'; }
     }
@@ -1200,7 +1331,8 @@
       if (LOGS.length === 0) { const idbLogs = await idbGet(LOGS_KEY); if (Array.isArray(idbLogs) && idbLogs.length > 0) { LOGS = idbLogs; restored = true; } } else idbSet(LOGS_KEY, LOGS);
       if (RAPPORTS.length === 0) { const idbRapports = await idbGet(RAPPORTS_KEY); if (Array.isArray(idbRapports) && idbRapports.length > 0) { RAPPORTS = idbRapports; restored = true; } } else idbSet(RAPPORTS_KEY, RAPPORTS);
       if (!COTISATIONS_DATA.periodes || COTISATIONS_DATA.periodes.length === 0) { const idbCot = await idbGet(COTISATIONS_KEY); if (idbCot && Array.isArray(idbCot.periodes) && idbCot.periodes.length > 0) { COTISATIONS_DATA = idbCot; restored = true; } } else idbSet(COTISATIONS_KEY, COTISATIONS_DATA);
-      if (restored) { majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); }
+      if (!SEC4_DATA.payments || SEC4_DATA.payments.length === 0) { const idbSec4 = await idbGet(SEC4_KEY); if (idbSec4 && Array.isArray(idbSec4.payments) && idbSec4.payments.length > 0) { SEC4_DATA = { payments: idbSec4.payments, auditLog: Array.isArray(idbSec4.auditLog) ? idbSec4.auditLog : [] }; restored = true; } } else idbSet(SEC4_KEY, SEC4_DATA);
+      if (restored) { majStats(); afficherMembres(); afficherPresences(); afficherLogs(); afficherRapports(); afficherCotisations(); initSec4RegistryUI(); }
       if (navigator.onLine) synchroniserCloud(false);
     }
 
@@ -1320,6 +1452,7 @@
     function sauvegarderPresences() { idbSet(PRES_KEY, PRESENCES); try { localStorage.setItem(PRES_KEY, JSON.stringify(PRESENCES)); } catch (e) {} }
     function sauvegarderRapports() { idbSet(RAPPORTS_KEY, RAPPORTS); try { localStorage.setItem(RAPPORTS_KEY, JSON.stringify(RAPPORTS)); } catch (e) {} }
     function sauvegarderCotisations() { idbSet(COTISATIONS_KEY, COTISATIONS_DATA); try { localStorage.setItem(COTISATIONS_KEY, JSON.stringify(COTISATIONS_DATA)); } catch (e) {} }
+    function sauvegarderSec4() { idbSet(SEC4_KEY, SEC4_DATA); try { localStorage.setItem(SEC4_KEY, JSON.stringify(SEC4_DATA)); } catch (e) {} }
     function ajouterLog(canal, texte) { const entry = { date: new Date().toLocaleString('fr-FR'), canal, extrait: (texte || '').slice(0, 90) }; LOGS.unshift(entry); if (LOGS.length > 50) LOGS.pop(); idbSet(LOGS_KEY, LOGS); try { localStorage.setItem(LOGS_KEY, JSON.stringify(LOGS)); } catch (e) {} cloudInsertLog(entry); afficherLogs(); }
     function afficherLogs() { const box = document.getElementById('logs-list'); if (!box) return; box.innerHTML = LOGS.length === 0 ? `<p style="font-size:0.74rem;color:var(--muted);">Aucun envoi enregistré pour l'instant.</p>` : LOGS.map(l => `<div class="log-item"><div class="log-meta">${escapeHTML(l.date)} • ${escapeHTML(l.canal)}</div><div>${escapeHTML(l.extrait)}</div></div>`).join(''); }
     function effacerLogs() { if (!confirm('Vider tout l\'historique ?')) return; LOGS = []; idbSet(LOGS_KEY, LOGS); localStorage.setItem(LOGS_KEY, '[]'); if (sbClient && navigator.onLine) sbClient.from('pact_logs').delete().neq('id', 0).catch(() => {}); afficherLogs(); }
@@ -1333,7 +1466,7 @@
       ['membres', 'ajout', 'presences', 'cotisations', 'rapports', 'wa'].forEach(t => { document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none'; document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab); });
       if (tab === 'membres') afficherMembres();
       if (tab === 'presences') afficherPresences();
-      if (tab === 'cotisations') { assurerPeriodeCotisationParDefaut(); afficherCotisations(); }
+      if (tab === 'cotisations') { assurerPeriodeCotisationParDefaut(); afficherCotisations(); initSec4RegistryUI(); }
       if (tab === 'rapports') { fermerFormulaireRapport(); afficherRapports(); }
       if (tab === 'wa') afficherLogs();
     }
@@ -1656,7 +1789,7 @@
     function fermerQueue() { document.getElementById('queue-box').style.display = 'none'; QUEUE = []; QUEUE_INDEX = 0; }
 
     function sauvegarderJSON() {
-      const blob = new Blob([JSON.stringify({ membres: MEMBRES, presences: PRESENCES, logs: LOGS, rapports: RAPPORTS, cotisations: COTISATIONS_DATA }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ membres: MEMBRES, presences: PRESENCES, logs: LOGS, rapports: RAPPORTS, cotisations: COTISATIONS_DATA, registreSec4: SEC4_DATA }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `Backup_PACT_${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 250);
       try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
       const b = document.getElementById('backup-reminder-banner'); if (b) b.style.display = 'none';
@@ -1682,7 +1815,8 @@
           if (data.presences) { PRESENCES = data.presences; sauvegarderPresences(); }
           if (Array.isArray(data.rapports)) { RAPPORTS = data.rapports; sauvegarderRapports(); }
           if (data.cotisations && Array.isArray(data.cotisations.periodes)) { COTISATIONS_DATA = data.cotisations; sauvegarderCotisations(); }
-          sauvegarder(); afficherMembres(); afficherRapports(); afficherCotisations();
+          if (data.registreSec4 && Array.isArray(data.registreSec4.payments)) { SEC4_DATA = { payments: data.registreSec4.payments, auditLog: Array.isArray(data.registreSec4.auditLog) ? data.registreSec4.auditLog : [] }; sauvegarderSec4(); }
+          sauvegarder(); afficherMembres(); afficherRapports(); afficherCotisations(); initSec4RegistryUI();
           if (sbClient && navigator.onLine) await sbClient.from('pact_membres').upsert(MEMBRES.map(membreVersDB), { onConflict: 'id' });
           alert('✅ Restauration terminée !');
         } catch (err) { alert('❌ Fichier invalide.'); } finally { e.target.value = ''; }
@@ -1809,16 +1943,6 @@
       };
     }
 
-    function estimerHauteurLigneXLSX(rowTexts, colWidths, minPt = 22) {
-      let maxLines = 1;
-      for (let c = 0; c < rowTexts.length; c++) {
-        const txt = String(rowTexts[c] ?? ''), w = Math.max(8, (colWidths[c] || 14) - 3), parts = txt.split(/\r?\n/);
-        let lines = 0; for (const p of parts) lines += Math.max(1, Math.ceil(p.length / w));
-        if (lines > maxLines) maxLines = lines;
-      }
-      return Math.max(minPt, maxLines * 15 + 6);
-    }
-
     function configurerPageA4PortraitXLSX(ws, printHeader = '1:4', printArea = null) {
       ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToWidth: 1, fitToHeight: 0 };
       ws['!margins'] = { left: 0.59, right: 0.59, top: 0.59, bottom: 0.59, header: 0.3, footer: 0.3 };
@@ -1892,12 +2016,13 @@
     .head h1 { margin: 0; font-size: 16pt; color: #14532D; }
     .head p { margin: 3px 0 0; font-size: 10pt; color: #475569; }
     h2 { font-size: 12pt; color: #14532D; margin: 14px 0 6px; page-break-after: avoid; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9.5pt; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9pt; }
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; break-inside: avoid; }
     th { background: #14532D; color: #ffffff; padding: 7px 6px; text-align: left; border: 1px solid #14532D; }
     td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; }
     tbody tr:nth-child(even) td { background: #f4f9f6; }
+    .pdf-photo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 1.5px solid #14532D; display: block; }
     .total-membres { margin-top: 12px; font-weight: 800; font-size: 11pt; color: #14532D; page-break-inside: avoid; }
     .totals-box { width: 320px; margin-left: auto; margin-top: 14px; border: 1px solid #14532D; padding: 8px 10px; page-break-inside: avoid; }
     .tot-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 10pt; }
@@ -1906,12 +2031,6 @@
     .sec-box { border: 1px solid #cbd5e1; border-left: 4px solid #14532D; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; page-break-inside: avoid; text-align: left; }
     .sec-title { font-weight: 800; color: #14532D; font-size: 10.5pt; margin-bottom: 4px; }
     .sec-body { font-size: 10pt; line-height: 1.35; white-space: pre-line; }
-    .fin-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; page-break-inside: avoid; }
-    .fin-card { border: 1px solid #14532D; border-radius: 6px; padding: 8px 10px; background: #f4f9f6; text-align: left; }
-    .fin-card .k { font-size: 9pt; color: #475569; }
-    .fin-card .v { font-size: 12pt; font-weight: 900; color: #14532D; margin-top: 2px; }
-    .photos-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .photos-row img { width: 150px; height: 110px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 4px; }
     .visas { display: flex; justify-content: space-between; margin-top: 28px; page-break-inside: avoid; font-size: 10pt; }
     .visa-box { width: 44%; text-align: center; border-top: 1px solid #64748b; padding-top: 6px; }
     .no-print { text-align: right; margin-bottom: 10px; }
@@ -1942,12 +2061,12 @@
     function genererHTMLDocumentPDF(format) {
       const typeDoc = obtenirTypeExport();
       if (typeDoc === 'cotisations') return genererHTMLCotisationsPDF(format);
-      const { lignes, totalGeneral } = calculerTotauxDocument();
+      const { lignes } = calculerTotauxDocument();
       const dateJour = new Date().toLocaleDateString('fr-FR');
       const numDoc = 'DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
-      const theadHTML = `<tr><th style="width:36px;text-align:center;">N°</th><th>Nom</th><th>Fonction</th><th>Profession</th><th>Statut</th><th>Téléphone</th></tr>`;
-      const rowsHTML = lignes.map(l => `<tr><td style="text-align:center;">${l.index}</td><td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}</td><td>${escapeHTML(l.m.role || '—')}</td><td>${escapeHTML(l.m.profession || '—')}</td><td>${escapeHTML(l.m.statut || 'Actif')}</td><td style="white-space:nowrap;">${escapeHTML(formaterTelTexte(l.m.tel) || '—')}</td></tr>`).join('');
+      const theadHTML = `<tr><th style="width:36px;text-align:center;">N°</th><th>Photo</th><th>Nom</th><th>Fonction</th><th>Profession</th><th>Statut</th><th>Téléphone</th></tr>`;
+      const rowsHTML = lignes.map(l => `<tr><td style="text-align:center;">${l.index}</td><td>${l.m.photo ? `<img class="pdf-photo" src="${l.m.photo}" alt="Photo" />` : '—'}</td><td><strong>${escapeHTML(l.m.nom)}</strong> ${escapeHTML(l.m.prenoms)}</td><td>${escapeHTML(l.m.role || '—')}</td><td>${escapeHTML(l.m.profession || '—')}</td><td>${escapeHTML(l.m.statut || 'Actif')}</td><td style="white-space:nowrap;">${escapeHTML(formaterTelTexte(l.m.tel) || '—')}</td></tr>`).join('');
       return construirePagePDFCommune({
         title: nomFichierExport('pdf'), pageSizeCSS, dateJour, docCode: numDoc,
         metaRight: `<strong>N° : ${numDoc}</strong><br>Date : ${dateJour}<br>Format : ${format}`,
@@ -1976,6 +2095,363 @@
         try { await navigator.share({ files: [file], title: `PACT-SECRET (${format})`, text: `Document PACT-SECRET au format ${format}` }); return; } catch (e) {}
       }
       exporterPDFImpression();
+    }
+
+    /* =========================================================================
+       SECTION 4 — REGISTRE DU SECRÉTARIAT + REÇUS + BILAN GLOBAL MENSUEL
+       ========================================================================= */
+    function initSec4RegistryUI() {
+      const sel = document.getElementById('s4-membre');
+      const batchBox = document.getElementById('s4-batch-membres');
+      const moisInput = document.getElementById('s4-bilan-mois');
+      if (!sel || !batchBox) return;
+      const actifs = getMembresActifs();
+      sel.innerHTML = actifs.length === 0
+        ? '<option value="">— Inscrivez d\'abord un membre —</option>'
+        : actifs.map(m => `<option value="${m.id}">${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)} (${escapeHTML(m.role || 'Membre')})</option>`).join('');
+      batchBox.innerHTML = actifs.map(m => `<label class="check-item"><input type="checkbox" class="s4-batch-cb" value="${m.id}" /><span>${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)}</span></label>`).join('');
+      const today = new Date().toISOString().slice(0, 10);
+      if (moisInput && !moisInput.value) moisInput.value = today.slice(0, 7);
+      if (!document.getElementById('s4-date').value) document.getElementById('s4-date').value = today;
+      if (!document.getElementById('s4-date-conf').value) document.getElementById('s4-date-conf').value = today;
+      if (!document.getElementById('s4-batch-date').value) document.getElementById('s4-batch-date').value = today;
+      renderSec4Registry();
+    }
+
+    function getMoisSelectionneSec4() {
+      const inp = document.getElementById('s4-bilan-mois');
+      return (inp && inp.value) ? inp.value : new Date().toISOString().slice(0, 7);
+    }
+
+    function getPaiementsMoisSec4(ym) {
+      return SEC4_DATA.payments.filter(x => String(x.datePaiement || '').slice(0, 7) === ym);
+    }
+
+    function toggleSec4MobileMoney() {
+      const m = document.getElementById('s4-moyen').value;
+      document.getElementById('s4-ref-wrap').style.display = m === 'Mobile Money' ? 'block' : 'none';
+    }
+
+    function toggleSec4ConfirmationBox() {
+      const checked = document.getElementById('s4-confirme').checked;
+      document.getElementById('s4-confirm-box').classList.toggle('active', checked);
+    }
+
+    function appendSec4Audit(eventName, details) {
+      SEC4_DATA.auditLog.unshift({ at: new Date().toISOString(), eventName, details });
+      sauvegarderSec4();
+    }
+
+    function enregistrerPaiementSecretariat(e) {
+      e.preventDefault();
+      const p = getPeriodeCotisationActive();
+      if (p.cloturee) return alert('🔒 Période clôturée : rouvrez-la avant d\'enregistrer.');
+
+      const membreId = Number(document.getElementById('s4-membre').value || 0);
+      const membre = MEMBRES.find(x => Number(x.id) === membreId);
+      if (!membre) return alert('Veuillez sélectionner un membre.');
+
+      const cotisation = (document.getElementById('s4-cotisation').value || '').trim() || p.nom;
+      const montant = Math.max(1, Math.round(Number(document.getElementById('s4-montant').value) || 0));
+      const datePaiement = document.getElementById('s4-date').value || new Date().toISOString().slice(0, 10);
+      const moyen = document.getElementById('s4-moyen').value || 'Espèces';
+      const refTx = moyen === 'Mobile Money' ? (document.getElementById('s4-ref').value || '').trim() : '';
+      const secretaire = (document.getElementById('s4-secretaire').value || '').trim();
+      const commentaire = (document.getElementById('s4-commentaire').value || '').trim();
+      const fileInput = document.getElementById('s4-preuve');
+      const preuveNom = fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
+
+      const confirme = document.getElementById('s4-confirme').checked;
+      let modeConf = '', dateConf = '', tresorier = '';
+      if (confirme) {
+        modeConf = document.getElementById('s4-mode-conf').value;
+        dateConf = document.getElementById('s4-date-conf').value;
+        tresorier = (document.getElementById('s4-tresorier').value || '').trim();
+        if (!modeConf || !dateConf || !tresorier) {
+          return alert('⚠️ Confirmation cochée : précisez obligatoirement le mode, la date et le nom du Trésorier.');
+        }
+      }
+
+      const recu = 'REC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(Date.now()).slice(-4);
+      const entry = {
+        id: 's4_' + Date.now(),
+        periodeId: p.id,
+        membreId,
+        membreNom: `${membre.nom} ${membre.prenoms}`.trim(),
+        cotisation,
+        montant,
+        datePaiement,
+        moyen,
+        refTx,
+        commentaire,
+        preuveNom,
+        secretaire,
+        confirme,
+        modeConf,
+        dateConf,
+        tresorier,
+        recu
+      };
+
+      SEC4_DATA.payments.unshift(entry);
+      appendSec4Audit(
+        confirme ? 'CONFIRME_TRESORIER' : 'ENREGISTRE_SECRETARIAT',
+        `${entry.membreNom} (${formaterMontantFR(montant)} FCFA) — coché=${confirme ? 'OUI' : 'NON'} — par ${secretaire}` +
+        (confirme ? ` — mode=${modeConf} — date=${formaterDateFR(dateConf)} — trésorier=${tresorier}` : ' — en attente de confirmation Trésorier')
+      );
+
+      if (!Array.isArray(p.paiements)) p.paiements = [];
+      p.paiements.push({ recu, membreId, date: datePaiement, montant, moyen, recuPar: tresorier || 'En attente confirmation' });
+      if (p.exonerations && p.exonerations[membreId]) delete p.exonerations[membreId];
+      sauvegarderCotisations();
+
+      sauvegarderSec4();
+      e.target.reset();
+      toggleSec4MobileMoney();
+      toggleSec4ConfirmationBox();
+      initSec4RegistryUI();
+      afficherCotisations();
+      alert(`✅ Paiement enregistré et reçu ${recu} prêt pour le Secrétariat !`);
+    }
+
+    function validerLotReunionSec4() {
+      const p = getPeriodeCotisationActive();
+      if (p.cloturee) return alert('🔒 Période clôturée.');
+      const checked = Array.from(document.querySelectorAll('.s4-batch-cb:checked')).map(cb => Number(cb.value));
+      const dateCommune = document.getElementById('s4-batch-date').value || new Date().toISOString().slice(0, 10);
+      const cotisation = (document.getElementById('s4-batch-cot').value || '').trim() || 'Cotisation réunion';
+      const montant = Math.max(1, Math.round(Number(document.getElementById('s4-batch-montant').value) || 0));
+      const tresorier = (document.getElementById('s4-batch-tresorier').value || '').trim();
+      const secretaire = (document.getElementById('s4-secretaire').value || '').trim() || 'Secrétariat';
+      if (checked.length === 0) return alert('Cochez au moins un membre.');
+      if (!tresorier) return alert('Renseignez le nom du Trésorier.');
+
+      checked.forEach((membreId, idx) => {
+        const membre = MEMBRES.find(x => Number(x.id) === membreId);
+        if (!membre) return;
+        const recu = 'REC-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(Date.now() + idx).slice(-4);
+        const entry = {
+          id: 's4_' + Date.now() + '_' + idx,
+          periodeId: p.id,
+          membreId,
+          membreNom: `${membre.nom} ${membre.prenoms}`.trim(),
+          cotisation,
+          montant,
+          datePaiement: dateCommune,
+          moyen: 'Espèces',
+          refTx: '',
+          commentaire: 'Validation rapide en réunion',
+          preuveNom: '',
+          secretaire,
+          confirme: true,
+          modeConf: 'Présentiel en réunion',
+          dateConf: dateCommune,
+          tresorier,
+          recu
+        };
+        SEC4_DATA.payments.unshift(entry);
+        appendSec4Audit('LOT_REUNION_CONFIRME', `${entry.membreNom} (${formaterMontantFR(montant)} FCFA) — Présentiel en réunion le ${formaterDateFR(dateCommune)} — trésorier=${tresorier}`);
+        if (!Array.isArray(p.paiements)) p.paiements = [];
+        p.paiements.push({ recu, membreId, date: dateCommune, montant, moyen: 'Espèces', recuPar: tresorier });
+      });
+
+      sauvegarderCotisations();
+      sauvegarderSec4();
+      initSec4RegistryUI();
+      afficherCotisations();
+      alert(`✅ ${checked.length} paiement(s) validés en réunion !`);
+    }
+
+    function imprimerRecuSec4(entryId) {
+      const entry = SEC4_DATA.payments.find(x => x.id === entryId);
+      if (!entry) return;
+      const membre = MEMBRES.find(x => Number(x.id) === Number(entry.membreId));
+      const photo = membre && membre.photo ? membre.photo : '';
+      const format = obtenirFormatExport();
+      const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
+      const dateFR = formaterDateFR(entry.datePaiement) || new Date().toLocaleDateString('fr-FR');
+      const dateConfFR = formaterDateFR(entry.dateConf) || '—';
+      const html = construirePagePDFCommune({
+        title: `${entry.recu || 'RECU'}.pdf`,
+        pageSizeCSS,
+        dateJour: dateFR,
+        metaRight: `<strong>Reçu : ${escapeHTML(entry.recu || 'REC')}</strong><br>Date paiement : ${escapeHTML(dateFR)}`,
+        subtitle: `Reçu officiel délivré par le Secrétariat • ${escapeHTML(entry.cotisation)}`,
+        heading: `Reçu de paiement — ${escapeHTML(entry.membreNom)}`,
+        bodyHTML: `
+          <div class="sec-box" style="display:flex;gap:12px;align-items:center;">
+            ${photo ? `<img class="pdf-photo" style="width:72px;height:72px;" src="${photo}" alt="Photo" />` : ''}
+            <div class="sec-body" style="flex:1;">Membre : ${escapeHTML(entry.membreNom)}${membre && membre.role ? ' (' + escapeHTML(membre.role) + ')' : ''}
+Cotisation : ${escapeHTML(entry.cotisation)}
+Montant : ${formaterMontantFR(entry.montant)} FCFA
+Moyen : ${escapeHTML(entry.moyen)}${entry.refTx ? ' (Réf. ' + escapeHTML(entry.refTx) + ')' : ''}
+Statut Trésorier : ${entry.confirme ? `Confirmé par ${escapeHTML(entry.tresorier)} (${escapeHTML(entry.modeConf)}, le ${escapeHTML(dateConfFR)})` : 'En attente de confirmation Trésorier'}
+Enregistré &amp; délivré par : ${escapeHTML(entry.secretaire)}, Secrétariat</div>
+          </div>
+          <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(entry.montant))} francs CFA</strong>.</div>`,
+        signaturesHTML: `
+          <div class="visas">
+            <div class="visa-box"><strong>Le Trésorier (confirmation)</strong><br><br><br>${escapeHTML(entry.tresorier || 'Signature & cachet')}</div>
+            <div class="visa-box"><strong>Le Secrétariat (reçu)</strong><br><br><br>${escapeHTML(entry.secretaire || 'Signature & cachet')}</div>
+          </div>`
+      });
+      const win = window.open('', '_blank');
+      if (win) { win.document.write(html); win.document.close(); }
+    }
+
+    function exporterBilanMensuelPDF() {
+      const ym = getMoisSelectionneSec4();
+      const rows = getPaiementsMoisSec4(ym);
+      const total = rows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const nbConf = rows.filter(x => x.confirme).length;
+      const format = obtenirFormatExport();
+      const pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait';
+      const dateJour = new Date().toLocaleDateString('fr-FR');
+      const theadHTML = `
+        <tr>
+          <th style="width:34px;text-align:center;">N°</th>
+          <th>Photo</th>
+          <th>Date</th>
+          <th>Membre</th>
+          <th>Cotisation</th>
+          <th style="text-align:right;">Montant</th>
+          <th>Moyen / Réf.</th>
+          <th>Confirmation Trésorier</th>
+          <th>Reçu</th>
+        </tr>`;
+      const rowsHTML = rows.length === 0
+        ? `<tr><td colspan="9" style="text-align:center;padding:14px;">Aucun paiement enregistré pour ${escapeHTML(ym)}.</td></tr>`
+        : rows.map((x, i) => {
+            const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
+            const photo = m && m.photo ? m.photo : '';
+            return `<tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${photo ? `<img class="pdf-photo" src="${photo}" alt="Photo" />` : '—'}</td>
+              <td style="white-space:nowrap;">${escapeHTML(formaterDateFR(x.datePaiement))}</td>
+              <td><strong>${escapeHTML(x.membreNom)}</strong>${m && m.role ? `<br><span style="font-size:8pt;color:#475569;">${escapeHTML(m.role)}</span>` : ''}</td>
+              <td>${escapeHTML(x.cotisation)}</td>
+              <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(x.montant)}</td>
+              <td>${escapeHTML(x.moyen)}${x.refTx ? `<br><span style="font-size:8pt;">${escapeHTML(x.refTx)}</span>` : ''}</td>
+              <td>${x.confirme ? `Oui • ${escapeHTML(x.tresorier)} (${escapeHTML(x.modeConf)}, ${escapeHTML(formaterDateFR(x.dateConf))})` : 'En attente'}</td>
+              <td style="white-space:nowrap;">${escapeHTML(x.recu || '—')}</td>
+            </tr>`;
+          }).join('');
+      const html = construirePagePDFCommune({
+        title: `PACT-BILAN-MENSUEL_${ym}.pdf`,
+        pageSizeCSS,
+        dateJour,
+        metaRight: `<strong>Mois : ${escapeHTML(ym)}</strong><br>Total lignes : ${rows.length}<br>Confirmés : ${nbConf}`,
+        subtitle: "Bilan global mensuel des paiements • Tous les paiements inclus",
+        heading: `Bilan global des paiements — ${ym}`,
+        bodyHTML: `
+          <table><thead>${theadHTML}</thead><tbody>${rowsHTML}</tbody></table>
+          <div class="totals-box">
+            <div class="tot-row"><span>Nombre de paiements</span><span>${rows.length}</span></div>
+            <div class="tot-row"><span>Confirmés Trésorier</span><span>${nbConf}</span></div>
+            <div class="tot-row tot-final"><span>Total global du mois</span><span>${formaterMontantFR(total)} FCFA</span></div>
+          </div>
+          <div class="lettres">Arrêté à la somme de <strong>${escapeHTML(nombreEnLettresFR(total))} francs CFA</strong>.</div>`
+      });
+      const win = window.open('', '_blank');
+      if (win) { win.document.write(html); win.document.close(); }
+    }
+
+    function exporterBilanMensuelExcel() {
+      if (typeof XLSX === 'undefined') return alert('Module Excel non chargé.');
+      const ym = getMoisSelectionneSec4();
+      const rows = getPaiementsMoisSec4(ym);
+      const total = rows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const wb = XLSX.utils.book_new();
+      const startRow = 5;
+      const aoa = [
+        [`Bilan global des paiements — ${ym}`, '', '', '', '', '', '', '', '', ''],
+        [`Édité le : ${new Date().toLocaleDateString('fr-FR')}`, '', '', '', '', '', '', '', '', `Total lignes : ${rows.length}`],
+        ['', '', '', '', '', '', '', '', '', ''],
+        ['N°', 'Photo (fichier/base64)', 'Date', 'Membre', 'Fonction', 'Cotisation', 'Montant (FCFA)', 'Moyen / Réf.', 'Confirmation Trésorier', 'N° Reçu']
+      ];
+      rows.forEach((x, i) => {
+        const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
+        const hasPhoto = !!(m && m.photo);
+        aoa.push([
+          i + 1,
+          hasPhoto ? 'Photo jointe (voir onglet Photos_Bilan)' : 'Aucune photo',
+          formaterDateFR(x.datePaiement),
+          x.membreNom,
+          m ? (m.role || '—') : '—',
+          x.cotisation,
+          Number(x.montant) || 0,
+          x.moyen + (x.refTx ? ' / ' + x.refTx : ''),
+          x.confirme ? `Oui - ${x.tresorier} (${x.modeConf}, ${formaterDateFR(x.dateConf)})` : 'En attente',
+          x.recu || '—'
+        ]);
+      });
+      const endRow = startRow + Math.max(0, rows.length - 1);
+      const rTot = rows.length > 0 ? endRow + 2 : 6;
+      aoa.push([]);
+      aoa.push(['', 'Total global du mois', '', '', '', '', rows.length > 0 ? { t: 'n', f: `SUM(G${startRow}:G${endRow})`, v: total } : 0, '', '', '']);
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [6, 26, 13, 24, 18, 20, 15, 22, 30, 18].map(w => ({ wch: w }));
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }];
+      configurerPageA4PortraitXLSX(ws, '1:4', `A1:J${rTot}`);
+      XLSX.utils.book_append_sheet(wb, ws, 'Bilan_Mensuel');
+
+      const photosAoa = [['N°', 'Membre', 'N° Reçu', 'Photo (Data URL base64)']];
+      rows.forEach((x, i) => {
+        const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
+        if (m && m.photo) photosAoa.push([i + 1, x.membreNom, x.recu || '—', m.photo]);
+      });
+      const wsPhotos = XLSX.utils.aoa_to_sheet(photosAoa);
+      wsPhotos['!cols'] = [6, 26, 18, 80].map(w => ({ wch: w }));
+      XLSX.utils.book_append_sheet(wb, wsPhotos, 'Photos_Bilan');
+
+      XLSX.writeFile(wb, `PACT-BILAN-MENSUEL_${ym}.xlsx`, { cellStyles: true });
+    }
+
+    function renderSec4Registry() {
+      const pBody = document.getElementById('sec4-payments-body');
+      const aBody = document.getElementById('sec4-audit-body');
+      if (!pBody || !aBody) return;
+
+      const ym = getMoisSelectionneSec4();
+      const rows = getPaiementsMoisSec4(ym);
+      const total = rows.reduce((s, x) => s + (Number(x.montant) || 0), 0);
+      const nbConf = rows.filter(x => x.confirme).length;
+      const nbPend = rows.length - nbConf;
+
+      const kCount = document.getElementById('s4-kpi-count');
+      const kTotal = document.getElementById('s4-kpi-total');
+      const kConf = document.getElementById('s4-kpi-conf');
+      const kPend = document.getElementById('s4-kpi-pending');
+      if (kCount) kCount.textContent = String(rows.length);
+      if (kTotal) kTotal.textContent = `${formaterMontantFR(total)} FCFA`;
+      if (kConf) kConf.textContent = String(nbConf);
+      if (kPend) kPend.textContent = String(nbPend);
+
+      pBody.innerHTML = rows.length === 0
+        ? `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Aucun paiement enregistré pour ${escapeHTML(ym)}.</td></tr>`
+        : rows.map(x => {
+            const m = MEMBRES.find(mem => Number(mem.id) === Number(x.membreId));
+            const photo = m && m.photo ? m.photo : '';
+            return `
+              <tr>
+                <td>${photo ? `<img class="mini-photo-cell" src="${photo}" alt="Photo" />` : `<span class="sig-empty">—</span>`}</td>
+                <td style="font-weight:800;">${escapeHTML(x.membreNom)}<div class="member-sub">${escapeHTML(formaterDateFR(x.datePaiement))}</div></td>
+                <td>${escapeHTML(x.cotisation)}</td>
+                <td style="font-weight:800;white-space:nowrap;">${formaterMontantFR(x.montant)} FCFA</td>
+                <td>${escapeHTML(x.moyen)}${x.refTx ? `<div class="member-sub">Réf: ${escapeHTML(x.refTx)}</div>` : ''}</td>
+                <td>${x.confirme ? `<span class="sec4-badge-ok">Confirmé</span><div class="member-sub">${escapeHTML(x.tresorier)} • ${escapeHTML(x.modeConf)}</div>` : `<span class="sec4-badge-pending">À confirmer</span>`}</td>
+                <td><button type="button" class="btn-yellow btn-sm" onclick="imprimerRecuSec4('${escapeHTML(x.id)}')">📄 Reçu PDF</button></td>
+              </tr>`;
+          }).join('');
+
+      aBody.innerHTML = SEC4_DATA.auditLog.length === 0
+        ? `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:14px;">Aucune trace d'audit.</td></tr>`
+        : SEC4_DATA.auditLog.map(a => `
+          <tr>
+            <td style="white-space:nowrap;">${escapeHTML(new Date(a.at).toLocaleString('fr-FR'))}</td>
+            <td style="font-weight:800;color:var(--green-dark);">${escapeHTML(a.eventName)}</td>
+            <td>${escapeHTML(a.details)}</td>
+          </tr>`).join('');
     }
 
     /* =========================================================================
@@ -2283,8 +2759,9 @@
         subtitle: `Reçu officiel de cotisation • ${p.nom} (${p.periode})`,
         heading: `Reçu de paiement — ${m.nom} ${m.prenoms}`,
         bodyHTML: `
-          <div class="sec-box"><div class="sec-title">Détails du versement</div>
-            <div class="sec-body">Membre : ${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)} (${escapeHTML(m.role || 'Membre')})
+          <div class="sec-box" style="display:flex;gap:12px;align-items:center;">
+            ${m.photo ? `<img class="pdf-photo" style="width:72px;height:72px;" src="${m.photo}" alt="Photo" />` : ''}
+            <div class="sec-body" style="flex:1;">Membre : ${escapeHTML(m.nom)} ${escapeHTML(m.prenoms)} (${escapeHTML(m.role || 'Membre')})
 Période : ${escapeHTML(p.nom)} — ${escapeHTML(p.periode)}
 Montant encaissé : ${formaterMontantFR(pay.montant)} FCFA
 Moyen de paiement : ${escapeHTML(pay.moyen)}
@@ -2294,7 +2771,7 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
         signaturesHTML: `
           <div class="visas">
             <div class="visa-box"><strong>Le Trésorier</strong><br><br><br>Signature &amp; date</div>
-            <div class="visa-box"><strong>Le Coordinateur Général</strong><br><br><br>Signature &amp; date</div>
+            <div class="visa-box"><strong>Le Secrétariat</strong><br><br><br>Signature &amp; date</div>
           </div>`
       });
       const win = window.open('', '_blank');
@@ -2328,21 +2805,26 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
       const theadHTML = `
         <tr>
           <th style="width:36px;text-align:center;">N°</th>
+          <th>Photo</th>
           <th>Nom complet</th>
           <th style="text-align:right;">Due (FCFA)</th>
           <th style="text-align:right;">Payé (FCFA)</th>
           <th style="text-align:right;">Reste (FCFA)</th>
           <th>Statut</th>
         </tr>`;
-      const rowsHTML = etat.lignes.map(l => `
+      const rowsHTML = etat.lignes.map(l => {
+        const photo = getPhotoMembre(l.membreId);
+        return `
         <tr>
           <td style="text-align:center;">${l.index}</td>
+          <td>${photo ? `<img class="pdf-photo" src="${photo}" alt="Photo" />` : '—'}</td>
           <td>${escapeHTML(l.nomComplet)}</td>
           <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.due)}</td>
           <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.paye)}</td>
           <td style="text-align:right;white-space:nowrap;">${formaterMontantFR(l.reste)}</td>
           <td>${escapeHTML(l.statut)}</td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
       const bodyHTML = `
         <table><thead>${theadHTML}</thead><tbody>${rowsHTML}</tbody></table>
         <div class="totals-box">
@@ -2438,7 +2920,6 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
       configurerPageA4PortraitXLSX(ws, '1:4', `A1:H${rTot+3}`);
       XLSX.utils.book_append_sheet(wb, ws, 'Cotisations');
 
-      // Feuille Paiements
       const pList = Array.isArray(p.paiements) ? p.paiements : [];
       const pStart = 5;
       const pAoa = [
@@ -2556,7 +3037,7 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
     function getFinanceRapport(r) { if (r.statut === 'Validé' && r.financeSnapshot) return r.financeSnapshot; const t = calculerTotauxDocument(); return { sousTotal: t.sousTotal, totalPaye: t.totalPaye, totalReste: t.totalReste, tauxRecouvrement: t.tauxRecouvrement }; }
     function getTotalMembresRapport(r) { if (r.statut === 'Validé' && typeof r.totalActifsSnapshot === 'number') return r.totalActifsSnapshot; return getMembresActifs().length; }
     function composerMessageAutomatiseRapport(r) {
-      const lignes = ['PACT-SECRET'], dateFR = formaterDateFR(r.date), actifs = getMembresActifs(), totalX = getTotalMembresRapport(r);
+      const lignes = ['PACT-SECRET'], dateFR = formaterDateFR(r.date), totalX = getTotalMembresRapport(r);
       if (r.type === 'Rapport de réunion') {
         let entete = `Rapport de réunion du ${dateFR}`; if (r.lieu) entete += `, tenue à ${r.lieu}`; if (r.heureDebut && r.heureFin) entete += ` de ${r.heureDebut} à ${r.heureFin}`; lignes.push(entete + '.');
         let presLine = `Présents : ${(r.presentsIds || []).length} sur ${totalX}.`; if (r.absentsExcuses) presLine += ` Absents excusés : ${r.absentsExcuses}.`; lignes.push(presLine);
@@ -2576,76 +3057,58 @@ Reçu par : ${escapeHTML(pay.recuPar || 'Trésorier')}</div>
     function partagerWhatsAppMessageRapportForm() { if (!verifierConnexion('WhatsApp')) return; let txt = document.getElementById('r-message-auto').value.trim(); if (!txt) { genererMessageRapportForm(); txt = document.getElementById('r-message-auto').value.trim(); } ajouterLog('WhatsApp (rapport)', txt); window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank'); }
     function enregistrerRapportForm() {
       const existant = EDIT_RAPPORT_ID ? RAPPORTS.find(x => x.id === EDIT_RAPPORT_ID) : null, r = construireObjetRapportDepuisForm(existant);
-      if (!r.titre) return alert('⚠️ Veuillez saisir un titre.'); if (!r.messageAuto) r.messageAuto = composerMessageAutomatiseRapport(r);
+      if (!r.titre) return alert('Veuillez renseigner le titre du rapport.');
+      if (!r.messageAuto) r.messageAuto = composerMessageAutomatiseRapport(r);
       if (EDIT_RAPPORT_ID !== null) RAPPORTS = RAPPORTS.map(x => x.id === EDIT_RAPPORT_ID ? r : x); else RAPPORTS.unshift(r);
       sauvegarderRapports(); fermerFormulaireRapport(); afficherRapports(); alert('✅ Rapport enregistré !');
     }
-    function supprimerRapport(id) { const r = RAPPORTS.find(x => x.id === id); if (!r || !confirm(`Supprimer "${r.titre}" ?`)) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
+    function supprimerRapport(id) { const r = RAPPORTS.find(x => x.id === id); if (!r || !confirm(`Supprimer le rapport "${r.titre}" ?`)) return; RAPPORTS = RAPPORTS.filter(x => x.id !== id); sauvegarderRapports(); afficherRapports(); }
     function afficherRapports() {
       const tbody = document.getElementById('rapports-list'); if (!tbody) return;
-      if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport créé.</td></tr>`; return; }
-      tbody.innerHTML = RAPPORTS.map(r => `<tr><td style="font-weight:800;">${escapeHTML(r.titre)}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date))}</td><td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut)}</span></td><td><div class="table-actions"><button type="button" class="btn-sec btn-sm" onclick="voirRapport(${r.id})">Voir</button><button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">Modifier</button><button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">PDF</button><button type="button" class="btn-sec btn-sm" onclick="exporterRapportExcel(${r.id})">Excel</button><button type="button" class="btn-wa btn-sm" onclick="partagerRapport(${r.id})">Partager</button><button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">Supprimer</button></div></td></tr>`).join('');
-    }
-    function getSectionsRapport(r) {
-      const secs = [];
-      if (r.type === 'Rapport de réunion') {
-        const h = (r.heureDebut || r.heureFin) ? `${r.heureDebut || '—'} - ${r.heureFin || '—'}` : ''; if (h) secs.push({ label: 'Horaire', val: h });
-        if (r.odj) secs.push({ label: 'Ordre du jour', val: r.odj });
-        const actifs = getMembresActifs(), setP = new Set((r.presentsIds || []).map(Number)), noms = actifs.filter(m => setP.has(Number(m.id))).map(nomCompletMembre);
-        secs.push({ label: 'Participants présents', val: `${noms.length} présents sur ${getTotalMembresRapport(r)}` + (noms.length ? `\n${noms.join(', ')}` : '') });
-        if (r.absentsExcuses) secs.push({ label: 'Absents excusés', val: r.absentsExcuses }); if (r.pointsDiscutes) secs.push({ label: 'Points discutés', val: r.pointsDiscutes });
-        if (r.decisions) secs.push({ label: 'Décisions prises', val: r.decisions }); if (r.actions) secs.push({ label: 'Actions à faire', val: r.actions });
-      } else if (r.type === 'Rapport financier') { if (r.periode) secs.push({ label: 'Période', val: r.periode }); if (r.commentaireFin) secs.push({ label: 'Commentaire', val: r.commentaireFin }); }
-      else { if (r.objectif) secs.push({ label: 'Objectif', val: r.objectif }); if (r.contenuLibre) secs.push({ label: 'Contenu', val: r.contenuLibre }); if (r.messageComm) secs.push({ label: 'Message', val: r.messageComm }); }
-      return secs;
+      if (RAPPORTS.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Aucun rapport enregistré pour l'instant.</td></tr>`; return; }
+      tbody.innerHTML = RAPPORTS.map(r => `<tr><td style="font-weight:800;">${escapeHTML(r.titre)}</td><td>${escapeHTML(r.type)}</td><td style="white-space:nowrap;">${escapeHTML(formaterDateFR(r.date))}</td><td>${escapeHTML(r.auteurNom || '—')}</td><td><span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></td><td><div class="table-actions"><button type="button" class="btn-sec btn-sm" onclick="voirRapport(${r.id})">👁️ Voir</button><button type="button" class="btn-sec btn-sm" onclick="ouvrirFormulaireRapport(${r.id})">✏️</button><button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 PDF</button><button type="button" class="btn-danger btn-sm" onclick="supprimerRapport(${r.id})">🗑️</button></div></td></tr>`).join('');
     }
     function voirRapport(id) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const secs = getSectionsRapport(r);
-      document.getElementById('rapport-modal-content').innerHTML = `<h2 style="color:var(--green-dark);font-size:1.1rem;margin-bottom:6px;">${escapeHTML(r.titre)}</h2>` + secs.map(s => `<div class="rapport-view-section"><strong>${escapeHTML(s.label)}</strong><div style="white-space:pre-line;">${escapeHTML(s.val)}</div></div>`).join('');
+      const sections = [];
+      if (r.odj) sections.push({ t: 'Ordre du jour', b: r.odj });
+      if (r.type === 'Rapport de réunion') { const names = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : ''; }).filter(Boolean); sections.push({ t: `Participants présents (${names.length} sur ${getTotalMembresRapport(r)})`, b: names.join(', ') || 'Aucun' }); }
+      if (r.decisions) sections.push({ t: 'Décisions prises', b: r.decisions });
+      if (r.actions) sections.push({ t: 'Actions à faire', b: r.actions });
+      if (r.contenuLibre) sections.push({ t: 'Contenu', b: r.contenuLibre });
+      if (r.messageAuto) sections.push({ t: 'Message automatisé', b: r.messageAuto });
+      document.getElementById('rapport-modal-content').innerHTML = `<h2 style="color:var(--green-dark);font-size:1.15rem;margin-bottom:4px;">${escapeHTML(r.titre)}</h2><div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">${escapeHTML(r.type)} • ${escapeHTML(formaterDateFR(r.date))}${r.lieu ? ' • ' + escapeHTML(r.lieu) : ''} • ${escapeHTML(r.auteurNom || '—')} • <span class="rapport-badge ${r.statut === 'Validé' ? 'rapport-valide' : 'rapport-brouillon'}">${escapeHTML(r.statut || 'Brouillon')}</span></div>${sections.map(s => `<div class="rapport-view-section"><strong>${escapeHTML(s.t)}</strong><div style="white-space:pre-line;font-size:0.84rem;">${escapeHTML(s.b)}</div></div>`).join('')}<div class="row" style="margin-top:12px;"><button type="button" class="btn-yellow btn-sm" onclick="exporterRapportPDF(${r.id})">📄 Exporter PDF</button></div>`;
       document.getElementById('rapport-modal').style.display = 'flex';
     }
     function fermerModalRapport() { document.getElementById('rapport-modal').style.display = 'none'; }
     function exporterRapportPDF(id) {
       const r = RAPPORTS.find(x => x.id === id); if (!r) return;
-      const format = obtenirFormatExport(), pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait', dateFR = formaterDateFR(r.date) || new Date().toLocaleDateString('fr-FR'), codeDoc = r.codeDoc || 'DOC';
-      const corpsHTML = getSectionsRapport(r).map(s => `<div class="sec-box"><div class="sec-title">${escapeHTML(s.label)}</div><div class="sec-body">${escapeHTML(s.val)}</div></div>`).join('');
-      const win = window.open('', '_blank');
-      if (win) { win.document.write(construirePagePDFCommune({ title: `${r.titre}_${codeDoc}.pdf`, pageSizeCSS, dateJour: dateFR, metaRight: `<strong>N° : ${escapeHTML(codeDoc)}</strong><br>Date : ${escapeHTML(dateFR)}`, subtitle: r.type, heading: r.titre, bodyHTML: corpsHTML })); win.document.close(); }
+      const format = obtenirFormatExport(), pageSizeCSS = format === 'Letter' ? 'letter portrait' : 'A4 portrait', dateJour = formaterDateFR(r.date) || new Date().toLocaleDateString('fr-FR'), codeDoc = r.codeDoc || ('DOC-' + new Date().toISOString().slice(0, 10).replace(/-/g, ''));
+      const secs = [];
+      if (r.odj) secs.push(`<div class="sec-box"><div class="sec-title">Ordre du jour</div><div class="sec-body">${escapeHTML(r.odj)}</div></div>`);
+      if (r.type === 'Rapport de réunion') { const names = (r.presentsIds || []).map(pid => { const m = MEMBRES.find(x => Number(x.id) === Number(pid)); return m ? nomCompletMembre(m) : ''; }).filter(Boolean); secs.push(`<div class="sec-box"><div class="sec-title">Participants présents (${names.length} sur ${getTotalMembresRapport(r)})</div><div class="sec-body">${escapeHTML(names.join(', ') || 'Aucun')}</div></div>`); }
+      if (r.decisions) secs.push(`<div class="sec-box"><div class="sec-title">Décisions prises</div><div class="sec-body">${escapeHTML(r.decisions)}</div></div>`);
+      if (r.actions) secs.push(`<div class="sec-box"><div class="sec-title">Actions à faire</div><div class="sec-body">${escapeHTML(r.actions)}</div></div>`);
+      if (r.contenuLibre) secs.push(`<div class="sec-box"><div class="sec-title">Contenu</div><div class="sec-body">${escapeHTML(r.contenuLibre)}</div></div>`);
+      const html = construirePagePDFCommune({ title: `${codeDoc}_${r.titre}.pdf`, pageSizeCSS, dateJour, docCode: codeDoc, metaRight: `<strong>N° : ${escapeHTML(codeDoc)}</strong><br>Date : ${escapeHTML(dateJour)}<br>Statut : ${escapeHTML(r.statut || 'Brouillon')}`, subtitle: `${r.type}${r.lieu ? ' • ' + r.lieu : ''}`, heading: r.titre, bodyHTML: secs.join('') || `<div class="sec-box"><div class="sec-body">${escapeHTML(r.messageAuto || '')}</div></div>`, printButtonLabel: `🖨️ Imprimer / Enregistrer en PDF (${format})` });
+      const win = window.open('', '_blank'); if (win) { win.document.write(html); win.document.close(); }
     }
-    function exporterRapportExcel(id) {
-      const r = RAPPORTS.find(x => x.id === id); if (!r || typeof XLSX === 'undefined') return;
-      const wb = XLSX.utils.book_new(), secs = getSectionsRapport(r), aoa = [[r.titre, ''], ['Section', 'Contenu'], ...secs.map(s => [s.label, s.val])];
-      const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 28 }, { wch: 60 }]; configurerPageA4PortraitXLSX(ws, '1:2'); XLSX.utils.book_append_sheet(wb, ws, 'Rapport');
-      XLSX.writeFile(wb, `PACT-RAPPORT_${r.codeDoc || 'DOC'}.xlsx`, { cellStyles: true });
-    }
-    async function partagerRapport(id) {
-      const r = RAPPORTS.find(x => x.id === id); if (!r) return; const msg = r.messageAuto || composerMessageAutomatiseRapport(r);
-      if (navigator.share) { try { await navigator.share({ title: r.titre, text: msg }); return; } catch (e) {} }
-      if (!verifierConnexion('WhatsApp')) return; window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    initPinCheck(); initSignaturePad(); majStatutReseau(); majBoutonInstaller(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
-    chargerTypeExport(); chargerFormatExport(); verifierRappelBackup(); assurerPeriodeCotisationParDefaut();
-    majStats(); afficherMembres(); afficherLogs(); afficherCotisations(); afficherRapports(); restaurerDepuisIDBSiBesoin();
-
-    setInterval(() => { if (navigator.onLine) synchroniserCloud(false); }, 30000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) synchroniserCloud(false); });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js', { scope: './' }).then((reg) => {
-          reg.addEventListener('updatefound', () => {
-            const newWorker = reg.installing; if (!newWorker) return;
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = newWorker; const b = document.getElementById('update-banner'); if (b) b.style.display = 'block'; }
-            });
-          });
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          if (reg.waiting) { waitingWorker = reg.waiting; document.getElementById('update-banner').style.display = 'block'; }
+          reg.addEventListener('updatefound', () => { const nw = reg.installing; if (!nw) return; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = nw; document.getElementById('update-banner').style.display = 'block'; } }); });
         }).catch(() => {});
-        let refreshing = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; window.location.reload(); });
+        let refreshing = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; window.location.reload(); });
       });
     }
+
+    chargerFormatExport(); chargerTypeExport(); majStatutReseau(); majBoutonInstaller(); initPinCheck();
+    initSignaturePad(); restaurerBrouillonForm(); restaurerBrouillonDiffusion();
+    assurerPeriodeCotisationParDefaut();
+    majStats(); afficherMembres(); afficherPresences(); afficherCotisations(); initSec4RegistryUI(); afficherRapports(); afficherLogs();
+    verifierRappelBackup(); restaurerDepuisIDBSiBesoin();
   </script>
 </body>
 </html>
